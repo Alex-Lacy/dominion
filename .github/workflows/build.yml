@@ -65,7 +65,7 @@ jobs:
           echo 'eula=true' > eula.txt
           printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nmax-tick-time=-1\n' > server.properties
           printf 'players = 4\n' > config/dominion-worldgen.toml
-          echo '-Ddominion.smoke=true' >> user_jvm_args.txt
+          printf '\n-Ddominion.smoke=true\n' >> user_jvm_args.txt
           timeout 15m ./run.sh nogui > server.log 2>&1 || true
           grep -E 'Loading [0-9]+ mods|dominion' server.log | head -5
           echo '=====PROD-SMOKE-START====='

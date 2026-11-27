@@ -1,4 +1,5 @@
 {
+  "block.dominion.claim_table": "Claim Table",
   "dominion.configuration.cellChunks": "Cell size (chunks)",
   "dominion.configuration.enforceProtection": "Enforce claim protection",
   "dominion.configuration.foundingGapCells": "Founding gap (cells)",
@@ -47,6 +48,5 @@
   "entity.dominion.vine_zombie": "Vine Zombie",
   "generator.dominion.supercontinent": "Dominion",
   "generator.dominion.supercontinent.info": "One continent sized for your group, every biome once, ore only in planned veins. Use Customize to set players and size.",
-  "item.dominion.founding_stone": "Founding Stone",
-  "block.dominion.claim_table": "Claim Table"
+  "item.dominion.founding_stone": "Founding Stone"
 }
