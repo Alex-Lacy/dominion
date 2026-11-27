@@ -34,6 +34,7 @@ public final class ClaimCommands {
                 .then(Commands.literal("pay").executes(ClaimCommands::pay))
                 .then(Commands.literal("info").executes(ClaimCommands::info))
                 .then(Commands.literal("map").executes(ClaimCommands::map))
+                .then(Commands.literal("outline").executes(ClaimCommands::outline))
                 .then(Commands.literal("colour")
                         .executes(ClaimCommands::colour)
                         .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -109,6 +110,15 @@ public final class ClaimCommands {
         CommandSourceStack s = c.getSource();
         if (!ready(s)) return 0;
         ClaimTable.openHere(s.getPlayerOrException());
+        return 1;
+    }
+
+    private static int outline(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ServerPlayer p = s.getPlayerOrException();
+        boolean shown = Claims.session().state().toggleOutline(p.getUUID());
+        s.sendSuccess(() -> Component.literal(shown ? "Territory outlines shown." : "Territory outlines hidden. /claim outline shows them again."), false);
         return 1;
     }
 

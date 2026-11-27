@@ -31,6 +31,7 @@ public final class ClaimState extends SavedData {
     private final Set<UUID> givenStone = new HashSet<>();
     private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
     private final Map<UUID, String> names = new java.util.HashMap<>();
+    private final Set<UUID> hideOutline = new HashSet<>();
 
     public ClaimState() {}
 
@@ -77,6 +78,18 @@ public final class ClaimState extends SavedData {
         setDirty();
     }
 
+    public boolean hidesOutline(UUID player) {
+        return hideOutline.contains(player);
+    }
+
+    /** Flips whether the player sees territory outlines. Returns true if they now see them. */
+    public boolean toggleOutline(UUID player) {
+        setDirty();
+        if (hideOutline.remove(player)) return true;
+        hideOutline.add(player);
+        return false;
+    }
+
     /** The name the player last joined with, or null if they never have. */
     public @Nullable String name(UUID player) {
         return names.get(player);
@@ -104,6 +117,7 @@ public final class ClaimState extends SavedData {
         }
         for (UUID u : givenStone) sb.append("stone ").append(u).append('\n');
         colours.forEach((u, c) -> sb.append("colour ").append(u).append(' ').append(c).append('\n'));
+        for (UUID u : hideOutline) sb.append("nooutline ").append(u).append('\n');
         names.forEach((u, n) -> sb.append("name ").append(u).append(' ').append(n).append('\n'));
         return sb.toString();
     }
@@ -117,6 +131,7 @@ public final class ClaimState extends SavedData {
                 case "cell" -> s.map.forceClaim(UUID.fromString(f[3]), new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])));
                 case "stone" -> s.givenStone.add(UUID.fromString(f[1]));
                 case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
+                case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
                 case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
                 default -> { }
             }

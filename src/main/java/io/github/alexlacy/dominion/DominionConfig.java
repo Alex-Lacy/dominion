@@ -45,6 +45,14 @@ public final class DominionConfig {
             .comment("Chance that a monster spawning naturally in a biome is that biome's token instead (0.02 = 1 in 50).")
             .defineInRange("tokenMobChance", 0.02, 0.0, 1.0);
 
+    public static final ModConfigSpec.IntValue OUTLINE_RANGE = BUILDER
+            .comment("Territory borders show as a faint line of dust in the owner's colour within this many blocks of each player (0 = off). Players can hide it for themselves with /claim outline.")
+            .defineInRange("outlineRange", 16, 0, 48);
+
+    public static final ModConfigSpec.BooleanValue BORDER_MESSAGES = BUILDER
+            .comment("Show 'Entering <name>'s land' above the hotbar when a player crosses a territory border.")
+            .define("borderMessages", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private DominionConfig() {}

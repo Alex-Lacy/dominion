@@ -326,6 +326,17 @@ public final class WorldgenSmoke {
         if (q.vp() < 1 || q.vp() > 12) ok = false;
         if (!checkClaimTable(level, a, homePos, centre, out)) ok = false;
         if (!checkAltar(level, a, homePos, l.cellBlocks(), out)) ok = false;
+        {
+            // Territory outline: none in the middle of A's 3 x 3, some at its west edge.
+            int cb = l.cellBlocks();
+            int midX = centre.x() * cb + cb / 2, midZ = centre.z() * cb + cb / 2;
+            a.setPos(midX + 0.5, 70, midZ + 0.5);
+            int middle = io.github.alexlacy.dominion.claims.TerritoryOutline.motesFor(a);
+            a.setPos((centre.x() - 1) * cb + 2.5, 70, midZ + 0.5);
+            int edge = io.github.alexlacy.dominion.claims.TerritoryOutline.motesFor(a);
+            out.append("outline: motes in the middle of A's land: ").append(middle).append(", at its west edge: ").append(edge).append('\n');
+            if (middle != 0 || edge < 4) ok = false;
+        }
 
         // Protection: B can't build in A's land; A can.
         BlockPos inA = new BlockPos(homePos.getX(), 64, homePos.getZ());
