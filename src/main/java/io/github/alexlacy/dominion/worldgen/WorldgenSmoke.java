@@ -327,13 +327,18 @@ public final class WorldgenSmoke {
         if (!checkClaimTable(level, a, homePos, centre, out)) ok = false;
         if (!checkAltar(level, a, homePos, l.cellBlocks(), out)) ok = false;
         {
-            // Territory outline: none in the middle of A's 3 x 3, some at its west edge.
+            // Territory outline: none in the middle of A's 3 x 3, some at an edge of A's land (a cell of A's
+            // whose west neighbour isn't A's).
             int cb = l.cellBlocks();
             int midX = centre.x() * cb + cb / 2, midZ = centre.z() * cb + cb / 2;
             a.setPos(midX + 0.5, 70, midZ + 0.5);
             int middle = io.github.alexlacy.dominion.claims.TerritoryOutline.motesFor(a);
-            for (int dx = -24; dx <= 24; dx += 16) for (int dz = -24; dz <= 24; dz += 16) level.getChunkAt(new BlockPos((centre.x() - 1) * cb + dx, 0, midZ + dz));
-            a.setPos((centre.x() - 1) * cb + 2.5, 70, midZ + 0.5);
+            var mine = session.state().map().cellsOf(a.getUUID());
+            var edgeCell = mine.stream().filter(c -> !mine.contains(new io.github.alexlacy.dominion.core.CellPos(c.x() - 1, c.z())))
+                    .min(java.util.Comparator.comparingInt(io.github.alexlacy.dominion.core.CellPos::x)).orElse(centre);
+            int ex = edgeCell.x() * cb, ez = edgeCell.z() * cb + cb / 2;
+            for (int dx = -24; dx <= 24; dx += 16) for (int dz = -24; dz <= 24; dz += 16) level.getChunkAt(new BlockPos(ex + dx, 0, ez + dz));
+            a.setPos(ex + 2.5, 70, ez + 0.5);
             int edge = io.github.alexlacy.dominion.claims.TerritoryOutline.motesFor(a);
             out.append("outline: motes in the middle of A's land: ").append(middle).append(", at its west edge: ").append(edge).append('\n');
             if (middle != 0 || edge < 4) ok = false;

@@ -56,11 +56,13 @@ public final class BorderSmoke {
         List<String> failed = new ArrayList<>();
         try {
             int wa = (c.x() - 1) * size, ab = (c.x() + 2) * size, z = c.z() * size + size / 2;
-            int y = 0;
+            // Rigs in a column of their own, from y 6 up, the same in every world whether or not the
+            // chunks were loaded by earlier checks.
+            int surface = 0;
             for (int x : new int[] {wa - 14, wa - 6, wa, wa + 4, ab - 6, ab, ab + 4}) {
-                for (int dz = -2; dz <= 2; dz++) y = Math.max(y, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z + dz));
+                for (int dz = -2; dz <= 2; dz++) surface = Math.max(surface, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z + dz));
             }
-            y = Math.min(y + 6, level.getMaxY() - 12);
+            int y = 6;
             out.append(String.format("border: rigs at y %d, wilderness|A at x %d, A|B at x %d, z %d%n", y, wa, ab, z));
             level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "weather clear");
 
@@ -77,6 +79,9 @@ public final class BorderSmoke {
             check(out, failed, "bucket at A", bucket(level, wa, y + 80, z, b, a));
             check(out, failed, "portal exit", portal(level, wa, z, a, b));
             check(out, failed, "raid", raid(level, wa, z, a, b));
+            // For information: the same water rig in open air above the ground.
+            int open = Math.min(surface + 6, level.getMaxY() - 12);
+            out.append("border: (info) water in open air at y ").append(open).append(": ").append(fluid(level, wa, open, z)).append('\n');
         } catch (RuntimeException e) {
             failed.add("exception " + e);
             out.append("border: EXCEPTION ").append(e).append('\n');
@@ -111,7 +116,8 @@ public final class BorderSmoke {
         level.getFluidState(source).tick(level, source, level.getBlockState(source));
         boolean crossed = level.getFluidState(source.east()).is(Fluids.FLOWING_WATER) || level.getFluidState(source.east()).is(Fluids.WATER);
         boolean control = !level.getFluidState(source.west()).isEmpty();
-        return (!crossed && control ? "ok" : "BAD") + " (over the border: " + crossed + ", own side: " + control + ")";
+        return (!crossed && control ? "ok" : "BAD") + " (over the border: " + crossed + ", own side: " + control
+                + "; source now " + level.getBlockState(source) + ", west " + level.getBlockState(source.west()) + ", below " + level.getBlockState(source.below()) + ")";
     }
 
     /** A burning fire on netherrack next to planks on both sides: the near side burns, the far side doesn't. */
