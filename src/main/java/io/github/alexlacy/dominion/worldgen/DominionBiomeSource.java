@@ -78,7 +78,9 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
             double oa = oreAmount.orElse(in.oreAmount()), vs = veinSize.orElse(in.veinSize());
             try {
                 var regionList = regions.map(PresetText::parseRegions).orElse(in.regions());
-                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, in.regionSize(), regionList, in.baseVeins()).toPlanner();
+                // A fixed region size from the config only applies when nothing chose players or size explicitly.
+                int fixed = players.isPresent() || worldSize.isPresent() ? 0 : in.regionSize();
+                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, fixed, regionList, in.baseVeins()).toPlanner();
                 PlannerConfig config = new PlannerConfig(regionSize.orElse(derived.regionSizeBlocks()), lf, regionList,
                         veins.map(PresetText::parseVeins).orElse(derived.veins()));
                 Settings full = new Settings(Optional.of(p), Optional.of(ws), Optional.of(lf), Optional.of(oa), Optional.of(vs),

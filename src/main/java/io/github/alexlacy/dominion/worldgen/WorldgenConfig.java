@@ -38,8 +38,10 @@ public final class WorldgenConfig {
             .defineInRange("veinSize", 1.0, 0.25, 4.0);
 
     public static final ModConfigSpec.IntValue REGION_SIZE = BUILDER
-            .comment("Advanced: fixed side of each biome region in blocks, ignoring players and worldSize. 0 = work it out from players.")
-            .defineInRange("regionSize", 0, 0, 4096);
+            .comment("Advanced: fixed side of each biome region in blocks, ignoring players and worldSize. 0 = work it out from players.",
+                    "Only used when nothing else sets the size (a dedicated server's world). The Customize screen always wins.",
+                    "(Replaces the old 'regionSize' setting, which is ignored.)")
+            .defineInRange("fixedRegionSize", 0, 0, 4096);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> REGIONS = BUILDER
             .comment("Biome regions, one per line: '<biome> <band> [island]'. Bands, cold to hot: " + PresetText.bands() + ".",

@@ -40,6 +40,12 @@ public final class DominionCommands {
                 .then(Commands.literal("map").executes(DominionCommands::map))
                 .then(Commands.literal("flyspeed").then(Commands.argument("multiplier", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0.1f, 20f))
                         .executes(c -> flySpeed(c, com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "multiplier")))))
+                .then(Commands.literal("nightvision").executes(DominionCommands::nightVision))
+                .then(Commands.literal("light")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
+                                .executes(c -> light(c, IntegerArgumentType.getInteger(c, "radius"), true)))
+                        .then(Commands.literal("clear").then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
+                                .executes(c -> light(c, IntegerArgumentType.getInteger(c, "radius"), false)))))
                 .then(Commands.literal("strip")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
                                 .executes(c -> stripAround(c, IntegerArgumentType.getInteger(c, "radius"))))
@@ -122,6 +128,53 @@ public final class DominionCommands {
         s.sendSuccess(() -> Component.literal(String.format("Stripped %s vein %d (%d x %d x %d blocks); %d ore blocks left. You're above it.",
                 ore, n, box.getXSpan(), box.getYSpan(), box.getZSpan(), ores)), true);
         return ores;
+    }
+
+    /** Toggles endless night vision without particles. */
+    private static int nightVision(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = c.getSource().getPlayerOrException();
+        boolean on = !player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+        if (on) {
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, -1, 0, false, false));
+        } else {
+            player.removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Night vision " + (on ? "on." : "off.")), false);
+        return on ? 1 : 0;
+    }
+
+    /** Fills air within the radius with invisible light blocks every 6 blocks (or removes them again). */
+    public static int lightUp(ServerLevel level, BlockPos centre, int r, boolean place) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        var light = net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        int changed = 0;
+        int step = place ? 6 : 1;
+        for (int x = -r; x <= r; x += step) {
+            for (int y = -r; y <= r; y += step) {
+                for (int z = -r; z <= r; z += step) {
+                    pos.set(centre.getX() + x, centre.getY() + y, centre.getZ() + z);
+                    if (pos.getY() <= level.getMinY() || pos.getY() >= level.getMaxY()) continue;
+                    var state = level.getBlockState(pos);
+                    if (place && state.isAir()) {
+                        level.setBlock(pos, light, 2);
+                        changed++;
+                    } else if (!place && state.is(net.minecraft.world.level.block.Blocks.LIGHT)) {
+                        level.setBlock(pos, air, 2);
+                        changed++;
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static int light(CommandContext<CommandSourceStack> c, int r, boolean place) {
+        CommandSourceStack s = c.getSource();
+        int n = lightUp(s.getLevel(), BlockPos.containing(s.getPosition()), r, place);
+        s.sendSuccess(() -> Component.literal(place ? "Placed " + n + " light blocks within " + r + " blocks (invisible; /dominion light clear " + r + " removes them)."
+                : "Removed " + n + " light blocks."), true);
+        return n;
     }
 
     private static ContinentPlan plan() {

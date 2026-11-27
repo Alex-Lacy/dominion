@@ -30,10 +30,13 @@ jobs:
       - name: Generate Dominion worlds on a headless server and check them
         run: |
           ok=true
-          for players in 4 16; do
-            preset="${players}-players"
+          # "1s": 1 player at half size, with a stale regionSize line from an old config file that must be ignored.
+          for run in 4 16 1s; do
+            players=${run%s}
+            preset="${run}-players"
             rm -rf run-smoke && mkdir -p run-smoke/config
             echo "players = $players" > run-smoke/config/dominion-worldgen.toml
+            if [ "$run" = "1s" ]; then printf 'worldSize = 0.5\nregionSize = 768\n' >> run-smoke/config/dominion-worldgen.toml; fi
             echo 'eula=true' > run-smoke/eula.txt
             printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nspawn-protection=0\nmax-tick-time=-1\n' > run-smoke/server.properties
             timeout 15m ./gradlew runSmokeServer || true
@@ -45,6 +48,9 @@ jobs:
             cp run-smoke/dominion-map.png "dominion-$preset-generated-seed-20261127.png" || true
             cp run-smoke/dominion-plan-map.png "dominion-$preset-plan-seed-20261127.png" || true
           done
+          across=$(grep -o 'players: 1, region size [0-9]*, continent [0-9]*' run-smoke/dominion-smoke.txt | grep -o '[0-9]*$')
+          echo "1 player at half size: continent ${across:-?} blocks across"
+          [ -n "$across" ] && [ "$across" -lt 600 ] || { echo 'small settings did not give a small world'; ok=false; }
           $ok
 
       - uses: actions/upload-artifact@v4

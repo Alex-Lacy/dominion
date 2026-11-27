@@ -180,11 +180,11 @@ public final class WorldgenSmoke {
         // 3. Generate some chunks and count ore: none outside planned veins, plenty inside one.
         Map<String, Integer> plainOres = new TreeMap<>();
         int plainChunks = 0;
-        for (int i = -2; i <= 2; i++) {
-            for (int j = -2; j <= 2; j++) {
-                int spacing = Math.max(3, (int) (plan.borderSide() / 16 / 12));
-                int cx = i * spacing, cz = j * spacing;
-                if (nearVein(plan, cx, cz)) continue;
+        int halfChunks = (int) (plan.borderSide() / 2 / 16);
+        int stride = Math.max(2, halfChunks / 6);
+        for (int cx = -halfChunks; cx <= halfChunks && plainChunks < 24; cx += stride) {
+            for (int cz = -halfChunks; cz <= halfChunks && plainChunks < 24; cz += stride) {
+                if (nearVein(plan, cx, cz) || plan.landness(cx * 16 + 8, cz * 16 + 8) <= 0) continue;
                 countOres(level.getChunk(cx, cz), plainOres);
                 plainChunks++;
             }
@@ -225,6 +225,10 @@ public final class WorldgenSmoke {
                 int left = DominionCommands.strip(level, shape.box().minX(), shape.box().minY(), shape.box().minZ(),
                         shape.box().maxX(), shape.box().maxY(), shape.box().maxZ());
                 out.append("/dominion strip on that iron vein left ").append(left).append(" ore blocks\n");
+                BlockPos centre = new BlockPos(shape.x(), shape.y(), shape.z());
+                int lit = DominionCommands.lightUp(level, centre, 24, true), unlit = DominionCommands.lightUp(level, centre, 24, false);
+                out.append("/dominion light placed ").append(lit).append(" and light clear removed ").append(unlit).append('\n');
+                if (lit == 0 || lit != unlit) ok = false;
                 if (left != total) ok = false;
             }
         }
@@ -234,7 +238,7 @@ public final class WorldgenSmoke {
     private static boolean nearVein(ContinentPlan plan, int cx, int cz) {
         for (java.util.Set<Long> set : plan.veinChunks().values()) {
             for (long c : set) {
-                int reach = 1 + 96 / 16;
+                int reach = 2 + plan.config().veins().stream().mapToInt(v -> v.radius()).max().orElse(96) / 16;
                 if (Math.abs(ContinentPlan.unpackX(c) - cx) <= reach && Math.abs(ContinentPlan.unpackZ(c) - cz) <= reach) return true;
             }
         }
