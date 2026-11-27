@@ -416,6 +416,7 @@ public final class WorldgenSmoke {
                 .append(", break a placed block ").append(breakPlaced).append(", place a chest ").append(chestOk)
                 .append(", placed blocks decayed ").append(gone).append(campGone ? " (gone)" : " (STILL THERE)").append('\n');
         if (breakNatural || !breakPlaced || chestOk || gone < 1 || !campGone) ok = false;
+        if (!checkNewcomerAtSpawn(level, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -516,6 +517,45 @@ public final class WorldgenSmoke {
         boolean ok = home == null && there && outside != null && !awayIsA && resistance >= 1200;
         level.removeBlock(placed, false);
         return ok;
+    }
+
+    /**
+     * A brand-new survival player who hasn't founded yet tries to mine natural ground around the world spawn the
+     * way the game does it (ServerPlayerGameMode.destroyBlock, which fires the break event): nothing may break,
+     * except over a stronghold, which is reported.
+     */
+    private static boolean checkNewcomerAtSpawn(ServerLevel level, StringBuilder out) {
+        var c = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-smoke-newcomer".getBytes()), "smoke_newcomer"));
+        c.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        int tried = 0, broke = 0, overStronghold = 0;
+        StringBuilder where = new StringBuilder();
+        for (int dx = -48; dx <= 48; dx += 24) {
+            for (int dz = -48; dz <= 48; dz += 24) {
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dx, dz) - 1;
+                BlockPos pos = new BlockPos(dx, y, dz);
+                var before = level.getBlockState(pos);
+                if (before.isAir() || !before.getFluidState().isEmpty() || io.github.alexlacy.dominion.Territory.isClaimed(pos)) continue;
+                if (io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(level, pos)) {
+                    overStronghold++;
+                    continue;
+                }
+                tried++;
+                c.setPos(dx + 0.5, y + 1, dz + 1.5);
+                boolean destroyed = c.gameMode.destroyBlock(pos);
+                if (destroyed || level.getBlockState(pos).isAir()) {
+                    broke++;
+                    where.append(' ').append(pos.toShortString()).append(' ').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(before.getBlock()));
+                    level.setBlockAndUpdate(pos, before);
+                }
+            }
+        }
+        double nearest = Double.MAX_VALUE;
+        for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(level)) nearest = Math.min(nearest, Math.hypot(site.x(), site.z()));
+        out.append("newcomer at spawn (not founded, survival, real break path): broke ").append(broke).append(" of ").append(tried)
+                .append(" natural blocks").append(broke > 0 ? ":" + where : "").append("; skipped ").append(overStronghold)
+                .append(" over a stronghold; nearest stronghold ").append(Math.round(nearest)).append(" blocks from 0,0\n");
+        return tried >= 5 && broke == 0;
     }
 
     private static boolean checkPlaytestLog(StringBuilder out) {
