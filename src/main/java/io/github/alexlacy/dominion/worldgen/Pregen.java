@@ -53,7 +53,7 @@ public final class Pregen {
     }
 
     /** Starts, or carries on from the saved point. Returns a line for the person who asked. */
-    public static String start(MinecraftServer server, @org.jspecify.annotations.Nullable java.util.UUID who) {
+    public static String start(MinecraftServer server, java.util.@org.jspecify.annotations.Nullable UUID who) {
         asker = who;
         ContinentPlan plan = ActivePlan.get();
         if (plan == null) return "Pre-generation only works in a Dominion world.";
