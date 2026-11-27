@@ -7,7 +7,7 @@ Design: *Scarcity & Territory: Minecraft World Design* (Claude doc). Build order
 
 ## Status
 
-Milestone 1 (worldgen). Create a world and set **World Type** to **Dominion Supercontinent** (full size, about 5,300 blocks across) or **Dominion Test (small)** (about 1,300 blocks across, for trying things out).
+Milestone 1 (worldgen). Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount and vein size. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore veins growing in step.
 
 ### Looking around a Dominion world (operators)
 
@@ -17,13 +17,16 @@ Milestone 1 (worldgen). Create a world and set **World Type** to **Dominion Supe
 | `/dominion regions` | Every region with its centre, north to south |
 | `/dominion tp <biome>` | Teleport to the centre of that biome's region |
 | `/dominion vein <ore> [n]` | Teleport above the n-th vein of that ore (nearest the centre first) and print its depth |
+| `/dominion flyspeed <x>` | Flying speed multiplier (1 is normal) |
+| `/dominion strip <radius>` | Removes every block that isn't ore within the radius (up to 48), so veins hang in the air. Can't be undone |
+| `/dominion strip vein <ore> [n]` | Strips a whole vein's box and puts you above it |
 | `/dominion map` | Write `dominion-map.png` (biomes, ore veins as black dots, north up) into the world folder |
 
 Every new Dominion world also writes `dominion-map.png` into its world folder when it's created.
 
 ### Settings
 
-`config/dominion-worldgen.toml` (created on first launch) sets up NEW Dominion worlds: region size, how much of the world is land, vein size, the biome list (with each biome's climate band and terrain: wetland, flat, rolling, hills, plateau, mountains, peaks) and the ore veins (count per home biome, radius, home biomes). A world keeps the settings it was created with, so editing the file never changes an existing map. The small test type uses a quarter of the region size and half-size veins.
+`config/dominion-worldgen.toml` (created on first launch) holds the defaults the Customize screen starts from, and the settings a dedicated server uses: players, world size, how much of the world is land, ore amount, vein size, the biome list (with each biome's climate band and terrain: wetland, flat, rolling, hills, plateau, mountains, peaks) and the ore veins (count per home biome, radius, home biomes). A world keeps the settings it was created with, so editing the file never changes an existing map.
 
 What's here:
 
