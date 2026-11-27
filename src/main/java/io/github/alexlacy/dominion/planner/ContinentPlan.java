@@ -460,6 +460,43 @@ public final class ContinentPlan {
                 && home.equals(biomeAt(x, z + r)) && home.equals(biomeAt(x, z - r));
     }
 
+    /**
+     * Vanilla structures that hollow out a big block of stone underground, by their structure-set placement
+     * (spacing and separation in chunks, salt), whether they only appear under high ground (ancient cities need
+     * deep dark, which this plan puts under mountains), and how far around their start they reach.
+     */
+    private static final int[][] HOLLOW_STRUCTURES = {
+            {24, 8, 20083232, 1, 112}, // ancient cities
+            {34, 12, 94251327, 0, 64}, // trial chambers
+    };
+
+    /**
+     * True if a vein here would overlap an ancient city or trial chamber, which would carve it away. Uses the same
+     * random-spread maths as vanilla (WorldgenRandom.setLargeFeatureWithSalt is java.util.Random seeded this way).
+     */
+    public boolean nearHollowStructure(double x, double z, int radius) {
+        int cx = (int) Math.floor(x / 16), cz = (int) Math.floor(z / 16);
+        for (int[] st : HOLLOW_STRUCTURES) {
+            int spacing = st[0], spread = st[0] - st[1];
+            double keepOut = radius + st[4];
+            int reach = (int) Math.ceil(keepOut / 16) + 1;
+            for (int gx = Math.floorDiv(cx - reach, spacing); gx <= Math.floorDiv(cx + reach, spacing); gx++) {
+                for (int gz = Math.floorDiv(cz - reach, spacing); gz <= Math.floorDiv(cz + reach, spacing); gz++) {
+                    Random r = new Random(gx * 341873128712L + gz * 132897987541L + seed + st[2]);
+                    int px = gx * spacing + r.nextInt(spread), pz = gz * spacing + r.nextInt(spread);
+                    double bx = px * 16 + 8, bz = pz * 16 + 8;
+                    if (Math.hypot(bx - x, bz - z) > keepOut) continue;
+                    if (st[3] == 1) {
+                        Terrain t = regionAt(bx, bz).terrain();
+                        if (landness(bx, bz) <= 0 || (t != Terrain.MOUNTAINS && t != Terrain.PEAKS)) continue;
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private Map<String, Set<Long>> placeVeins(Random rng) {
         Map<String, Set<Long>> out = new LinkedHashMap<>();
         double jitter = 0.35 * config.regionSizeBlocks();
@@ -477,7 +514,8 @@ public final class ContinentPlan {
                         double x = region.x() + (rng.nextDouble() * 2 - 1) * jitter;
                         double z = region.z() + (rng.nextDouble() * 2 - 1) * jitter;
                         int cx = (int) Math.floor(x / 16), cz = (int) Math.floor(z / 16);
-                        if (!veinSiteOk(home, cx * 16 + 8, cz * 16 + 8, vein.radius())) {
+                        if (!veinSiteOk(home, cx * 16 + 8, cz * 16 + 8, vein.radius())
+                                || (tries < 1500 && nearHollowStructure(cx * 16 + 8, cz * 16 + 8, vein.radius()))) {
                             continue;
                         }
                         // Keep veins apart so they don't eat each other's stone. Late in the search, veins of
