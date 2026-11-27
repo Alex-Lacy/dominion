@@ -1,12 +1,7 @@
-net/neoforged/neoforge/client/event/SubmitCustomGeometryEvent
-find:SubmitNodeCollector
-find:OrderedSubmitNodeCollector
-grep:net/minecraft/client/renderer/SubmitNodeCollector:submit|public
-grep:net/minecraft/client/renderer/OrderedSubmitNodeCollector:submit|public
-find:SubmitNodeCollector$CustomGeometryRenderer
-net/minecraft/gizmos/GizmoStyle
-grep:net/minecraft/gizmos/GizmoProperties:public
-net/neoforged/neoforge/client/event/RenderLevelStageEvent$AfterTranslucentBlocks
-grep:net/minecraft/client/renderer/state/level/LevelRenderState:camera|Camera|public
-find:CameraRenderState
-grep:net/minecraft/client/renderer/state/level/CameraRenderState:pos|public
+net/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer
+grep:com/mojang/blaze3d/vertex/PoseStack:translate|pushPose|popPose|last
+grep:com/mojang/blaze3d/vertex/PoseStack$Pose:public
+grep:net/minecraft/client/renderer/rendertype/RenderType:format|public
+method:net/minecraft/client/renderer/rendertype/RenderTypes:debugQuads
+method:net/minecraft/client/renderer/rendertype/RenderTypes:debugFilledBox
+grep:net/minecraft/client/renderer/rendertype/RenderTypes:static .*RenderType [A-Z_]+;
