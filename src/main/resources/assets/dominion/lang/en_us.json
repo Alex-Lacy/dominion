@@ -1,0 +1,6 @@
+{
+  "dominion.configuration.title": "Dominion",
+  "dominion.configuration.enforceProtection": "Enforce claim protection",
+  "dominion.configuration.cellChunks": "Cell size (chunks)",
+  "dominion.configuration.foundingGapCells": "Founding gap (cells)"
+}

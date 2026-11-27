@@ -1,0 +1,31 @@
+package io.github.alexlacy.dominion;
+
+import com.mojang.logging.LogUtils;
+import io.github.alexlacy.dominion.event.GrowthLockEvents;
+import io.github.alexlacy.dominion.event.ProtectionEvents;
+import io.github.alexlacy.dominion.probe.HookProbe;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+
+@Mod(Dominion.MODID)
+public class Dominion {
+    public static final String MODID = "dominion";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public Dominion(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, DominionConfig.SPEC);
+        modBus.addListener(this::commonSetup);
+
+        ProtectionEvents.register(NeoForge.EVENT_BUS);
+        GrowthLockEvents.register(NeoForge.EVENT_BUS);
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        LOGGER.info("Dominion loaded; {} worldgen and patch targets present", HookProbe.TARGETS.size());
+    }
+}

@@ -1,0 +1,69 @@
+package io.github.alexlacy.dominion.event;
+
+import io.github.alexlacy.dominion.scarcity.GrowthRules;
+import net.minecraft.core.BlockPos;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
+import net.neoforged.neoforge.event.entity.player.BonemealEvent;
+import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
+import net.neoforged.neoforge.event.level.block.CropGrowEvent;
+
+/**
+ * Growth and breeding lock. Rules come from the scarcity preset (milestone 3); until then
+ * {@link GrowthRules} allows everything, so these listeners only prove the hooks.
+ *
+ * Coverage found in NeoForge 26.3 source:
+ * - CropGrowEvent.Pre: crops, stems, sweet berries, cactus, sugar cane, bamboo, cocoa, chorus, nether wart,
+ *   and growing-plant heads (kelp, vines, cave vines).
+ * - BlockGrowFeatureEvent: saplings via TreeGrower (incl. azalea, mangrove), mushrooms, nether fungi.
+ * - BonemealEvent: bone meal by hand and by dispenser.
+ * - BabyEntitySpawnEvent: Animal breeding and foxes. Turtles, frogs and sniffers lay eggs instead,
+ *   so their babies are caught on EntityJoinLevelEvent.
+ */
+public final class GrowthLockEvents {
+    private GrowthLockEvents() {}
+
+    public static void register(IEventBus bus) {
+        bus.addListener(GrowthLockEvents::onCropGrow);
+        bus.addListener(GrowthLockEvents::onTreeGrow);
+        bus.addListener(GrowthLockEvents::onBonemeal);
+        bus.addListener(GrowthLockEvents::onBreed);
+        bus.addListener(GrowthLockEvents::onEntityJoin);
+    }
+
+    static void onCropGrow(CropGrowEvent.Pre event) {
+        if (!GrowthRules.mayGrow(event.getLevel(), event.getPos(), event.getState())) {
+            event.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
+        }
+    }
+
+    static void onTreeGrow(BlockGrowFeatureEvent event) {
+        // TODO(M4): also cancel when the grown feature would cross into another claim (replaces a code patch).
+        if (!GrowthRules.mayGrowFeature(event.getLevel(), event.getPos())) {
+            event.setCanceled(true);
+        }
+    }
+
+    static void onBonemeal(BonemealEvent event) {
+        if (!GrowthRules.mayGrow(event.getLevel(), event.getPos(), event.getState())) {
+            event.setCanceled(true);
+        }
+    }
+
+    static void onBreed(BabyEntitySpawnEvent event) {
+        BlockPos pos = event.getParentA().blockPosition();
+        if (!GrowthRules.mayBreed(event.getParentA().level(), pos, event.getParentA().getType())) {
+            event.setCanceled(true);
+        }
+    }
+
+    static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk()) {
+            return;
+        }
+        if (GrowthRules.isEggHatchling(event.getEntity()) && !GrowthRules.mayBreed(event.getLevel(), event.getEntity().blockPosition(), event.getEntity().getType())) {
+            event.setCanceled(true);
+        }
+    }
+}
