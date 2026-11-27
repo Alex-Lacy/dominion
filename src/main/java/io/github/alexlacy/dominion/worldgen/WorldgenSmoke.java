@@ -292,7 +292,7 @@ public final class WorldgenSmoke {
             var c = grid.cellOfBlock((int) r.x(), (int) r.z());
             if (c.chebyshevDistance(grid.cellOfBlock(homePos.getX(), homePos.getZ())) > l.foundingGapCells() + 2) {
                 foundB = io.github.alexlacy.dominion.claims.Claims.found(b, new BlockPos((int) r.x(), 64, (int) r.z()));
-                break;
+                if (foundB == null) break; // else try the next spot (this one may be over the stronghold)
             }
         }
         var map = session.state().map();
