@@ -1,0 +1,89 @@
+package io.github.alexlacy.dominion.border;
+
+import io.github.alexlacy.dominion.DominionConfig;
+import io.github.alexlacy.dominion.Territory;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One rule for everything that crosses a border on its own: water and lava, fire, pistons, hoppers,
+ * dispensers, portal exits and raids. An effect that starts at {@code from} may change {@code to} unless
+ * {@code to} is claimed by someone who doesn't also own {@code from}. So nothing reaches into a claim from
+ * the wilderness or from a neighbour's land, while owners can do what they like inside their own, and
+ * things leaving a claim into the wilderness are the wilderness rules' business.
+ *
+ * The code patches in the mixin package only call into this class, so the rules live in one place.
+ * dominion.mixins.json sets defaultRequire 1: if a Minecraft update renames or removes a patch target,
+ * the game (and the CI smoke run) fails at start instead of the patch silently doing nothing, and
+ * BorderSmoke tests what each patch does.
+ */
+public final class BorderRules {
+    private BorderRules() {}
+
+    /** The fire block currently ticking (set by the fire patch around FireBlock.tick). */
+    public static final ThreadLocal<BlockPos> FIRE_SOURCE = new ThreadLocal<>();
+    /** The entity going through a Nether portal (set by the portal patch around getPortalDestination). */
+    public static final ThreadLocal<Entity> TRAVELLER = new ThreadLocal<>();
+
+    /** Do claim rules apply in this level? The overworld only; the Nether and the End are open. */
+    public static boolean applies(@Nullable LevelReader level) {
+        return DominionConfig.ENFORCE_PROTECTION.getAsBoolean()
+                && level instanceof Level l && l.dimension() == Level.OVERWORLD;
+    }
+
+    /** May an effect that starts at from change the block at to? */
+    public static boolean mayAffect(@Nullable LevelReader level, BlockPos from, BlockPos to) {
+        if (!applies(level)) return true;
+        Optional<UUID> target = Territory.ownerAt(to);
+        return target.isEmpty() || target.equals(Territory.ownerAt(from));
+    }
+
+    /** Fire: may the fire block now ticking burn or ignite pos? */
+    public static boolean fireMay(@Nullable LevelReader level, BlockPos pos) {
+        BlockPos source = FIRE_SOURCE.get();
+        return source == null || mayAffect(level, source, pos);
+    }
+
+    /** May a Nether portal exit be built at pos? Only in the wilderness or in the traveller's own land. */
+    public static boolean portalMayOpen(@Nullable LevelReader level, BlockPos pos) {
+        if (!applies(level)) return true;
+        Optional<UUID> owner = Territory.ownerAt(pos);
+        if (owner.isEmpty()) return true;
+        Entity traveller = TRAVELLER.get();
+        return traveller != null && owner.get().equals(traveller.getUUID());
+    }
+
+    /** Tell the traveller why the portal didn't take them anywhere. */
+    public static void portalRefused() {
+        if (TRAVELLER.get() instanceof ServerPlayer p) {
+            p.sendOverlayMessage(Component.literal("This portal would open in someone else's land. Build one somewhere else."));
+        }
+    }
+
+    /** A raid may start only in the wilderness or in the land of the player who brought the omen. */
+    public static boolean raidMayStart(ServerPlayer player, BlockPos pos) {
+        if (!applies(player.level())) return true;
+        Optional<UUID> owner = Territory.ownerAt(pos);
+        boolean ok = owner.isEmpty() || owner.get().equals(player.getUUID());
+        if (!ok) player.sendOverlayMessage(Component.literal("A raid can't start in someone else's land."));
+        return ok;
+    }
+
+    /** Run something with a known portal traveller (tests use this; the portal patch sets it in play). */
+    public static <T> T withTraveller(@Nullable Entity traveller, java.util.function.Supplier<T> body) {
+        Entity before = TRAVELLER.get();
+        TRAVELLER.set(traveller);
+        try {
+            return body.get();
+        } finally {
+            if (before == null) TRAVELLER.remove(); else TRAVELLER.set(before);
+        }
+    }
+}

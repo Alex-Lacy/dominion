@@ -1,6 +1,7 @@
 package io.github.alexlacy.dominion.event;
 
 import io.github.alexlacy.dominion.Territory;
+import io.github.alexlacy.dominion.border.BorderRules;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
@@ -29,6 +30,8 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onAttack);
         bus.addListener(ProtectionEvents::onDamage);
         bus.addListener(ProtectionEvents::onTreeGrow);
+        bus.addListener(ProtectionEvents::onFluidPlace);
+        bus.addListener(ProtectionEvents::onUseItem);
     }
 
     static void onBreak(BreakBlockEvent event) {
@@ -46,6 +49,13 @@ public final class ProtectionEvents {
     }
 
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (chestJoinsAcrossBorder(event.getLevel(), event.getPos(), event.getPlacedBlock())) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("That chest would join one in someone else's land."));
+            }
+            return;
+        }
         if (!Territory.canPlace(event.getLevel(), event.getPos(), event.getEntity())) {
             event.setCanceled(true);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
@@ -63,11 +73,74 @@ public final class ProtectionEvents {
         event.getAffectedBlocks().removeIf(pos -> !Territory.explosionMayBreak(pos, cause));
     }
 
+    /**
+     * Pistons move nothing into, out of or within someone else's land: every block the piston would push
+     * or pull, where it lands, and every block it would break must pass the border rule.
+     */
     static void onPiston(PistonEvent.Pre event) {
-        // TODO(M4): also check every block in event.getStructureHelper() so slime machines stop at borders.
-        if (!Territory.sameOwner(event.getPos(), event.getFaceOffsetPos())) {
+        if (!(event.getLevel() instanceof net.minecraft.world.level.Level level) || !BorderRules.applies(level)) return;
+        net.minecraft.core.BlockPos piston = event.getPos();
+        if (!BorderRules.mayAffect(level, piston, event.getFaceOffsetPos())) {
             event.setCanceled(true);
+            return;
         }
+        var structure = event.getStructureHelper();
+        if (structure == null || !structure.resolve()) return; // vanilla won't move anything either
+        net.minecraft.core.Direction move = event.getPistonMoveType() == PistonEvent.PistonMoveType.EXTEND
+                ? event.getDirection() : event.getDirection().getOpposite();
+        for (net.minecraft.core.BlockPos p : structure.getToPush()) {
+            if (!BorderRules.mayAffect(level, piston, p) || !BorderRules.mayAffect(level, piston, p.relative(move))) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+        for (net.minecraft.core.BlockPos p : structure.getToDestroy()) {
+            if (!BorderRules.mayAffect(level, piston, p)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+    }
+
+    /** Lava lighting fires and fluids turning blocks into stone or obsidian stay on their own side. */
+    static void onFluidPlace(BlockEvent.FluidPlaceBlockEvent event) {
+        if (!BorderRules.mayAffect(event.getLevel(), event.getLiquidPos(), event.getPos())) event.setCanceled(true);
+    }
+
+    /** A chest that would join a chest of a different owner into a double chest (whose halves then share contents). */
+    public static boolean chestJoinsAcrossBorder(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos,
+                                                 net.minecraft.world.level.block.state.BlockState state) {
+        if (!BorderRules.applies(level) || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)
+                || !state.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
+                || state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+            return false;
+        }
+        var other = pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state));
+        return !Territory.ownerAt(other).equals(Territory.ownerAt(pos));
+    }
+
+    /**
+     * Buckets aim at a block rather than using it, so the right-click-block rule doesn't see them: filling
+     * or emptying one is refused when the block aimed at, or the space in front of it, is someone else's land.
+     */
+    static void onUseItem(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        if (!(event.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem bucket) || bucketMayReach(event.getEntity(), bucket)) return;
+        event.setCanceled(true);
+        event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed."));
+        }
+    }
+
+    public static boolean bucketMayReach(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.BucketItem bucket) {
+        var level = player.level();
+        if (!BorderRules.applies(level)) return true;
+        var eye = player.getEyePosition();
+        var end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()));
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                bucket.getFluidContext(), player));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return true;
+        return Territory.canUse(level, hit.getBlockPos(), player) && Territory.canUse(level, hit.getBlockPos().relative(hit.getDirection()), player);
     }
 
     static void onMobGriefing(EntityMobGriefingEvent event) {
@@ -78,7 +151,11 @@ public final class ProtectionEvents {
 
     /** Chests, doors, buttons, beds and the like in someone else's land. */
     static void onUseBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
-        if (!Territory.canUse(event.getLevel(), event.getPos(), event.getEntity())) {
+        var held = event.getItemStack().getItem();
+        // Flint and steel and fire charges light the space in front of the block clicked.
+        boolean lights = held instanceof net.minecraft.world.item.FlintAndSteelItem || held instanceof net.minecraft.world.item.FireChargeItem;
+        if (!Territory.canUse(event.getLevel(), event.getPos(), event.getEntity())
+                || (lights && event.getFace() != null && !Territory.canUse(event.getLevel(), event.getPos().relative(event.getFace()), event.getEntity()))) {
             event.setCanceled(true);
             event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {

@@ -21,3 +21,7 @@ Territory, scarcity and supercontinent worldgen. Land is claimed in cells and pa
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Dominion's few code patches (all in io.github.alexlacy.dominion.mixin; the rules are in border.BorderRules).
+[[mixins]]
+config="${mod_id}.mixins.json"
