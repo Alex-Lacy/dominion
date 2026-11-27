@@ -1,5 +1,18 @@
-grep:net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post:public
-grep:net/minecraft/world/entity/item/ItemEntity:getOwner|thrower|Thrower|public net.minecraft.world.entity.Entity
-grep:net/minecraft/server/MinecraftServer:getAverageTickTime|tickTimes|getTickCount|getPlayerCount|getWorldPath
-grep:net/minecraft/world/entity/animal/Animal:isBaby
-grep:net/minecraft/world/entity/AgeableMob:setAge|isBaby
+grep:net/neoforged/neoforge/network/event/RegisterPayloadHandlersEvent:public
+grep:net/neoforged/neoforge/network/registration/PayloadRegistrar:public
+grep:net/minecraft/network/protocol/common/custom/CustomPacketPayload$Type:public
+grep:net/minecraft/network/codec/StreamCodec:static .* of[(]|ofMember
+grep:net/neoforged/neoforge/network/PacketDistributor:public static
+find:ClientPacketDistributor
+grep:net/neoforged/neoforge/client/network/ClientPacketDistributor:public static
+grep:net/neoforged/neoforge/network/handling/IPayloadContext:public|enqueueWork|player
+grep:net/minecraft/world/level/block/Block:useWithoutItem
+grep:net/minecraft/world/level/block/state/BlockBehaviour:useWithoutItem
+grep:net/neoforged/neoforge/registries/DeferredRegister$Blocks:public
+grep:net/neoforged/neoforge/registries/DeferredRegister$Items:registerSimpleBlockItem|registerItem
+grep:net/minecraft/world/level/block/state/BlockBehaviour$Properties:ofFullCopy|public static
+grep:net/minecraft/network/FriendlyByteBuf:writeUtf|readUtf|writeVarInt|readVarInt
+data:data/minecraft/recipe/cartography_table.json
+data:assets/minecraft/blockstates/cartography_table.json
+data:assets/minecraft/models/block/cartography_table.json
+data:assets/minecraft/items/cartography_table.json
