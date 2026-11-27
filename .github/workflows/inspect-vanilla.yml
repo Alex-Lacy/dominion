@@ -8,6 +8,7 @@ on:
       - 'gradle.properties'
       - 'tools/inspect-*.sh'
       - 'tools/api-queries.txt'
+      - 'tools/fetch-queries.txt'
       - '.github/workflows/inspect-vanilla.yml'
 jobs:
   inspect:
@@ -32,6 +33,9 @@ jobs:
           echo '=====API-REPORT-START====='
           xargs tools/inspect-api.sh < tools/api-queries.txt || true
           echo '=====API-REPORT-END====='
+          echo '=====FETCH-REPORT-START====='
+          tools/inspect-fetch.sh || true
+          echo '=====FETCH-REPORT-END====='
       - uses: actions/upload-artifact@v4
         with:
           name: vanilla-report
