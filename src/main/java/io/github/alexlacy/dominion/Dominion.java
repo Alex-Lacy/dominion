@@ -23,7 +23,7 @@ public class Dominion {
 
     public Dominion(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SYNCED, DominionConfig.SPEC);
-        container.registerConfig(ModConfig.Type.COMMON, WorldgenConfig.SPEC, "dominion-worldgen.toml");
+        container.registerConfig(ModConfig.Type.STARTUP, WorldgenConfig.SPEC, "dominion-worldgen.toml");
         modBus.addListener(this::commonSetup);
 
         ProtectionEvents.register(NeoForge.EVENT_BUS);

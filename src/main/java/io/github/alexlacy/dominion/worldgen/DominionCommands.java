@@ -28,10 +28,10 @@ public final class DominionCommands {
     private DominionCommands() {}
 
     public static void register(RegisterCommandsEvent event) {
-        register(event.getDispatcher());
+        build(event.getDispatcher());
     }
 
-    static void register(CommandDispatcher<CommandSourceStack> d) {
+    static void build(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("dominion")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("where").executes(DominionCommands::where))
