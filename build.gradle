@@ -208,9 +208,11 @@ tasks.named('test', Test).configure {
 var generateDominionWorldgen = tasks.register('generateDominionWorldgen') {
     dependsOn 'createMinecraftArtifacts'
     var outDir = layout.buildDirectory.dir('generated/dominion-worldgen')
+    var artifactsDir = layout.buildDirectory.dir('moddev/artifacts')
     outputs.dir outDir
     doLast {
-        var jar = fileTree(layout.buildDirectory.dir('moddev/artifacts')).matching { include 'minecraft-patched-*.jar' }.singleFile
+        var jar = artifactsDir.get().asFile.listFiles().find { it.name.startsWith('minecraft-patched-') && it.name.endsWith('.jar') }
+        if (jar == null) throw new GradleException('minecraft-patched jar not found in build/moddev/artifacts')
         var zip = new java.util.zip.ZipFile(jar)
         def read = { String path -> new groovy.json.JsonSlurper().parse(zip.getInputStream(zip.getEntry(path)), 'UTF-8') }
         def write = { String path, Object json ->
