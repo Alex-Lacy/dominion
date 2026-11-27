@@ -1,7 +1,2 @@
-net/neoforged/fml/config/ModConfig$Type
-net/minecraft/world/level/biome/Climate$TargetPoint
-net/minecraft/world/level/biome/Climate
-net/neoforged/neoforge/common/world/BiomeModifier
-net/neoforged/neoforge/registries/NeoForgeRegistries$Keys
-net/neoforged/neoforge/server/ServerLifecycleHooks
-net/minecraft/world/level/dimension/LevelStem
+data:data/minecraft/worldgen/density_function/overworld/erosion.json
+data:data/minecraft/worldgen/density_function/overworld/ridges.json

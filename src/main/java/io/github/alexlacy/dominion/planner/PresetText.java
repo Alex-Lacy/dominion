@@ -7,7 +7,8 @@ import java.util.Locale;
 
 /**
  * The one-line text forms used in the config file and in saved worlds.
- * Region: "minecraft:plains TEMPERATE" or "minecraft:mushroom_fields WET island".
+ * Region: "minecraft:plains TEMPERATE FLAT" or "minecraft:mushroom_fields WET FLAT island" (terrain optional,
+ * see {@link Terrain}; defaults to the biome's usual shape).
  * Vein:   "coal 3 96 minecraft:swamp,minecraft:plains" (name, veins per home region, radius in blocks, home biomes).
  */
 public final class PresetText {
@@ -15,20 +16,29 @@ public final class PresetText {
 
     public static RegionSpec parseRegion(String line) {
         String[] p = line.trim().split("\\s+");
-        if (p.length < 2 || p.length > 3) {
-            throw new IllegalArgumentException("region should be '<biome> <band> [island]': " + line);
+        if (p.length < 2 || p.length > 4) {
+            throw new IllegalArgumentException("region should be '<biome> <band> [terrain] [island]': " + line);
         }
+        String biome = biomeId(p[0]);
         Band band = Band.valueOf(p[1].toUpperCase(Locale.ROOT));
         RegionSpec.Kind kind = RegionSpec.Kind.LAND;
-        if (p.length == 3) {
-            if (!p[2].equalsIgnoreCase("island")) throw new IllegalArgumentException("third word must be 'island': " + line);
-            kind = RegionSpec.Kind.ISLAND;
+        Terrain terrain = Terrain.forBiome(biome);
+        for (int i = 2; i < p.length; i++) {
+            if (p[i].equalsIgnoreCase("island")) {
+                kind = RegionSpec.Kind.ISLAND;
+            } else {
+                try {
+                    terrain = Terrain.parse(p[i]);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("'" + p[i] + "' is not 'island' or a terrain " + java.util.Arrays.toString(Terrain.values()) + ": " + line);
+                }
+            }
         }
-        return new RegionSpec(biomeId(p[0]), band, kind);
+        return new RegionSpec(biome, band, kind, terrain);
     }
 
     public static String format(RegionSpec r) {
-        return r.biome() + " " + r.band() + (r.kind() == RegionSpec.Kind.ISLAND ? " island" : "");
+        return r.biome() + " " + r.band() + " " + r.terrain() + (r.kind() == RegionSpec.Kind.ISLAND ? " island" : "");
     }
 
     public static VeinSpec parseVein(String line) {

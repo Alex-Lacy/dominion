@@ -10,6 +10,8 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,9 +23,14 @@ public final class DominionWorldgen {
     public static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTIONS =
             DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, Dominion.MODID);
 
+    public static final DeferredRegister<MapCodec<? extends BiomeModifier>> BIOME_MODIFIERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, Dominion.MODID);
+
     static {
+        BIOME_MODIFIERS.register("in_dominion_worlds", () -> OnlyInDominionWorlds.CODEC);
         BIOME_SOURCES.register("planned", () -> DominionBiomeSource.CODEC);
         DENSITY_FUNCTIONS.register("planned_continents", () -> PlannedContinents.CODEC);
+        DENSITY_FUNCTIONS.register("planned_erosion", () -> PlannedErosion.CODEC);
     }
 
     private DominionWorldgen() {}
@@ -31,6 +38,7 @@ public final class DominionWorldgen {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         BIOME_SOURCES.register(modBus);
         DENSITY_FUNCTIONS.register(modBus);
+        BIOME_MODIFIERS.register(modBus);
         VeinStructures.register(modBus);
         gameBus.addListener(DominionWorldgen::onLevelLoad);
         gameBus.addListener((ServerStoppedEvent e) -> ActivePlan.clear());

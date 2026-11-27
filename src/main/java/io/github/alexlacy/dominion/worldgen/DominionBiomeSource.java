@@ -7,6 +7,8 @@ import io.github.alexlacy.dominion.Dominion;
 import io.github.alexlacy.dominion.planner.ContinentPlan;
 import io.github.alexlacy.dominion.planner.PlannerConfig;
 import io.github.alexlacy.dominion.planner.PresetText;
+import io.github.alexlacy.dominion.planner.Region;
+import io.github.alexlacy.dominion.planner.Terrain;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.biome.Climate;
  * keeps its settings even if the config changes later.
  */
 public final class DominionBiomeSource extends BiomeSource implements BiomeResolver {
+    // BiomeResolver is implemented for callers without a sampler; real generation goes through createResolver.
     public static final MapCodec<DominionBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             RegistryOps.retrieveRegistryLookup(Registries.BIOME).forGetter(s -> s.biomeLookup),
             Codec.STRING.optionalFieldOf("preset", "default").forGetter(s -> s.preset),
@@ -104,9 +107,10 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
 
     @Override
     public BiomeResolver createResolver(Climate.Sampler sampler) {
-        return this;
+        return (qx, qy, qz) -> biome(sampler, qx, qy, qz);
     }
 
+    /** Without the terrain sampler: surface biomes only (used where no sampler exists). */
     @Override
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
         ContinentPlan plan = ActivePlan.get();
@@ -114,5 +118,38 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
             return fallback;
         }
         return holder(plan.biomeAt((quartX << 2) + 2, (quartZ << 2) + 2));
+    }
+
+    /** Rivers where vanilla's terrain carves a valley, cave biomes underground, the plan's biome everywhere else. */
+    public Holder<Biome> biome(Climate.Sampler sampler, int qx, int qy, int qz) {
+        ContinentPlan plan = ActivePlan.get();
+        if (plan == null) {
+            return fallback;
+        }
+        String id = biomeId(plan, sampler.sample(qx, qy, qz), qx, qy, qz);
+        return holder(id);
+    }
+
+    static String biomeId(ContinentPlan plan, Climate.TargetPoint p, int qx, int qy, int qz) {
+        double x = (qx << 2) + 2, z = (qz << 2) + 2;
+        String surface = plan.biomeAt(x, z);
+        if (plan.landness(x, z) <= 0) {
+            return surface;
+        }
+        Region region = plan.regionAt(x, z);
+        double depth = Climate.unquantizeCoord(p.depth());
+        int y = qy << 2;
+        double patch = 0.5 + 0.5 * Math.sin(x * 0.011 + Math.sin(z * 0.017) * 2.1) * Math.cos(z * 0.013 + y * 0.05);
+        String cave = ContinentPlan.caveBiome(region, y, depth, patch);
+        if (cave != null) {
+            return cave;
+        }
+        double weirdness = Math.abs(Climate.unquantizeCoord(p.weirdness()));
+        boolean valley = weirdness < 0.05;
+        boolean riverTerrain = region.terrain() != Terrain.PEAKS && region.terrain() != Terrain.WETLAND;
+        if (valley && riverTerrain && depth < 0.25 && !surface.contains("beach") && !surface.contains("shore")) {
+            return ContinentPlan.riverFor(region.band());
+        }
+        return surface;
     }
 }

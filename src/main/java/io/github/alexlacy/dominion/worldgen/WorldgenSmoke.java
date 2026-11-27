@@ -111,6 +111,52 @@ public final class WorldgenSmoke {
         if (agreement < 0.9) ok = false;
         if (wrongBiome > 0) ok = false;
 
+        // 2a. Rivers, beaches, caves and terrain height per kind of region, through the game's own resolver.
+        var resolver = source.createUncachedResolver(random);
+        Map<String, Integer> special = new TreeMap<>();
+        for (int px = 0; px < size; px += 2) {
+            for (int pz = 0; pz < size; pz += 2) {
+                int x = -half + px * step, z = -half + pz * step;
+                if (plan.landness(x, z) <= 0) continue;
+                int top = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                for (int y : new int[] {top - 2, 0, -40}) {
+                    String b = resolver.getNoiseBiome(x >> 2, y >> 2, z >> 2).getRegisteredName();
+                    if (b.contains("river") || b.contains("beach") || b.contains("shore") || b.contains("caves") || b.contains("deep_dark")) {
+                        special.merge(b, 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        out.append("rivers, beaches and caves sampled: ").append(special).append('\n');
+        for (String need : new String[] {"minecraft:river", "minecraft:beach", "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark"}) {
+            if (!special.containsKey(need)) {
+                out.append("MISSING ").append(need).append('\n');
+                ok = false;
+            }
+        }
+        Map<io.github.alexlacy.dominion.planner.Terrain, int[]> heights = new TreeMap<>();
+        for (var r : plan.regions()) {
+            int sum = 0, n = 0;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    int x = (int) r.x() + dx * 24, z = (int) r.z() + dz * 24;
+                    sum += generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                    n++;
+                }
+            }
+            int[] acc = heights.computeIfAbsent(r.terrain(), k -> new int[2]);
+            acc[0] += sum / n;
+            acc[1]++;
+        }
+        StringBuilder hs = new StringBuilder();
+        heights.forEach((k, v) -> hs.append(k).append('=').append(v[0] / v[1]).append(' '));
+        out.append("mean ground height near region centres by terrain: ").append(hs).append('\n');
+        int[] peaks = heights.get(io.github.alexlacy.dominion.planner.Terrain.PEAKS), flat = heights.get(io.github.alexlacy.dominion.planner.Terrain.FLAT);
+        if (peaks != null && flat != null && peaks[0] / peaks[1] < flat[0] / flat[1] + 40) {
+            out.append("peaks are not clearly higher than flat regions\n");
+            ok = false;
+        }
+
         // 2b. What the /dominion commands rely on: every region can be found, every ore has a vein to jump to.
         int found = 0, centred = 0;
         java.util.List<io.github.alexlacy.dominion.planner.Region> all = new java.util.ArrayList<>(plan.regions());

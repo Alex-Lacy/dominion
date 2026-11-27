@@ -142,6 +142,58 @@ public final class ContinentPlan {
         double f = 1.0 / (0.5 * config.regionSizeBlocks());
         double qx = x + w * warpX.fbm(x * f, z * f, 3);
         double qz = z + w * warpZ.fbm(x * f, z * f, 3);
+        return nearest(qx, qz, x, z);
+    }
+
+    /** Continents value with the regions' terrain applied: the coastline is unchanged, inland ground rises or sinks per region. */
+    public double terrainContinents(double x, double z) {
+        double base = continents(x, z);
+        double l = landness(x, z);
+        if (l <= 0) {
+            return base;
+        }
+        double t = smoothstep(0.0, 0.12, l);
+        return base + (blendTerrain(x, z, true) - base) * t;
+    }
+
+    /** Erosion target in [-1, 1] blended across region borders: low in mountain regions, high in flat ones. */
+    public double terrainErosion(double x, double z) {
+        return blendTerrain(x, z, false);
+    }
+
+    private double blendTerrain(double x, double z, boolean continentsValue) {
+        double w = 0.18 * config.regionSizeBlocks();
+        double f = 1.0 / (0.5 * config.regionSizeBlocks());
+        double qx = x + w * warpX.fbm(x * f, z * f, 3);
+        double qz = z + w * warpZ.fbm(x * f, z * f, 3);
+        double sigma = 0.28 * config.regionSizeBlocks();
+        double inv = 1.0 / (2 * sigma * sigma);
+        double sum = 0, weight = 0;
+        for (Region r : regions) {
+            double d2 = sq(qx - r.x()) + sq(qz - r.z());
+            double k = Math.exp(-d2 * inv);
+            sum += k * (continentsValue ? r.terrain().continents : r.terrain().erosion);
+            weight += k;
+        }
+        for (Region r : islands) {
+            double d2 = sq(x - r.x()) + sq(z - r.z());
+            double k = Math.exp(-d2 * inv);
+            sum += k * (continentsValue ? r.terrain().continents : r.terrain().erosion);
+            weight += k;
+        }
+        if (weight < 1e-9) {
+            Region r = nearest(qx, qz, x, z);
+            return continentsValue ? r.terrain().continents : r.terrain().erosion;
+        }
+        return sum / weight;
+    }
+
+    private static double smoothstep(double a, double b, double v) {
+        double t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+    }
+
+    private Region nearest(double qx, double qz, double x, double z) {
         Region best = null;
         double bestD = Double.MAX_VALUE;
         for (Region region : regions) {
@@ -159,14 +211,56 @@ public final class ContinentPlan {
         return best;
     }
 
-    /** Biome id at a block position. */
+    /** Biome id at a block position, at the surface (rivers and caves are added by the biome source). */
     public String biomeAt(double x, double z) {
         double l = landness(x, z);
         if (l > 0) {
-            return regionAt(x, z).biome();
+            Region region = regionAt(x, z);
+            if (l < BEACH_BLOCKS / continentRadius && !islands.contains(region)) {
+                String shore = shoreFor(region);
+                if (shore != null) return shore;
+            }
+            return region.biome();
         }
         String[] oceans = OCEANS.get(bandAt(x, z));
         return l < -0.25 ? oceans[1] : oceans[0];
+    }
+
+    /** Width of beaches, in blocks. */
+    public static final double BEACH_BLOCKS = 20;
+
+    /** Sand beach for flat and rolling ground (snowy in the frozen band), stony shore below hills and mountains, none at swamps. */
+    static String shoreFor(Region r) {
+        return switch (r.terrain()) {
+            case WETLAND -> null;
+            case HILLS, MOUNTAINS, PEAKS -> "minecraft:stony_shore";
+            default -> r.band() == Band.FROZEN ? "minecraft:snowy_beach" : "minecraft:beach";
+        };
+    }
+
+    /** River biome for a band: frozen rivers in the frozen band. */
+    public static String riverFor(Band band) {
+        return band == Band.FROZEN ? "minecraft:frozen_river" : "minecraft:river";
+    }
+
+    /** Extra biomes every plan can use beyond its regions and oceans. */
+    public static final List<String> EXTRA_BIOMES = List.of(
+            "minecraft:beach", "minecraft:snowy_beach", "minecraft:stony_shore", "minecraft:river", "minecraft:frozen_river",
+            "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark");
+
+    /**
+     * Cave biome under a region at block height y, given vanilla's "depth" (0 at the surface, about 1 per
+     * 128 blocks down) and a 0..1 patch value, or null for none. Deep dark sits deep under mountains and
+     * peaks; lush caves under wet and temperate land; dripstone under dry land and hills.
+     */
+    public static String caveBiome(Region r, int y, double depth, double patch) {
+        if (depth < 0.25) return null;
+        boolean high = r.terrain() == Terrain.MOUNTAINS || r.terrain() == Terrain.PEAKS;
+        if (high && y < -16 && depth > 0.9) return "minecraft:deep_dark";
+        if (patch < 0.45) return null;
+        if (r.band() == Band.ARID || r.terrain() == Terrain.HILLS || r.terrain() == Terrain.PLATEAU || high) return "minecraft:dripstone_caves";
+        if (r.band() == Band.WET || r.band() == Band.TEMPERATE) return "minecraft:lush_caves";
+        return "minecraft:dripstone_caves";
     }
 
     /** Every biome any plan from this preset can return (the dominion:planned biome tag must hold them all). */
@@ -179,6 +273,7 @@ public final class ContinentPlan {
         Set<String> out = new HashSet<>();
         config.regions().forEach(r -> out.add(r.biome()));
         OCEANS.values().forEach(o -> Collections.addAll(out, o));
+        out.addAll(EXTRA_BIOMES);
         return out;
     }
 
@@ -188,6 +283,7 @@ public final class ContinentPlan {
         regions.forEach(r -> out.add(r.biome()));
         islands.forEach(r -> out.add(r.biome()));
         OCEANS.values().forEach(o -> Collections.addAll(out, o));
+        out.addAll(EXTRA_BIOMES);
         return out;
     }
 
@@ -327,7 +423,7 @@ public final class ContinentPlan {
         List<Region> out = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             RegionSpec spec = ordered.get(i);
-            out.add(new Region(i, spec.biome(), spec.band(), sorted.get(i)[0], sorted.get(i)[1]));
+            out.add(new Region(i, spec.biome(), spec.band(), sorted.get(i)[0], sorted.get(i)[1], spec.terrain()));
         }
         return out;
     }
@@ -349,7 +445,7 @@ public final class ContinentPlan {
                     break;
                 }
             }
-            out.add(new Region(i++, spec.biome(), spec.band(), x, z));
+            out.add(new Region(i++, spec.biome(), spec.band(), x, z, spec.terrain()));
         }
         return out;
     }

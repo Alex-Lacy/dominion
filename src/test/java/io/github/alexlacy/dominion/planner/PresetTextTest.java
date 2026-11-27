@@ -15,7 +15,7 @@ class PresetTextTest {
 
     @Test
     void shortBiomeNamesGetTheMinecraftNamespace() {
-        assertEquals(new RegionSpec("minecraft:plains", Band.TEMPERATE, RegionSpec.Kind.LAND), PresetText.parseRegion("plains temperate"));
+        assertEquals(new RegionSpec("minecraft:plains", Band.TEMPERATE, RegionSpec.Kind.LAND, Terrain.FLAT), PresetText.parseRegion("plains temperate"));
         assertEquals("minecraft:swamp", PresetText.parseVein("coal 2 40 swamp").homes().get(0));
     }
 

@@ -25,7 +25,7 @@ public record PlannedContinents(DensityFunction fallback) implements DensityFunc
             @Override
             public float sampleValue(SamplerContext ctx, int x, int y, int z) {
                 ContinentPlan plan = ActivePlan.get();
-                return plan == null ? vanilla.sampleValue(ctx, x, y, z) : (float) plan.continents(x, z);
+                return plan == null ? vanilla.sampleValue(ctx, x, y, z) : (float) plan.terrainContinents(x, z);
             }
 
             @Override
