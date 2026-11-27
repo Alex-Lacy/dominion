@@ -19,6 +19,7 @@ for a in "$@"; do
       xargs -n 400 javap -cp "$CP" < /tmp/impl-classes.txt 2>/dev/null | grep -E "^(public |final |abstract |class |interface |record |enum ).*(implements|extends) .*\b$n\b" | head -80 ;;
     grep:*) r=${a#grep:}; c=${r%%:*}; pat=${r#*:}; echo "### grep $c $pat"; javap -p -cp "$CP" "$c" 2>&1 | grep -E "$pat" | head -60 ;;
     data:*) f=${a#data:}; echo "### data $f"; unzip -p "$JAR" "$f" 2>&1 | head -c 4000; echo ;;
+    datagrep:*) r=${a#datagrep:}; echo "### datagrep $r"; for f in $(unzip -Z1 "$JAR" | grep -E "$r"); do printf '%s: ' "${f##*/}"; unzip -p "$JAR" "$f" | grep -oE '"(minecraft:[a-z0-9_/]+|#minecraft:[a-z0-9_/]+)"' | sort -u | tr -d '"' | tr '\n' ' '; echo; done ;;
     method:*) r=${a#method:}; c=${r%%:*}; m=${r#*:}; echo "### method $c $m"; javap -c -p -cp "$CP" "$c" 2>&1 | awk -v m="$m" '/^  [a-z].*\(/{p=index($0," " m "(")>0} p' | grep -E 'invoke|Method|areturn|aconst_null|^  [a-z]' | head -120 ;;
     jars:*) echo "### mixin jars"; echo "$MIX" | tr ':' '\n' ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;

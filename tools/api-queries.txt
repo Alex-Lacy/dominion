@@ -1,3 +1,1 @@
-find:PlayerInteractEvent
-net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$EntityInteract
-grep:net/neoforged/neoforge/common/CommonHooks:onInteractEntity|EntityInteract
+datagrep:^data/minecraft/advancement/(adventure|husbandry|nether|end|story)/.*\.json$
