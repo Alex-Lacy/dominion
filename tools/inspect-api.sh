@@ -4,6 +4,7 @@
 #   find:Name          list every class whose simple name contains Name
 #   impl:Iface         list classes that implement or extend Iface (simple name), in levelgen and biome
 #   code:a/b/Class     javap -c (bytecode) for a class
+#   method:a/b/Class:name  calls and returns inside one method (all overloads)
 #   a/b/Class          javap -p signatures
 set -uo pipefail
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
@@ -17,6 +18,7 @@ for a in "$@"; do
       xargs -n 400 javap -cp "$CP" < /tmp/impl-classes.txt 2>/dev/null | grep -E "^(public |final |abstract |class |interface |record |enum ).*(implements|extends) .*\b$n\b" | head -80 ;;
     grep:*) r=${a#grep:}; c=${r%%:*}; pat=${r#*:}; echo "### grep $c $pat"; javap -p -cp "$CP" "$c" 2>&1 | grep -E "$pat" | head -60 ;;
     data:*) f=${a#data:}; echo "### data $f"; unzip -p "$JAR" "$f" 2>&1 | head -c 4000; echo ;;
+    method:*) r=${a#method:}; c=${r%%:*}; m=${r#*:}; echo "### method $c $m"; javap -c -p -cp "$CP" "$c" 2>&1 | awk -v m="$m" '/^  [a-z].*\(/{p=index($0," " m "(")>0} p' | grep -E 'invoke|Method|areturn|aconst_null|^  [a-z]' | head -120 ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
     *) echo "### $a"; javap -p -cp "$CP" "$a" 2>&1 | grep -v 'lambda\$' | head -120 ;;
