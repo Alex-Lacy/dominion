@@ -7,7 +7,25 @@ Design: *Scarcity & Territory: Minecraft World Design* (Claude doc). Build order
 
 ## Status
 
-Milestone 1 (worldgen) first pass. Create a world, set **World Type** to **Dominion Supercontinent**. What's here:
+Milestone 1 (worldgen). Create a world and set **World Type** to **Dominion Supercontinent** (full size, about 5,300 blocks across) or **Dominion Test (small)** (about 1,300 blocks across, for trying things out).
+
+### Looking around a Dominion world (operators)
+
+| Command | What it does |
+| --- | --- |
+| `/dominion where` | Which region you're in, its climate band and centre |
+| `/dominion regions` | Every region with its centre, north to south |
+| `/dominion tp <biome>` | Teleport to the centre of that biome's region |
+| `/dominion vein <ore> [n]` | Teleport above the n-th vein of that ore (nearest the centre first) and print its depth |
+| `/dominion map` | Write `dominion-map.png` (biomes, ore veins as black dots, north up) into the world folder |
+
+Every new Dominion world also writes `dominion-map.png` into its world folder when it's created.
+
+### Settings
+
+`config/dominion-worldgen.toml` (created on first launch) sets up NEW Dominion worlds: region size, how much of the world is land, vein size, the biome list (with each biome's climate band and terrain: wetland, flat, rolling, hills, plateau, mountains, peaks) and the ore veins (count per home biome, radius, home biomes). A world keeps the settings it was created with, so editing the file never changes an existing map. The small test type uses a quarter of the region size and half-size veins.
+
+What's here:
 
 | Path | What |
 | --- | --- |
@@ -29,7 +47,7 @@ Milestone 1 (worldgen) first pass. Create a world, set **World Type** to **Domin
 
 Every push to `main` builds the jar, runs the unit tests and the in-game tests on a headless server, generates a Dominion world (seed 20261127) on a headless server and checks it, and publishes a release only if all of them pass. Each release includes the map of that generated world.
 
-Known limits of the first pass: terrain height is still vanilla noise apart from the continent outline, so a mountain biome can sit on gentle ground; there are no rivers, beaches or cave biomes yet; and removing scattered ore applies to every overworld while the mod is installed, not just Dominion worlds.
+The generated-world check also confirms that terrain follows the biomes (in the last run, peaks averaged y 142, mountains 123 and flat regions 67), that beaches, stony shores, rivers, lush caves, dripstone caves and deep dark all appear, and that the regions and veins the commands jump to exist. Scattered ore is removed only in Dominion worlds.
 
 ## Build from source
 
