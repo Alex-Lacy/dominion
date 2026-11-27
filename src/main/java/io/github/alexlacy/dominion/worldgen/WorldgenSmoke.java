@@ -310,6 +310,37 @@ public final class WorldgenSmoke {
         out.append("claims: in A's land, A may build: ").append(aBuilds).append(", B may build: ").append(bBuilds).append('\n');
         if (!aBuilds || bBuilds) ok = false;
 
+        // Wilderness: B can't break natural ground, can break what was placed, can't place a chest; placed blocks decay.
+        BlockPos wild = null;
+        for (var r : spots) {
+            BlockPos p = new BlockPos((int) r.x() + 8, 0, (int) r.z() + 8);
+            if (!io.github.alexlacy.dominion.Territory.isClaimed(p)) {
+                int y = level.getChunk(p.getX() >> 4, p.getZ() >> 4).getHeight(Heightmap.Types.WORLD_SURFACE, p.getX() & 15, p.getZ() & 15);
+                wild = new BlockPos(p.getX(), y, p.getZ());
+                break;
+            }
+        }
+        if (wild == null) {
+            out.append("claims: no wilderness spot found\n");
+            return false;
+        }
+        var wilderness = io.github.alexlacy.dominion.claims.Wilderness.of(level);
+        boolean breakNatural = io.github.alexlacy.dominion.Territory.canBreak(level, wild, b);
+        BlockPos camp = wild.above();
+        level.setBlock(camp, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 3);
+        wilderness.placed(camp, level.getGameTime());
+        boolean breakPlaced = io.github.alexlacy.dominion.Territory.canBreak(level, camp, b);
+        BlockPos chest = camp.above();
+        level.setBlock(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        boolean chestOk = io.github.alexlacy.dominion.Territory.canPlace(level, chest, b);
+        level.removeBlock(chest, false);
+        int gone = wilderness.decay(level, level.getGameTime() + io.github.alexlacy.dominion.claims.Wilderness.MAX_LIFE + 1);
+        boolean campGone = level.getBlockState(camp).isAir();
+        out.append("claims: wilderness at ").append(wild.toShortString()).append(": break natural ground ").append(breakNatural)
+                .append(", break a placed block ").append(breakPlaced).append(", place a chest ").append(chestOk)
+                .append(", placed blocks decayed ").append(gone).append(campGone ? " (gone)" : " (STILL THERE)").append('\n');
+        if (breakNatural || !breakPlaced || chestOk || gone < 1 || !campGone) ok = false;
+
         // Saved form round-trips.
         var state = session.state();
         java.util.List<String> lines = new java.util.ArrayList<>(java.util.List.of(state.format().split("\n")));

@@ -27,6 +27,14 @@ public final class ClaimEvents {
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(ClaimEvents::onLogin);
         gameBus.addListener(ClaimEvents::onRespawn);
+        gameBus.addListener(ClaimEvents::onServerTick);
+    }
+
+    private static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        var server = event.getServer();
+        if (Claims.session() == null || server.getTickCount() % 100 != 0) return;
+        var level = server.overworld();
+        Wilderness.of(level).decay(level, level.getGameTime());
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

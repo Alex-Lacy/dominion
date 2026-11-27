@@ -60,6 +60,41 @@ public final class Territory {
         return actor != null && owner.get().equals(actor.getUUID());
     }
 
+    /** Whether claim and wilderness rules apply in this level: the overworld only (the Nether is open to all). */
+    public static boolean rulesApply(net.minecraft.world.level.LevelAccessor level) {
+        return DominionConfig.ENFORCE_PROTECTION.getAsBoolean()
+                && level instanceof net.minecraft.world.level.Level l && l.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+    }
+
+    /** Wilderness rules (no breaking natural blocks, placed blocks decay) apply in Dominion worlds only. */
+    public static boolean wildernessRules(net.minecraft.world.level.LevelAccessor level) {
+        return rulesApply(level) && DominionConfig.WILDERNESS_RULES.getAsBoolean()
+                && io.github.alexlacy.dominion.claims.Claims.session() != null;
+    }
+
+    /** May the actor break the block at pos? Claims: owner only. Wilderness: only blocks players placed. */
+    public static boolean canBreak(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
+        if (!rulesApply(level) || bypass(actor)) return true;
+        Optional<UUID> owner = ownerAt(pos);
+        if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
+        if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
+        return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
+    }
+
+    /** May the actor place a block at pos? Claims: owner only. Wilderness: yes (it will decay), but no containers. */
+    public static boolean canPlace(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
+        if (!rulesApply(level) || bypass(actor)) return true;
+        Optional<UUID> owner = ownerAt(pos);
+        if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
+        if (!wildernessRules(level)) return true;
+        return !(level.getBlockEntity(pos) instanceof net.minecraft.world.Container);
+    }
+
+    /** Creative-mode players (admins testing) aren't stopped by protection. */
+    private static boolean bypass(@Nullable Entity actor) {
+        return actor instanceof net.minecraft.world.entity.player.Player p && p.isCreative();
+    }
+
     /** Explosions break nothing outside the territory of whoever caused them. */
     public static boolean explosionMayBreak(BlockPos pos, @Nullable Entity cause) {
         if (!DominionConfig.ENFORCE_PROTECTION.getAsBoolean()) {

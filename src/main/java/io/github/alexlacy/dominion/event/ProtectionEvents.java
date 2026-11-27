@@ -28,15 +28,29 @@ public final class ProtectionEvents {
     }
 
     static void onBreak(BreakBlockEvent event) {
-        if (!Territory.canBuild(event.getPos(), event.getPlayer())) {
+        if (!Territory.canBreak(event.getLevel(), event.getPos(), event.getPlayer())) {
             event.setNotifyClient(true);
             event.setCanceled(true);
+            if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                        Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Wilderness: only blocks players placed can be broken. Claim land to mine it."));
+            }
+        } else if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
+                && !Territory.isClaimed(event.getPos())) {
+            io.github.alexlacy.dominion.claims.Wilderness.of(sl).forget(event.getPos());
         }
     }
 
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!Territory.canBuild(event.getPos(), event.getEntity())) {
+        if (!Territory.canPlace(event.getLevel(), event.getPos(), event.getEntity())) {
             event.setCanceled(true);
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                        Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Containers can't be placed in the wilderness."));
+            }
+        } else if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
+                && !Territory.isClaimed(event.getPos()) && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player pl && pl.isCreative())) {
+            io.github.alexlacy.dominion.claims.Wilderness.of(sl).placed(event.getPos(), sl.getGameTime());
         }
     }
 
