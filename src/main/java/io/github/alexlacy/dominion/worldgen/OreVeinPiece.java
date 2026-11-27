@@ -26,11 +26,27 @@ public final class OreVeinPiece extends StructurePiece {
         static final Map<String, Integer> DEPTH = Map.of(
                 "coal", 48, "copper", 32, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
 
+        /** Ground clearance: the top of a vein stays at least this many blocks below the lowest ground over it. */
+        public static final int COVER = 12;
+
         public static Shape of(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed) {
+            return of(vein, spec, chunkMiddleX, chunkMiddleZ, seed, Integer.MAX_VALUE);
+        }
+
+        /** As above, moved down if needed so the whole vein stays COVER blocks under {@code lowestGround}. */
+        public static Shape of(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed, int lowestGround) {
+            Shape s = preferred(vein, spec, chunkMiddleX, chunkMiddleZ, seed);
+            if (lowestGround == Integer.MAX_VALUE) return s;
+            int maxY = lowestGround - COVER - s.halfHeight();
+            int y = Math.max(-56 + s.halfHeight(), Math.min(s.y(), maxY));
+            return new Shape(s.vein(), s.x(), y, s.z(), s.radius(), s.halfHeight(), s.angle(), s.salt());
+        }
+
+        private static Shape preferred(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed) {
             long h = mix(seed ^ mix(chunkMiddleX * 341873128712L + chunkMiddleZ * 132897987541L) ^ vein.hashCode());
             int y = DEPTH.getOrDefault(vein, 0) + (int) Math.floorMod(h, 17) - 8;
             double angle = (Math.floorMod(h >>> 20, 360)) * Math.PI / 180.0;
-            int halfHeight = Math.max(4, spec.radius() / 8);
+            int halfHeight = Math.max(5, spec.radius() / 6);
             return new Shape(vein, chunkMiddleX, y, chunkMiddleZ, spec.radius(), halfHeight, angle, h);
         }
 
@@ -43,9 +59,9 @@ public final class OreVeinPiece extends StructurePiece {
             double dx = bx - x, dz = bz - z;
             double along = dx * Math.cos(angle) + dz * Math.sin(angle);
             double across = -dx * Math.sin(angle) + dz * Math.cos(angle);
-            double u = along / radius, w = across / (radius * 0.3), v = (by - y) / (double) halfHeight;
+            double u = along / radius, w = across / (radius * 0.4), v = (by - y) / (double) halfHeight;
             double d = u * u + w * w + v * v;
-            return d >= 1 ? 0 : 0.45 * (1 - d);
+            return d >= 1 ? 0 : 0.55 * (1 - d);
         }
 
         public boolean isOre(int bx, int by, int bz) {

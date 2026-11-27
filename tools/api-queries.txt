@@ -1,2 +1,12 @@
-data:data/minecraft/worldgen/density_function/overworld/erosion.json
-data:data/minecraft/worldgen/density_function/overworld/ridges.json
+net/neoforged/neoforge/client/event/RegisterPresetEditorsEvent
+net/minecraft/client/gui/screens/worldselection/PresetEditor
+net/minecraft/client/gui/screens/worldselection/WorldCreationContext
+net/minecraft/client/gui/screens/worldselection/WorldCreationUiState
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen
+net/minecraft/world/level/levelgen/WorldDimensions
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator
+net/minecraft/client/gui/components/AbstractSliderButton
+net/minecraft/client/gui/components/Button
+net/minecraft/client/gui/screens/Screen
+net/minecraft/client/gui/layouts/HeaderAndFooterLayout
+code:net/minecraft/client/gui/screens/CreateBuffetWorldScreen

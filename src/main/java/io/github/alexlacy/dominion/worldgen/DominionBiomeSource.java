@@ -29,7 +29,7 @@ import net.minecraft.world.level.biome.Climate;
 /**
  * Biomes come from the continent plan: each region is one biome, oceans follow the climate band.
  *
- * In a world preset only "preset" is needed ("default" or "test"); the rest is filled from
+ * In a world preset nothing else is needed; settings are filled from
  * config/dominion-worldgen.toml when the world is created and then saved with the world, so a world
  * keeps its settings even if the config changes later.
  */
@@ -37,24 +37,77 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     // BiomeResolver is implemented for callers without a sampler; real generation goes through createResolver.
     public static final MapCodec<DominionBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             RegistryOps.retrieveRegistryLookup(Registries.BIOME).forGetter(s -> s.biomeLookup),
-            Codec.STRING.optionalFieldOf("preset", "default").forGetter(s -> s.preset),
-            Codec.INT.optionalFieldOf("region_size").forGetter(s -> Optional.of(s.config.regionSizeBlocks())),
-            Codec.DOUBLE.optionalFieldOf("land_fraction").forGetter(s -> Optional.of(s.config.landFractionOfBorder())),
-            Codec.STRING.listOf().optionalFieldOf("regions").forGetter(s -> Optional.of(PresetText.formatRegions(s.config.regions()))),
-            Codec.STRING.listOf().optionalFieldOf("veins").forGetter(s -> Optional.of(PresetText.formatVeins(s.config.veins())))
+            Settings.CODEC.forGetter(s -> s.settings)
     ).apply(i, i.stable(DominionBiomeSource::new)));
 
+    /**
+     * What is saved with a world. Anything left out is filled from config/dominion-worldgen.toml when the
+     * world is created; once saved, region_size and veins are stored worked out, so later config edits
+     * or formula changes never move an existing world's map.
+     */
+    public record Settings(Optional<Integer> players, Optional<Double> worldSize, Optional<Double> landFraction,
+                           Optional<Double> oreAmount, Optional<Double> veinSize, Optional<Integer> regionSize,
+                           Optional<List<String>> regions, Optional<List<String>> veins) {
+        public static final MapCodec<Settings> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.INT.optionalFieldOf("players").forGetter(Settings::players),
+                Codec.DOUBLE.optionalFieldOf("world_size").forGetter(Settings::worldSize),
+                Codec.DOUBLE.optionalFieldOf("land_fraction").forGetter(Settings::landFraction),
+                Codec.DOUBLE.optionalFieldOf("ore_amount").forGetter(Settings::oreAmount),
+                Codec.DOUBLE.optionalFieldOf("vein_size").forGetter(Settings::veinSize),
+                Codec.INT.optionalFieldOf("region_size").forGetter(Settings::regionSize),
+                Codec.STRING.listOf().optionalFieldOf("regions").forGetter(Settings::regions),
+                Codec.STRING.listOf().optionalFieldOf("veins").forGetter(Settings::veins)
+        ).apply(i, Settings::new));
+
+        public static Settings empty() {
+            return new Settings(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                    Optional.empty(), Optional.empty(), Optional.empty());
+        }
+
+        /** Settings for the Create World screen: everything the screen sets, the rest from the config. */
+        public static Settings of(int players, double worldSize, double landFraction, double oreAmount, double veinSize) {
+            return new Settings(Optional.of(players), Optional.of(worldSize), Optional.of(landFraction), Optional.of(oreAmount),
+                    Optional.of(veinSize), Optional.empty(), Optional.empty(), Optional.empty());
+        }
+
+        /** Fills gaps from the config and works out the planner settings. Returns the full, saved form too. */
+        Resolved resolve() {
+            WorldgenConfig.Inputs in = WorldgenConfig.inputs();
+            int p = players.orElse(in.players());
+            double ws = worldSize.orElse(in.worldSize()), lf = landFraction.orElse(in.landFraction());
+            double oa = oreAmount.orElse(in.oreAmount()), vs = veinSize.orElse(in.veinSize());
+            try {
+                var regionList = regions.map(PresetText::parseRegions).orElse(in.regions());
+                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, in.regionSize(), regionList, in.baseVeins()).toPlanner();
+                PlannerConfig config = new PlannerConfig(regionSize.orElse(derived.regionSizeBlocks()), lf, regionList,
+                        veins.map(PresetText::parseVeins).orElse(derived.veins()));
+                Settings full = new Settings(Optional.of(p), Optional.of(ws), Optional.of(lf), Optional.of(oa), Optional.of(vs),
+                        Optional.of(config.regionSizeBlocks()), Optional.of(PresetText.formatRegions(config.regions())),
+                        Optional.of(PresetText.formatVeins(config.veins())));
+                return new Resolved(full, config);
+            } catch (RuntimeException e) {
+                Dominion.LOGGER.error("Dominion world settings are invalid ({}); using defaults", e.getMessage());
+                PlannerConfig config = WorldgenConfig.Inputs.defaults().toPlanner();
+                return new Resolved(new Settings(Optional.of(PlannerConfig.BASE_PLAYERS), Optional.of(1.0), Optional.of(0.55),
+                        Optional.of(1.0), Optional.of(1.0), Optional.of(config.regionSizeBlocks()),
+                        Optional.of(PresetText.formatRegions(config.regions())), Optional.of(PresetText.formatVeins(config.veins()))), config);
+            }
+        }
+    }
+
+    record Resolved(Settings settings, PlannerConfig config) {}
+
     private final HolderLookup.RegistryLookup<Biome> biomeLookup;
-    private final String preset;
+    private final Settings settings;
     private final PlannerConfig config;
     private final Map<String, Holder<Biome>> byId = new HashMap<>();
     private final Holder<Biome> fallback;
 
-    public DominionBiomeSource(HolderLookup.RegistryLookup<Biome> biomeLookup, String preset, Optional<Integer> regionSize,
-                               Optional<Double> landFraction, Optional<List<String>> regions, Optional<List<String>> veins) {
+    public DominionBiomeSource(HolderLookup.RegistryLookup<Biome> biomeLookup, Settings settings) {
         this.biomeLookup = biomeLookup;
-        this.preset = preset;
-        this.config = resolve(preset, regionSize, landFraction, regions, veins);
+        Resolved r = settings.resolve();
+        this.settings = r.settings();
+        this.config = r.config();
         this.fallback = biomeLookup.getOrThrow(Biomes.PLAINS);
         for (String id : ContinentPlan.possibleBiomes(config)) {
             Optional<? extends Holder<Biome>> h = biomeLookup.get(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
@@ -66,24 +119,21 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
         }
     }
 
-    private static PlannerConfig resolve(String preset, Optional<Integer> regionSize, Optional<Double> landFraction,
-                                         Optional<List<String>> regions, Optional<List<String>> veins) {
-        PlannerConfig base = WorldgenConfig.forPreset(preset);
-        try {
-            return new PlannerConfig(regionSize.orElse(base.regionSizeBlocks()), landFraction.orElse(base.landFractionOfBorder()),
-                    regions.map(PresetText::parseRegions).orElse(base.regions()), veins.map(PresetText::parseVeins).orElse(base.veins()));
-        } catch (RuntimeException e) {
-            Dominion.LOGGER.error("Dominion world settings are invalid ({}); using the {} preset", e.getMessage(), preset);
-            return base;
-        }
+    /** The same biome registry with new settings, for the Create World screen. */
+    public DominionBiomeSource withSettings(Settings newSettings) {
+        return new DominionBiomeSource(biomeLookup, newSettings);
+    }
+
+    public Settings settings() {
+        return settings;
     }
 
     public PlannerConfig config() {
         return config;
     }
 
-    public String preset() {
-        return preset;
+    public int players() {
+        return settings.players().orElse(PlannerConfig.BASE_PLAYERS);
     }
 
     /** The biome for a plan biome id; plains if the id isn't a known biome. */

@@ -20,13 +20,44 @@ public record PlannerConfig(int regionSizeBlocks, double landFractionOfBorder, L
         veins = List.copyOf(veins);
     }
 
+    /** Players the default preset is balanced for. */
+    public static final int BASE_PLAYERS = 4;
+    /** Region size for {@link #BASE_PLAYERS} players: a continent about 1,300 blocks across. */
+    public static final int BASE_REGION_SIZE = 192;
+
+    /** The 4-player world. */
     public static PlannerConfig defaults() {
-        return new PlannerConfig(768, 0.55, DefaultPreset.REGIONS, DefaultPreset.VEINS);
+        return forPlayers(BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
     }
 
-    /** Same biomes and veins at a quarter of the width: about 1,200 blocks across, quick to explore. */
+    /** The old full-size layout (768-block regions), kept for tests of big worlds. */
+    public static PlannerConfig large() {
+        return defaults().withRegionSize(768);
+    }
+
+    /** Kept for older tests: same as {@link #defaults()}. */
     public static PlannerConfig test() {
-        return defaults().withRegionSize(192).withVeinSizeScale(0.5);
+        return defaults();
+    }
+
+    /**
+     * Sizes a world for a group: land area and the number of ore veins grow in step with the player
+     * count, so each player gets about the same land and ore whatever the group size.
+     *
+     * @param sizeScale  multiplies the width (1 = the standard amount of land per player)
+     * @param oreAmount  multiplies the number of veins (1 = standard)
+     * @param veinSize   multiplies each vein's radius (1 = standard)
+     * @param veins      vein counts as written for {@link #BASE_PLAYERS} players
+     */
+    public static PlannerConfig forPlayers(int players, double sizeScale, double landFraction, double oreAmount, double veinSize,
+                                           List<RegionSpec> regions, List<VeinSpec> veins) {
+        int p = Math.max(1, players);
+        int regionSize = Math.max(64, (int) Math.round(BASE_REGION_SIZE * Math.sqrt(p / (double) BASE_PLAYERS) * sizeScale));
+        double countScale = oreAmount * p / BASE_PLAYERS;
+        List<VeinSpec> scaled = veins.stream().map(v -> new VeinSpec(v.name(), v.homes(),
+                v.perHome() == 0 ? 0 : Math.max(1, (int) Math.round(v.perHome() * countScale)),
+                Math.max(8, (int) Math.round(Math.min(v.radius() * veinSize, 0.3 * regionSize))))).toList();
+        return new PlannerConfig(regionSize, landFraction, regions, scaled);
     }
 
     public PlannerConfig withRegionSize(int blocks) {

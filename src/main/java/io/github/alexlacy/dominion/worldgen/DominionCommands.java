@@ -163,7 +163,7 @@ public final class DominionCommands {
         }
         int x = (int) v[0] * 16 + 8, z = (int) v[1] * 16 + 8;
         var spec = OreVeinStructure.spec(plan(), ore);
-        int y = OreVeinPiece.Shape.of(spec.name(), spec, x, z, plan().seed()).y();
+        int y = OreVeinStructure.shapeIn(s.getServer().overworld(), plan(), spec.name(), (int) v[0], (int) v[1]).y();
         teleport(s, x, z, null);
         s.sendSuccess(() -> Component.literal(String.format("Above %s vein %d of %d. Its centre is at %d %d %d, radius about %d blocks.",
                 ore, n, v[2], x, y, z, spec.radius())), false);

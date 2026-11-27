@@ -3,8 +3,6 @@
   "dominion.configuration.enforceProtection": "Enforce claim protection",
   "dominion.configuration.cellChunks": "Cell size (chunks)",
   "dominion.configuration.foundingGapCells": "Founding gap (cells)",
-  "generator.dominion.supercontinent": "Dominion Supercontinent",
-  "generator.dominion.supercontinent.info": "One continent, every biome once, ores only in planned veins.",
-  "generator.dominion.test": "Dominion Test (small)",
-  "generator.dominion.test.info": "The Dominion world at a quarter of the width, about 1,200 blocks across. For trying things out."
+  "generator.dominion.supercontinent": "Dominion",
+  "generator.dominion.supercontinent.info": "One continent sized for your group, every biome once, ore only in planned veins. Use Customize to set players and size."
 }

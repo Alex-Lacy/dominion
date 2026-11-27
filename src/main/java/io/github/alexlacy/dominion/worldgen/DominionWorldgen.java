@@ -51,8 +51,8 @@ public final class DominionWorldgen {
         }
         if (level.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource source) {
             ContinentPlan plan = ActivePlan.activate(level.getSeed(), source.config());
-            Dominion.LOGGER.info("Dominion world ({} preset): seed {}, {} regions of {} blocks, continent {} blocks across, {} attempts",
-                    source.preset(), level.getSeed(), plan.regions().size(), source.config().regionSizeBlocks(),
+            Dominion.LOGGER.info("Dominion world for {} players: seed {}, {} regions of {} blocks, continent {} blocks across, {} attempts",
+                    source.players(), level.getSeed(), plan.regions().size(), source.config().regionSizeBlocks(),
                     Math.round(2 * plan.continentRadius()), plan.attempts());
             if (!plan.problems().isEmpty()) {
                 Dominion.LOGGER.warn("Dominion plan problems: {}", plan.problems());

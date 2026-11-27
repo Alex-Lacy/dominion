@@ -361,8 +361,8 @@ public final class ContinentPlan {
             }
             for (long c : chunks) {
                 double bx = unpackX(c) * 16 + 8, bz = unpackZ(c) * 16 + 8;
-                if (!vein.homes().contains(biomeAt(bx, bz))) {
-                    out.add(vein.name() + " vein at chunk " + unpackX(c) + "," + unpackZ(c) + " is outside its home biome");
+                if (vein.homes().stream().noneMatch(h -> veinSiteOk(h, bx, bz, vein.radius()))) {
+                    out.add(vein.name() + " vein at chunk " + unpackX(c) + "," + unpackZ(c) + " is not well inside its home biome and inland");
                 }
             }
         }
@@ -450,9 +450,19 @@ public final class ContinentPlan {
         return out;
     }
 
+    /** A vein must sit well inside its home region and well inland, so none ends up under the sea or in the next biome. */
+    boolean veinSiteOk(String home, double x, double z, int radius) {
+        if (!home.equals(biomeAt(x, z))) return false;
+        double margin = (radius + 24) / continentRadius;
+        if (landness(x, z) < margin) return false;
+        double r = 0.6 * radius;
+        return home.equals(biomeAt(x + r, z)) && home.equals(biomeAt(x - r, z))
+                && home.equals(biomeAt(x, z + r)) && home.equals(biomeAt(x, z - r));
+    }
+
     private Map<String, Set<Long>> placeVeins(Random rng) {
         Map<String, Set<Long>> out = new LinkedHashMap<>();
-        double jitter = 0.22 * config.regionSizeBlocks();
+        double jitter = 0.35 * config.regionSizeBlocks();
         for (VeinSpec vein : config.veins()) {
             Set<Long> chunks = new HashSet<>();
             for (String home : vein.homes()) {
@@ -460,11 +470,11 @@ public final class ContinentPlan {
                 islands.stream().filter(r -> r.biome().equals(home)).forEach(homes::add);
                 for (Region region : homes) {
                     int placed = 0;
-                    for (int tries = 0; placed < vein.perHome() && tries < 400; tries++) {
+                    for (int tries = 0; placed < vein.perHome() && tries < 2000; tries++) {
                         double x = region.x() + (rng.nextDouble() * 2 - 1) * jitter;
                         double z = region.z() + (rng.nextDouble() * 2 - 1) * jitter;
                         int cx = (int) Math.floor(x / 16), cz = (int) Math.floor(z / 16);
-                        if (!home.equals(biomeAt(cx * 16 + 8, cz * 16 + 8))) {
+                        if (!veinSiteOk(home, cx * 16 + 8, cz * 16 + 8, vein.radius())) {
                             continue;
                         }
                         if (chunks.add(pack(cx, cz))) {

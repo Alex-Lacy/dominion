@@ -60,7 +60,7 @@ public final class WorldgenSmoke {
         out.append("biome source: ").append(generator.getBiomeSource().getClass().getName()).append('\n');
         out.append("seed: ").append(level.getSeed()).append('\n');
         if (generator.getBiomeSource() instanceof DominionBiomeSource src) {
-            out.append("preset: ").append(src.preset()).append(", region size ").append(src.config().regionSizeBlocks())
+            out.append("players: ").append(src.players()).append(", region size ").append(src.config().regionSizeBlocks())
                     .append(", continent ").append(plan == null ? 0 : Math.round(2 * plan.continentRadius())).append(" blocks across\n");
         }
         if (plan == null || !(generator.getBiomeSource() instanceof DominionBiomeSource source)) {
@@ -192,14 +192,35 @@ public final class WorldgenSmoke {
         out.append("ore in ").append(plainChunks).append(" chunks away from veins: ").append(plainOres).append('\n');
         if (!plainOres.isEmpty() || plainChunks < 5) ok = false;
 
+        // 4. Whole veins: ore blocks in each, and none near the ground or seabed.
         for (Map.Entry<String, java.util.Set<Long>> e : plan.veinChunks().entrySet()) {
-            long first = e.getValue().iterator().next();
-            int cx = ContinentPlan.unpackX(first), cz = ContinentPlan.unpackZ(first);
+            long[] v = DominionCommands.veinChunk(plan, e.getKey(), 1);
+            OreVeinPiece.Shape shape = OreVeinStructure.shapeIn(level, plan, e.getKey(), (int) v[0], (int) v[1]);
+            var box = shape.box();
             Map<String, Integer> ores = new TreeMap<>();
-            countOres(level.getChunk(cx, cz), ores);
-            out.append("vein ").append(e.getKey()).append(" (").append(e.getValue().size()).append(" planned) at chunk ")
-                    .append(cx).append(',').append(cz).append(": ").append(ores).append('\n');
-            if (ores.isEmpty()) ok = false;
+            int nearSurface = 0;
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                    ChunkAccess chunk = level.getChunk(cx, cz);
+                    for (int x = Math.max(box.minX(), cx << 4); x <= Math.min(box.maxX(), (cx << 4) + 15); x++) {
+                        for (int z = Math.max(box.minZ(), cz << 4); z <= Math.min(box.maxZ(), (cz << 4) + 15); z++) {
+                            int ground = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
+                            for (int y = box.minY(); y <= box.maxY(); y++) {
+                                BlockState s = chunk.getBlockState(pos.set(x, y, z));
+                                if (isOre(s)) {
+                                    ores.merge(s.getBlock().getDescriptionId().replace("block.minecraft.", ""), 1, Integer::sum);
+                                    if (y > ground - 4) nearSurface++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            int total = ores.values().stream().mapToInt(Integer::intValue).sum();
+            out.append(String.format("vein %s (%d planned, radius %d): first one centred %d %d %d has %d ore blocks %s, %d near the surface%n",
+                    e.getKey(), e.getValue().size(), shape.radius(), shape.x(), shape.y(), shape.z(), total, ores, nearSurface));
+            if (total < 150 || nearSurface > 0) ok = false;
         }
         return ok;
     }

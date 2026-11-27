@@ -30,15 +30,18 @@ jobs:
       - name: Generate Dominion worlds on a headless server and check them
         run: |
           ok=true
-          for preset in supercontinent test; do
-            rm -rf run-smoke && mkdir -p run-smoke
+          for players in 4 16; do
+            preset="${players}-players"
+            rm -rf run-smoke && mkdir -p run-smoke/config
+            echo "players = $players" > run-smoke/config/dominion-worldgen.toml
             echo 'eula=true' > run-smoke/eula.txt
-            printf 'level-type=dominion\\:%s\nlevel-seed=20261127\nonline-mode=false\nspawn-protection=0\nmax-tick-time=-1\n' "$preset" > run-smoke/server.properties
+            printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nspawn-protection=0\nmax-tick-time=-1\n' > run-smoke/server.properties
             timeout 15m ./gradlew runSmokeServer || true
             echo "=====SMOKE-FILE-START $preset====="
             cat run-smoke/dominion-smoke.txt || echo 'no smoke report written'
             echo '=====SMOKE-FILE-END====='
             grep -q 'SMOKE RESULT: PASS' run-smoke/dominion-smoke.txt || ok=false
+            grep -q "players: $players," run-smoke/dominion-smoke.txt || { echo "world was not built for $players players"; ok=false; }
             cp run-smoke/dominion-map.png "dominion-$preset-generated-seed-20261127.png" || true
             cp run-smoke/dominion-plan-map.png "dominion-$preset-plan-seed-20261127.png" || true
           done

@@ -8,6 +8,7 @@ import io.github.alexlacy.dominion.planner.VeinSpec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
@@ -25,6 +26,15 @@ public final class OreVeinStructure extends Structure {
         this.vein = vein;
     }
 
+    /** Where a planned vein actually goes in this world, after moving it down under low ground. */
+    public static OreVeinPiece.Shape shapeIn(net.minecraft.server.level.ServerLevel level, ContinentPlan plan, String vein, int chunkX, int chunkZ) {
+        VeinSpec spec = spec(plan, vein);
+        int mx = chunkX * 16 + 8, mz = chunkZ * 16 + 8;
+        var source = level.getChunkSource();
+        int lowest = lowestGround(source.getGenerator(), level, source.randomState(), mx, mz, spec.radius());
+        return OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
+    }
+
     public static VeinSpec spec(ContinentPlan plan, String vein) {
         return plan.config().veins().stream().filter(v -> v.name().equals(vein)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("unknown vein " + vein));
@@ -38,9 +48,24 @@ public final class OreVeinStructure extends Structure {
             return Optional.empty();
         }
         VeinSpec spec = spec(plan, vein);
-        OreVeinPiece.Shape shape = OreVeinPiece.Shape.of(vein, spec, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), plan.seed());
+        int mx = chunk.getMiddleBlockX(), mz = chunk.getMiddleBlockZ();
+        int lowest = lowestGround(context.chunkGenerator(), context.heightAccessor(), context.randomState(), mx, mz, spec.radius());
+        OreVeinPiece.Shape shape = OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
         BlockPos center = new BlockPos(shape.x(), shape.y(), shape.z());
         return Optional.of(new GenerationStub(center, builder -> builder.addPiece(new OreVeinPiece(shape))));
+    }
+
+    /** Lowest ground (including sea and river beds) over a vein's footprint, sampled on a grid. */
+    public static int lowestGround(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.LevelHeightAccessor height,
+                                   net.minecraft.world.level.levelgen.RandomState random, int x, int z, int radius) {
+        int lowest = Integer.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx += Math.max(8, radius / 3)) {
+            for (int dz = -radius; dz <= radius; dz += Math.max(8, radius / 3)) {
+                int h = generator.getBaseHeight(x + dx, z + dz, Heightmap.Types.OCEAN_FLOOR_WG, height, random);
+                lowest = Math.min(lowest, h);
+            }
+        }
+        return lowest;
     }
 
     @Override
