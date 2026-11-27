@@ -50,4 +50,21 @@ class ClaimMapTest {
         map.claim(alice, new CellPos(4, 0));
         assertTrue(map.isInfill(alice, new CellPos(3, 0)));
     }
+
+    @Test
+    void outpostIsASecondStartAwayFromEveryone() {
+        ClaimMap map = new ClaimMap();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        assertEquals(ClaimMap.Result.NOT_FOUNDED, map.checkOutpost(a, new CellPos(20, 0), 4));
+        map.found(a, new CellPos(0, 0), 4);
+        map.found(b, new CellPos(0, 20), 4);
+        assertEquals(ClaimMap.Result.OWN_LAND, map.checkOutpost(a, new CellPos(3, 0), 4), "touching your own land is just claiming");
+        assertEquals(ClaimMap.Result.TOO_CLOSE, map.checkOutpost(a, new CellPos(0, 16), 4));
+        assertEquals(ClaimMap.Result.OK, map.foundOutpost(a, new CellPos(20, 0), 4));
+        assertEquals(18, map.cellsOf(a).size());
+        // Later claims can grow from either piece.
+        assertEquals(ClaimMap.Result.OK, map.check(a, new CellPos(22, 0)));
+        assertEquals(ClaimMap.Result.OK, map.check(a, new CellPos(2, 0)));
+        assertEquals(ClaimMap.Result.ALREADY_FOUNDED, map.found(a, new CellPos(40, 0), 4), "the free founding happens once");
+    }
 }

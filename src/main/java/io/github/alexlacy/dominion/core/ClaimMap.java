@@ -13,7 +13,7 @@ import java.util.UUID;
  * the owner's land by an edge.
  */
 public final class ClaimMap {
-    public enum Result { OK, ALREADY_CLAIMED, NOT_CONTIGUOUS, TOO_CLOSE, ALREADY_FOUNDED, NOT_FOUNDED, NOT_CLAIMABLE }
+    public enum Result { OK, ALREADY_CLAIMED, NOT_CONTIGUOUS, TOO_CLOSE, ALREADY_FOUNDED, NOT_FOUNDED, NOT_CLAIMABLE, OWN_LAND }
 
     private final Map<CellPos, UUID> owners = new HashMap<>();
     private final Map<UUID, Set<CellPos>> byOwner = new HashMap<>();
@@ -45,6 +45,35 @@ public final class ClaimMap {
             for (int dz = -1; dz <= 1; dz++) {
                 put(new CellPos(centre.x() + dx, centre.z() + dz), player);
             }
+        }
+        return Result.OK;
+    }
+
+    /**
+     * May the player found an outpost (a second start) centred here? They must already have land; none of the
+     * 3x3 may be claimed; it must be minGapCells from anyone else's land, like a first founding, and away from
+     * their own (an outpost touching your land would just be nine ordinary claims).
+     */
+    public Result checkOutpost(UUID player, CellPos centre, int minGapCells) {
+        Set<CellPos> mine = byOwner.get(player);
+        if (mine == null || mine.isEmpty()) return Result.NOT_FOUNDED;
+        for (var e : owners.entrySet()) {
+            long d = e.getKey().chebyshevDistance(centre);
+            if (e.getValue().equals(player)) {
+                if (d <= 2) return Result.OWN_LAND;
+            } else if (d <= minGapCells) {
+                return Result.TOO_CLOSE;
+            }
+        }
+        return Result.OK;
+    }
+
+    /** Founds an outpost: the 3x3 around centre, if checkOutpost allows it. */
+    public Result foundOutpost(UUID player, CellPos centre, int minGapCells) {
+        Result r = checkOutpost(player, centre, minGapCells);
+        if (r != Result.OK) return r;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) put(new CellPos(centre.x() + dx, centre.z() + dz), player);
         }
         return Result.OK;
     }
@@ -97,6 +126,12 @@ public final class ClaimMap {
     /** Every claimed cell and its owner. */
     public Map<CellPos, UUID> all() {
         return java.util.Collections.unmodifiableMap(owners);
+    }
+
+    /** Frees one cell. For tests and admin commands only. */
+    public void release(CellPos cell) {
+        UUID old = owners.remove(cell);
+        if (old != null && byOwner.containsKey(old)) byOwner.get(old).remove(cell);
     }
 
     /** Removes every cell the player owns. */

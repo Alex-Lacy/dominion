@@ -14,6 +14,7 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 ### Claiming land
 
 - Everyone gets a **Founding Stone** on first joining. Use it on the ground: the cell you clicked and the 8 around it become yours. It has to be on land, and far enough from anyone else's (about 5 cells).
+- **Outposts:** later, use the Founding Stone outside your land to start a second territory far from home. It costs about as much as your next nine claims (the first use shows the price, a second use within 20 seconds pays). You pay in goods from the biomes you already own, and the outpost has to keep the same distance from other players' land.
 - Cells are sized when the world is first opened so an equal share is about 100 cells per player (4 x 4 chunks in a default world).
 - `/claim` shows the cell you stand in: who owns it, or what it costs. Prices come from the design audit's formula: they rise as you grow, are paid in goods from your own biomes, and from your third claim part of the price comes from a biome you don't own. A price never rerolls.
 - `/claim pay` takes the items and the cell. `/claim info` sums up your territory.

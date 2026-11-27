@@ -128,6 +128,44 @@ public final class Claims {
         };
     }
 
+    /** The price of an outpost (a second start) centred on cell. */
+    public static ClaimQuote.Quote outpostQuote(ServerPlayer player, CellPos cell) {
+        Session s = requireSession();
+        return s.quotes().outpost(s.state().map(), player.getUUID(), cell, s.layout().foundingGapCells());
+    }
+
+    /** Why an outpost can't go at pos (null if it can, given the goods). */
+    public static @Nullable String outpostProblem(ServerPlayer player, BlockPos pos) {
+        Session s = session;
+        if (s == null) return "Founding Stones only work in a Dominion world.";
+        if (player.level().dimension() != Level.OVERWORLD) return "Found your outpost in the overworld.";
+        CellPos cell = cellAt(pos);
+        ClaimSurvey.CellInfo info = s.survey().cell(cell);
+        if (!info.claimable() || info.landShare() < 0.5) return "Found your outpost on land, not at sea.";
+        ClaimQuote.Quote q = outpostQuote(player, cell);
+        if (q.check() == ClaimMap.Result.TOO_CLOSE) return "Too close to someone else's land. An outpost needs " + s.layout().foundingGapCells() * s.layout().cellBlocks()
+                + " blocks from any other territory.";
+        return q.ok() ? null : why(q.check());
+    }
+
+    /** Pays for and founds an outpost at pos. Null on success, or why not. */
+    public static @Nullable String foundOutpost(ServerPlayer player, BlockPos pos) {
+        String problem = outpostProblem(player, pos);
+        if (problem != null) return problem;
+        Session s = requireSession();
+        CellPos cell = cellAt(pos);
+        ClaimQuote.Quote q = outpostQuote(player, cell);
+        Inventory inv = player.getInventory();
+        List<String> missing = missing(inv, q);
+        if (!missing.isEmpty()) return "An outpost here costs " + ClaimCommands.items(q) + ". Still needed: " + String.join(", ", missing) + ".";
+        for (TributePicker.Slot slot : q.slots()) take(inv, item(slot.item()), slot.qty());
+        s.state().map().foundOutpost(player.getUUID(), cell, s.layout().foundingGapCells());
+        s.state().setDirty();
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "outpost", cell.x(), cell.z(), q.claimNumber(), q.vp(),
+                String.join(" + ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item())).toList()));
+        return null;
+    }
+
     public static ClaimQuote.Quote quote(ServerPlayer player, CellPos cell) {
         Session s = requireSession();
         return s.quotes().quote(s.state().map(), player.getUUID(), cell);
@@ -210,6 +248,7 @@ public final class Claims {
             case NOT_CLAIMABLE -> "That cell is open sea and can't be claimed.";
             case TOO_CLOSE -> "Too close to another territory.";
             case ALREADY_FOUNDED -> "You already have a territory.";
+            case OWN_LAND -> "That's next to your own land: claim it cell by cell instead.";
         };
     }
 

@@ -421,6 +421,7 @@ public final class WorldgenSmoke {
                 .append(", placed blocks decayed ").append(gone).append(campGone ? " (gone)" : " (STILL THERE)").append('\n');
         if (breakNatural || !breakPlaced || chestOk || gone < 1 || !campGone) ok = false;
         if (!checkNewcomerAtSpawn(level, out)) ok = false;
+        if (!checkOutpost(level, plan, a, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -504,6 +505,53 @@ public final class WorldgenSmoke {
         if (paid != null || after != mine + 1 || far == null || atFar || other == null || storageSeen != 1 || !barrelEmptied) ok = false;
         level.removeBlock(table, false);
         return ok;
+    }
+
+    /**
+     * An outpost, a second start: next to A's land it's refused (claim instead); far away the first use shows the
+     * price, a use without the goods says what's missing, and with them it pays and claims 9 cells. Undone after.
+     */
+    private static boolean checkOutpost(ServerLevel level, ContinentPlan plan, net.minecraft.server.level.ServerPlayer a, StringBuilder out) {
+        var s = io.github.alexlacy.dominion.claims.Claims.session();
+        var map = s.state().map();
+        int gap = s.layout().foundingGapCells(), cb = s.layout().cellBlocks();
+        io.github.alexlacy.dominion.core.CellPos target = null;
+        for (var r : plan.regions()) {
+            var c = s.layout().grid().cellOfBlock((int) r.x(), (int) r.z());
+            var info = s.survey().cell(c);
+            if (info.claimable() && info.landShare() > 0.5 && map.checkOutpost(a.getUUID(), c, gap) == io.github.alexlacy.dominion.core.ClaimMap.Result.OK) {
+                target = c;
+                break;
+            }
+        }
+        var mine = map.cellsOf(a.getUUID());
+        var edge = mine.iterator().next();
+        BlockPos nextTo = new BlockPos((edge.x() + 1) * cb + cb / 2 + cb, 70, edge.z() * cb + cb / 2);
+        String near = io.github.alexlacy.dominion.claims.FoundingStoneItem.outpost(a, nextTo);
+        if (target == null) {
+            out.append("outpost: no spot far from everyone (fine in a crowded small world); next to A's land: ").append(near).append('\n');
+            return !near.startsWith("Outpost founded");
+        }
+        BlockPos at = new BlockPos(target.x() * cb + cb / 2, 70, target.z() * cb + cb / 2);
+        int before = map.cellsOf(a.getUUID()).size();
+        String price = io.github.alexlacy.dominion.claims.FoundingStoneItem.outpost(a, at);
+        String broke = io.github.alexlacy.dominion.claims.FoundingStoneItem.outpost(a, at);
+        var q = io.github.alexlacy.dominion.claims.Claims.outpostQuote(a, target);
+        for (var slot : q.slots()) {
+            var item = io.github.alexlacy.dominion.claims.Claims.item(slot.item());
+            int max = new net.minecraft.world.item.ItemStack(item).getMaxStackSize();
+            for (int left = slot.qty(); left > 0; left -= max) a.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(max, left)));
+        }
+        String first = io.github.alexlacy.dominion.claims.FoundingStoneItem.outpost(a, at);
+        String paid = io.github.alexlacy.dominion.claims.FoundingStoneItem.outpost(a, at);
+        int after = map.cellsOf(a.getUUID()).size();
+        boolean centreMine = a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
+        out.append(String.format("outpost: next to A's land: %s | far away, first use: %s | again without the goods: %s | with them: %s, %s | cells %d -> %d%n",
+                near, price, broke, first.startsWith("An outpost") ? "price shown" : first, paid, before, after));
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) map.release(new io.github.alexlacy.dominion.core.CellPos(target.x() + dx, target.z() + dz));
+        s.state().setDirty();
+        return !near.startsWith("Outpost founded") && price.startsWith("An outpost") && broke.contains("Still needed")
+                && paid.startsWith("Outpost founded") && after == before + 9 && centreMine;
     }
 
     /** The Founding Altar: set down in A's own land, refused outside it, and explosion-proof. */

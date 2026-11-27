@@ -61,6 +61,33 @@ public final class ClaimQuote {
         return new Quote(check, n + 1, vp, pricing.clampValue(value), infill, slots);
     }
 
+    /**
+     * The price of an outpost: the 3x3 around centre, priced as the player's next nine claims of those cells
+     * (no infill discount), paid in goods from the biomes they own now, plus foreign goods like any later claim.
+     */
+    public Quote outpost(ClaimMap map, UUID player, CellPos centre, int minGapCells) {
+        ClaimMap.Result check = map.checkOutpost(player, centre, minGapCells);
+        int n = map.extraClaims(player);
+        double fair = survey.layout().fairShare();
+        double vp = 0, value = 0;
+        int k = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                CellPos c = new CellPos(centre.x() + dx, centre.z() + dz);
+                double v = survey.cellValue(c, economy);
+                value += pricing.clampValue(v) / 9;
+                vp += pricing.priceVp(n + k, fair, p0, v, false);
+                k++;
+            }
+        }
+        if (check == ClaimMap.Result.OK && !survey.cell(centre).claimable()) check = ClaimMap.Result.NOT_CLAIMABLE;
+        vp *= scale.getAsDouble();
+        // Its own seed stream (claim numbers past a million), so it never repeats an ordinary claim's goods.
+        List<TributePicker.Slot> slots = new TributePicker(economy, pricing)
+                .pick(vp, n + 1, fair, ownedMix(map, player), foreignPool(map, player), worldSeed, player.toString(), 1_000_000 + n);
+        return new Quote(check, n + 1, vp, value, false, slots);
+    }
+
     /** The player's cells by main biome. */
     public Map<String, Integer> ownedMix(ClaimMap map, UUID player) {
         Map<String, Integer> mix = new LinkedHashMap<>();
