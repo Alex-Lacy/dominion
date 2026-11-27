@@ -666,6 +666,7 @@ public final class WorldgenSmoke {
         int nearAfter = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
         out.append(String.format("crowding: limit %d; with %d animals (counted %d) crowded %b; a hatchling joins %b (chickens may breed here %b); at the limit (counted %d, crowded %b) a hatchling joins %b; left after clean-up %d%n",
                 cap, cap - 2, countBefore, before, babyBelowLimit, homeAllows, countAtLimit, atLimit, babyAtLimit, nearAfter));
+        out.append("lag watch: busiest chunk with the herd there: ").append(hotspot).append('\n');
         return cap > 2 && !before && atLimit && babyBelowLimit == homeAllows && !babyAtLimit && hotOk;
     }
 
