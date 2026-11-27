@@ -603,9 +603,12 @@ public final class WorldgenSmoke {
     private static boolean checkCrowding(ServerLevel level, StringBuilder out) {
         int cap = io.github.alexlacy.dominion.DominionConfig.ANIMAL_CROWD.getAsInt();
         BlockPos at = new BlockPos(-30 * 16, 230, 30 * 16);
+        // Keep the rig's chunks loaded with entities, the way chunks near a player are.
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) level.setChunkForced((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz, true);
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);
         java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
         boolean before = true, babyBelowLimit = false, babyAtLimit = true, atLimit = false;
+        int countBefore = -1, countAtLimit = -1;
         // Below the limit a hatchling joins exactly when the home rules let chickens breed here.
         boolean homeAllows = io.github.alexlacy.dominion.scarcity.GrowthRules.mayBreed(level, at, net.minecraft.world.entity.EntityTypes.CHICKEN);
         try {
@@ -617,6 +620,7 @@ public final class WorldgenSmoke {
                 made.add(cow);
             }
             before = io.github.alexlacy.dominion.scarcity.Crowding.crowded(level, at);
+            countBefore = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
             var chick = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             chick.setBaby(true);
             chick.setNoGravity(true);
@@ -637,12 +641,14 @@ public final class WorldgenSmoke {
             chick2.setPos(at.getX() + 1.5, at.getY(), at.getZ() + 1.5);
             babyAtLimit = level.addFreshEntity(chick2);
             made.add(chick2);
+            countAtLimit = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
         } finally {
             for (var e : made) e.discard();
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) level.setChunkForced((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz, false);
         }
         int nearAfter = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
-        out.append(String.format("crowding: limit %d; with %d animals crowded %b; a hatchling joins %b (chickens may breed here %b); at the limit a hatchling joins %b; left after clean-up %d%n",
-                cap, cap - 2, before, babyBelowLimit, homeAllows, babyAtLimit, nearAfter));
+        out.append(String.format("crowding: limit %d; with %d animals (counted %d) crowded %b; a hatchling joins %b (chickens may breed here %b); at the limit (counted %d, crowded %b) a hatchling joins %b; left after clean-up %d%n",
+                cap, cap - 2, countBefore, before, babyBelowLimit, homeAllows, countAtLimit, atLimit, babyAtLimit, nearAfter));
         return cap > 2 && !before && atLimit && babyBelowLimit == homeAllows && !babyAtLimit;
     }
 
