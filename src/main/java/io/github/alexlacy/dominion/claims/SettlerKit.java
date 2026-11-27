@@ -73,7 +73,9 @@ public final class SettlerKit {
     public static void give(ServerPlayer p, List<ItemStack> kit) {
         for (ItemStack st : kit) {
             ItemStack copy = st.copy();
-            if (!p.getInventory().add(copy) && !copy.isEmpty()) p.drop(copy, false);
+            if (!p.getInventory().add(copy) && !copy.isEmpty()) {
+                p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), copy));
+            }
         }
     }
 }
