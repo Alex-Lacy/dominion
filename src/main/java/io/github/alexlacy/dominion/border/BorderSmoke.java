@@ -233,10 +233,14 @@ public final class BorderSmoke {
         rig(level, border, y, z, Blocks.STONE.defaultBlockState());
         level.setBlock(new BlockPos(border + 1, y + 1, z), Blocks.STONE.defaultBlockState(), FLAGS);
         b.setPos(border - 2 + 0.5, y, z + 0.5);
-        b.setYRot(-90f); // facing east
+        b.setYRot(-90f); // facing east (players look where their head points)
+        b.setYHeadRot(-90f);
+        b.yHeadRotO = -90f;
         b.setXRot(0f);
         a.setPos(border - 2 + 0.5, y, z + 0.5);
         a.setYRot(-90f);
+        a.setYHeadRot(-90f);
+        a.yHeadRotO = -90f;
         a.setXRot(0f);
         var bucket = (net.minecraft.world.item.BucketItem) Items.WATER_BUCKET;
         boolean bRefused = !ProtectionEvents.bucketMayReach(b, bucket), aAllowed = ProtectionEvents.bucketMayReach(a, bucket);
