@@ -1,0 +1,116 @@
+package io.github.alexlacy.dominion.client;
+
+import io.github.alexlacy.dominion.planner.PlannerConfig;
+import io.github.alexlacy.dominion.planner.RegionSpec;
+import io.github.alexlacy.dominion.worldgen.DominionBiomeSource;
+import io.github.alexlacy.dominion.worldgen.WorldgenConfig;
+import java.util.function.DoubleFunction;
+import java.util.function.ToDoubleFunction;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+
+/** The "Customize" screen for the Dominion world type: players, world size, land, ore amount, vein size. */
+public final class DominionWorldScreen extends Screen {
+    private final CreateWorldScreen parent;
+    private final DominionBiomeSource source;
+    private int players;
+    private double worldSize, landFraction, oreAmount, veinSize;
+    private StringWidget summary;
+
+    public DominionWorldScreen(CreateWorldScreen parent, WorldCreationContext context) {
+        super(Component.literal("Dominion world settings"));
+        this.parent = parent;
+        ChunkGenerator gen = context.selectedDimensions().overworld();
+        this.source = gen.getBiomeSource() instanceof DominionBiomeSource s ? s : null;
+        DominionBiomeSource.Settings st = source != null ? source.settings() : DominionBiomeSource.Settings.empty();
+        WorldgenConfig.Inputs in = WorldgenConfig.inputs();
+        players = st.players().orElse(in.players());
+        worldSize = st.worldSize().orElse(in.worldSize());
+        landFraction = st.landFraction().orElse(in.landFraction());
+        oreAmount = st.oreAmount().orElse(in.oreAmount());
+        veinSize = st.veinSize().orElse(in.veinSize());
+    }
+
+    @Override
+    protected void init() {
+        int x = width / 2 - 155, w = 310, y = 32;
+        addRenderableWidget(new StringWidget(x, 12, w, 12, title, font));
+        addRenderableWidget(slider(x, y, w, "Players", 1, 64, v -> players, v -> players = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))));
+        y += 24;
+        addRenderableWidget(slider(x, y, w, "World size", 0.5, 2.0, v -> worldSize, v -> worldSize = round(v, 0.05), v -> pct(v)));
+        y += 24;
+        addRenderableWidget(slider(x, y, w, "Land", 0.3, 0.8, v -> landFraction, v -> landFraction = round(v, 0.01), v -> pct(v) + " of the map"));
+        y += 24;
+        addRenderableWidget(slider(x, y, w, "Ore amount", 0.25, 4.0, v -> oreAmount, v -> oreAmount = round(v, 0.05), v -> pct(v)));
+        y += 24;
+        addRenderableWidget(slider(x, y, w, "Vein size", 0.5, 2.0, v -> veinSize, v -> veinSize = round(v, 0.05), v -> pct(v)));
+        y += 30;
+        summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
+        updateSummary();
+        int by = height - 28;
+        addRenderableWidget(Button.builder(Component.literal("Done"), b -> apply()).bounds(width / 2 - 155, by, 150, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(width / 2 + 5, by, 150, 20).build());
+    }
+
+    private static double round(double v, double step) {
+        return Math.round(v / step) * step;
+    }
+
+    private static String pct(double v) {
+        return Math.round(v * 100) + "%";
+    }
+
+    private void updateSummary() {
+        if (summary == null) return;
+        PlannerConfig c = new WorldgenConfig.Inputs(players, worldSize, landFraction, oreAmount, veinSize, 0,
+                WorldgenConfig.inputs().regions(), WorldgenConfig.inputs().baseVeins()).toPlanner();
+        long land = c.regions().stream().filter(r -> r.kind() == RegionSpec.Kind.LAND).count();
+        long across = Math.round(2 * Math.sqrt(land * (double) c.regionSizeBlocks() * c.regionSizeBlocks() / Math.PI));
+        int veins = c.veins().stream().mapToInt(v -> v.perHome() * v.homes().size()).sum();
+        summary.setMessage(Component.literal("Continent about " + across + " blocks across, " + veins + " ore veins"));
+    }
+
+    private AbstractSliderButton slider(int x, int y, int w, String label, double min, double max,
+                                        ToDoubleFunction<Void> get, java.util.function.DoubleConsumer set, DoubleFunction<String> text) {
+        double start = (get.applyAsDouble(null) - min) / (max - min);
+        return new AbstractSliderButton(x, y, w, 20, Component.empty(), Math.max(0, Math.min(1, start))) {
+            {
+                updateMessage();
+            }
+
+            @Override
+            protected void updateMessage() {
+                setMessage(Component.literal(label + ": " + text.apply(min + value * (max - min))));
+            }
+
+            @Override
+            protected void applyValue() {
+                set.accept(min + value * (max - min));
+                updateSummary();
+            }
+        };
+    }
+
+    private void apply() {
+        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize);
+        parent.getUiState().updateDimensions((access, dims) -> {
+            if (dims.overworld() instanceof NoiseBasedChunkGenerator noise && noise.getBiomeSource() instanceof DominionBiomeSource src) {
+                return dims.replaceOverworldGenerator(access, new NoiseBasedChunkGenerator(src.withSettings(settings), noise.generatorSettings()));
+            }
+            return dims;
+        });
+        onClose();
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+}
