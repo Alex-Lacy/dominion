@@ -213,6 +213,7 @@ public final class WorldgenSmoke {
                 each.append(String.format(" #%d at %d %d %d: %d (%.0f%%)%s", n, shape.x(), shape.y(), shape.z(), total,
                         100.0 * total / target, nearSurface > 0 ? ", " + nearSurface + " NEAR SURFACE" : ""));
                 if (nearSurface > 0) ok = false;
+                if (total < 0.25 * target) each.append(" [").append(whyEmpty(level, shape)).append(']');
                 if (n == 1 && ore.equals("iron")) {
                     var box = shape.box();
                     int left = DominionCommands.strip(level, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
@@ -230,6 +231,28 @@ public final class WorldgenSmoke {
             if (measured == 0 || share < 0.6 || share > 1.4 || weakest < 0.25 * target) ok = false;
         }
         return ok;
+    }
+
+    /** For a vein with little ore: what its box is made of, and whether its chunk holds a vein structure start. */
+    private static String whyEmpty(ServerLevel level, OreVeinPiece.Shape shape) {
+        var box = shape.box();
+        Map<String, Integer> made = new TreeMap<>();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = box.minX(); x <= box.maxX(); x += 2) {
+            for (int z = box.minZ(); z <= box.maxZ(); z += 2) {
+                for (int y = box.minY(); y <= box.maxY(); y += 2) {
+                    String id = level.getBlockState(pos.set(x, y, z)).getBlock().getDescriptionId().replace("block.minecraft.", "");
+                    made.merge(id, 1, Integer::sum);
+                }
+            }
+        }
+        StringBuilder top = new StringBuilder();
+        made.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(5)
+                .forEach(e -> top.append(e.getKey()).append('=').append(e.getValue()).append(' '));
+        ChunkAccess centre = level.getChunk(shape.x() >> 4, shape.z() >> 4);
+        long starts = centre.getAllStarts().keySet().stream().filter(st -> st instanceof OreVeinStructure).count();
+        return "box: " + top + "; vein starts in centre chunk: " + starts + ", biome there: "
+                + level.getBiome(new BlockPos(shape.x(), shape.y(), shape.z())).unwrapKey().map(Object::toString).orElse("?");
     }
 
     /** Ore blocks of this type inside a vein's box, and how many of them sit within 4 blocks of the ground. */
