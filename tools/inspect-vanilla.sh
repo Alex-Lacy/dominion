@@ -1,41 +1,48 @@
 #!/usr/bin/env bash
-# Prints the parts of decompiled Minecraft 26.x that the implementation plan depends on.
+# Prints the parts of Minecraft 26.x that the implementation plan depends on.
 # Run after `./gradlew createMinecraftArtifacts`. Output: build/vanilla-report.md
+# Uses decompiled sources when a sources jar exists, otherwise javap on the compiled game jar.
 set -uo pipefail
 OUT=build/vanilla-report.md
-mkdir -p build/vanilla
-JAR=$(find build .gradle "$HOME/.gradle" -name '*sources*.jar' 2>/dev/null | grep -iE 'neoforge|minecraft' | head -1)
+V=build/vanilla
+mkdir -p "$V"
 echo "# Vanilla inspection" > "$OUT"
-echo "Sources jar: \`${JAR:-not found}\`" >> "$OUT"
-if [ -z "${JAR}" ]; then
-  echo "Candidates:" >> "$OUT"; find build "$HOME/.gradle" -name '*.jar' 2>/dev/null | grep -iE 'neoforge|minecraft' | head -40 >> "$OUT"
+
+SRC_JAR=""; BIN_JAR=""
+while IFS= read -r j; do
+  if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/world/level/chunk/ChunkGenerator.java'; then SRC_JAR=${SRC_JAR:-$j}; fi
+  if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/world/level/chunk/ChunkGenerator.class'; then BIN_JAR=${BIN_JAR:-$j}; fi
+done < <(find build .gradle "$HOME/.gradle" -name '*.jar' -size +5M 2>/dev/null | grep -iE 'neoforge|minecraft|neoform|moddev')
+echo "Sources jar: \`${SRC_JAR:-none}\`  " >> "$OUT"
+echo "Game jar: \`${BIN_JAR:-none}\`" >> "$OUT"
+if [ -z "$SRC_JAR$BIN_JAR" ]; then
+  echo '```' >> "$OUT"; find build "$HOME/.gradle" -name '*.jar' -size +5M 2>/dev/null | head -40 >> "$OUT"; echo '```' >> "$OUT"
   cat "$OUT"; exit 0
 fi
-unzip -q -o "$JAR" 'net/minecraft/*' -d build/vanilla
-V=build/vanilla
 
-src() { find "$V" -name "$1.java" | head -1; }
-section() { echo; echo "## $1"; echo '```java'; }
+cls() { echo "net/minecraft/$1" | tr '.' '/'; }
+section() { echo; echo "## $1"; echo '```'; }
 endsec() { echo '```'; }
-methods() { local f; f=$(src "$1"); [ -n "$f" ] || { echo "MISSING $1"; return; }; echo "// $f"; grep -nE '^\s+(public|protected|private|static|abstract|default)[^=;]*\(' "$f" | head -${2:-80}; }
-around() { local f; f=$(src "$1"); [ -n "$f" ] || { echo "MISSING $1"; return; }; echo "// $f : $2"; grep -nE -A${3:-30} "$2" "$f" | head -${4:-120}; }
+
+if [ -n "$SRC_JAR" ]; then
+  unzip -q -o "$SRC_JAR" 'net/minecraft/*' -d "$V"
+  show() { local f="$V/$(cls "$1").java"; [ -f "$f" ] || { echo "MISSING $1"; return; }; if [ -n "${2:-}" ]; then grep -nE -A${3:-25} "$2" "$f" | head -${4:-90}; else grep -nE '^\s+(public|protected|private|static|abstract|default)[^=;]*\(' "$f" | head -70; fi; }
+else
+  show() { local c; c=$(cls "$1"); if [ -n "${2:-}" ]; then javap -p -c -cp "$BIN_JAR" "$c" 2>&1 | grep -nE -A${3:-25} "$2" | head -${4:-90}; else javap -p -cp "$BIN_JAR" "$c" 2>&1 | head -70; fi; }
+fi
+find_class() { unzip -l "${SRC_JAR:-$BIN_JAR}" | grep -E "/$1\.(java|class)$" | awk '{print $4}' | head -3; }
 
 {
-section "Structure start search radius (ChunkGenerator.createReferences)"; around ChunkGenerator 'void createReferences' 25 60; endsec
-section "Other radius uses in ChunkGenerator"; f=$(src ChunkGenerator); grep -nE '\b8\b|range|radius' "$f" | head -40; endsec
-section "StructureCheck"; methods StructureCheck 40; endsec
-section "NoiseGeneratorSettings fields"; around NoiseGeneratorSettings 'record NoiseGeneratorSettings' 20 40; grep -n 'ore_veins_enabled\|oreVeinsEnabled' "$(src NoiseGeneratorSettings)"; endsec
-section "BiomeSource"; methods BiomeSource 40; endsec
-section "DensityFunction"; methods DensityFunction 60; endsec
-section "StructurePlacement"; methods StructurePlacement 40; endsec
-section "Structure"; methods Structure 50; endsec
-section "FlowingFluid (fluids into claims)"; methods FlowingFluid 80; endsec
-section "FireBlock (fire spread)"; methods FireBlock 60; endsec
-section "HopperBlockEntity"; methods HopperBlockEntity 60; endsec
-section "Raid / Raids (raid start)"; methods Raids 40; around Raid 'createOrExtendRaid|absorbRaidOmen' 5 40; endsec
-section "PortalForcer (portal exits)"; methods PortalForcer 30; endsec
-section "Dispense behaviours"; ls "$V/net/minecraft/core/dispenser" 2>/dev/null | head -40; endsec
-section "Sniffer / Turtle / Frog egg hatching"; around SnifferEggBlock 'hatch|spawn' 3 30; around TurtleEggBlock 'hatch|spawn' 3 30; around FrogspawnBlock 'hatch|spawn' 3 30; endsec
-section "WanderingTrader despawn"; around WanderingTrader 'despawnDelay' 2 40; endsec
+section "Where key types live now"; for t in DensityFunction DensityFunctions StructurePlacementType StructurePlacement BiomeSource PortalForcer Raids SnifferEggBlock FrogspawnBlock; do echo "$t: $(find_class $t | tr '\n' ' ')"; done; endsec
+section "ChunkGenerator.createReferences (structure start search radius)"; show world.level.chunk.ChunkGenerator 'createReferences' 30 80; endsec
+section "NoiseGeneratorSettings"; show world.level.levelgen.NoiseGeneratorSettings 'oreVeinsEnabled|ore_veins_enabled' 2 20; endsec
+section "BiomeSource"; show world.level.biome.BiomeSource; endsec
+section "StructurePlacement"; show world.level.levelgen.structure.placement.StructurePlacement; endsec
+section "Structure"; show world.level.levelgen.structure.Structure; endsec
+section "FlowingFluid"; show world.level.material.FlowingFluid; endsec
+section "FireBlock"; show world.level.block.FireBlock; endsec
+section "HopperBlockEntity"; show world.level.block.entity.HopperBlockEntity; endsec
+section "Raids"; show world.entity.raid.Raids; endsec
+section "WanderingTrader despawn"; show world.entity.npc.wanderingtrader.WanderingTrader 'despawnDelay|DespawnDelay' 2 30; show world.entity.npc.WanderingTrader 'despawnDelay|DespawnDelay' 2 30; endsec
 } >> "$OUT" 2>&1
 cat "$OUT"

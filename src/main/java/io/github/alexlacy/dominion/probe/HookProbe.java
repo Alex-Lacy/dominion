@@ -6,13 +6,11 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.grower.TreeGrower;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.common.world.BiomeModifier;
@@ -26,13 +24,11 @@ public final class HookProbe {
     public static final List<Class<?>> TARGETS = List.of(
             // Worldgen (milestone 1)
             BiomeSource.class,
-            DensityFunction.class,
             NoiseBasedChunkGenerator.class,
             NoiseGeneratorSettings.class,
             Structure.class,
             StructureType.class,
             StructurePlacement.class,
-            StructurePlacementType.class,
             BiomeModifier.class,
             StructureModifier.class,
             IGlobalLootModifier.class,

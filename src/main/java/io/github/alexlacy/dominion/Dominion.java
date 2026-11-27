@@ -18,7 +18,7 @@ public class Dominion {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Dominion(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, DominionConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SYNCED, DominionConfig.SPEC);
         modBus.addListener(this::commonSetup);
 
         ProtectionEvents.register(NeoForge.EVENT_BUS);
