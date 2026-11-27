@@ -7,16 +7,12 @@ public final class DominionConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.BooleanValue ENFORCE_PROTECTION = BUILDER
-            .comment("Enforce claim protection. Off by default while the claims prototype is being built.")
-            .define("enforceProtection", false);
+            .comment("Enforce claim protection: outsiders can't break or place blocks in a claim, explosions and mobs spare claims.")
+            .define("enforceProtection", true);
 
     public static final ModConfigSpec.IntValue CELL_CHUNKS = BUILDER
-            .comment("Claim cell side in chunks. The planner will derive this per world; 14 is the default world.")
+            .comment("Claim cell side in chunks outside Dominion worlds. Dominion worlds pick their own when first opened (about 100 cells per player).")
             .defineInRange("cellChunks", 14, 2, 24);
-
-    public static final ModConfigSpec.IntValue FOUNDING_GAP_CELLS = BUILDER
-            .comment("Minimum gap in cells between a new Founding Stone and any existing claim.")
-            .defineInRange("foundingGapCells", 4, 0, 64);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

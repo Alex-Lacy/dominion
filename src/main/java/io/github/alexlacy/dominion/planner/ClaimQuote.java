@@ -1,0 +1,90 @@
+package io.github.alexlacy.dominion.planner;
+
+import io.github.alexlacy.dominion.core.CellPos;
+import io.github.alexlacy.dominion.core.ClaimMap;
+import io.github.alexlacy.dominion.core.ClaimPricing;
+import io.github.alexlacy.dominion.core.Economy;
+import io.github.alexlacy.dominion.core.TributePicker;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The price of one claim for one player: the formula from the audit, the cell's value, infill, and the items.
+ * Everything the claim command and the claim table show comes from here.
+ */
+public final class ClaimQuote {
+    public record Quote(ClaimMap.Result check, int claimNumber, double vp, double cellValue, boolean infill, List<TributePicker.Slot> slots) {
+        public boolean ok() {
+            return check == ClaimMap.Result.OK;
+        }
+    }
+
+    private final ClaimSurvey survey;
+    private final Economy economy;
+    private final ClaimPricing pricing;
+    private final double p0;
+    private final long worldSeed;
+
+    public ClaimQuote(ClaimSurvey survey, Economy economy, ClaimPricing pricing, long worldSeed) {
+        this.survey = survey;
+        this.economy = economy;
+        this.pricing = pricing;
+        this.p0 = pricing.calibrateP0(survey.layout().fairShare());
+        this.worldSeed = worldSeed;
+    }
+
+    public double p0() {
+        return p0;
+    }
+
+    public Quote quote(ClaimMap map, UUID player, CellPos cell) {
+        ClaimMap.Result check = map.check(player, cell);
+        if (check == ClaimMap.Result.OK && !survey.cell(cell).claimable()) check = ClaimMap.Result.NOT_CLAIMABLE;
+        int n = map.extraClaims(player);
+        double fair = survey.layout().fairShare();
+        double value = survey.cellValue(cell, economy);
+        boolean infill = map.isInfill(player, cell);
+        double vp = pricing.priceVp(n, fair, p0, value, infill);
+        List<TributePicker.Slot> slots = new TributePicker(economy, pricing)
+                .pick(vp, n + 1, fair, ownedMix(map, player), foreignPool(map, player), worldSeed, player.toString(), n);
+        return new Quote(check, n + 1, vp, pricing.clampValue(value), infill, slots);
+    }
+
+    /** The player's cells by main biome. */
+    public Map<String, Integer> ownedMix(ClaimMap map, UUID player) {
+        Map<String, Integer> mix = new LinkedHashMap<>();
+        for (CellPos c : map.cellsOf(player)) {
+            mix.merge(survey.cell(c).mainBiome(), 1, Integer::sum);
+        }
+        return mix;
+    }
+
+    /** Biomes the player doesn't own, nearest first: around their land, then the rest of the world's land biomes. */
+    public List<String> foreignPool(ClaimMap map, UUID player) {
+        Set<String> owned = ownedMix(map, player).keySet();
+        Set<String> pool = new LinkedHashSet<>();
+        Set<CellPos> mine = map.cellsOf(player);
+        for (int ring = 1; ring <= 6 && pool.size() < 3; ring++) {
+            for (CellPos c : mine) {
+                for (int dx = -ring; dx <= ring; dx++) {
+                    for (int dz = -ring; dz <= ring; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                        String b = survey.cell(new CellPos(c.x() + dx, c.z() + dz)).mainBiome();
+                        Economy.Biome e = economy.biome(b);
+                        if (e != null && e.claimable() && !e.tribute().isEmpty() && !owned.contains(b)) pool.add(b);
+                    }
+                }
+            }
+        }
+        List<String> out = new ArrayList<>(pool);
+        economy.biomes().values().stream()
+                .filter(b -> b.claimable() && !b.tribute().isEmpty() && !owned.contains(b.id()) && !pool.contains(b.id()))
+                .forEach(b -> out.add(b.id()));
+        return out;
+    }
+}

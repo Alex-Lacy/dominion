@@ -4,5 +4,6 @@
   "dominion.configuration.cellChunks": "Cell size (chunks)",
   "dominion.configuration.foundingGapCells": "Founding gap (cells)",
   "generator.dominion.supercontinent": "Dominion",
-  "generator.dominion.supercontinent.info": "One continent sized for your group, every biome once, ore only in planned veins. Use Customize to set players and size."
+  "generator.dominion.supercontinent.info": "One continent sized for your group, every biome once, ore only in planned veins. Use Customize to set players and size.",
+  "item.dominion.founding_stone": "Founding Stone"
 }

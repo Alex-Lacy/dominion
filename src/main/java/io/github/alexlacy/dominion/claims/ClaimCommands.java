@@ -1,0 +1,115 @@
+package io.github.alexlacy.dominion.claims;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.alexlacy.dominion.core.CellPos;
+import io.github.alexlacy.dominion.core.ClaimMap;
+import io.github.alexlacy.dominion.core.TributePicker;
+import io.github.alexlacy.dominion.planner.ClaimQuote;
+import io.github.alexlacy.dominion.planner.ClaimSurvey;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * /claim: what the cell you stand in costs and why. /claim pay: pay and take it. /claim info: your territory.
+ * Open to every player. (A claim table block with a price screen comes later; this is the same logic.)
+ */
+public final class ClaimCommands {
+    private ClaimCommands() {}
+
+    public static void register(RegisterCommandsEvent event) {
+        build(event.getDispatcher());
+    }
+
+    public static void build(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal("claim")
+                .executes(ClaimCommands::show)
+                .then(Commands.literal("pay").executes(ClaimCommands::pay))
+                .then(Commands.literal("info").executes(ClaimCommands::info)));
+    }
+
+    private static boolean ready(CommandSourceStack s) {
+        if (Claims.session() == null) {
+            s.sendFailure(Component.literal("Claims only work in a Dominion world."));
+            return false;
+        }
+        return true;
+    }
+
+    private static int show(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ServerPlayer p = s.getPlayerOrException();
+        CellPos cell = Claims.cellAt(p.blockPosition());
+        UUID owner = Claims.owner(cell);
+        ClaimSurvey.CellInfo info = Claims.session().survey().cell(cell);
+        String where = "Cell " + cell.x() + ", " + cell.z() + " (" + Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "") + ")";
+        if (owner != null) {
+            String who = owner.equals(p.getUUID()) ? "yours" : "owned by " + name(s, owner);
+            s.sendSuccess(() -> Component.literal(where + " is " + who + "."), false);
+            return 1;
+        }
+        ClaimQuote.Quote q = Claims.quote(p, cell);
+        if (!q.ok()) {
+            s.sendSuccess(() -> Component.literal(where + ": " + Claims.why(q.check())), false);
+            return 0;
+        }
+        List<String> missing = Claims.missing(p.getInventory(), q);
+        String items = items(q);
+        s.sendSuccess(() -> Component.literal(where + ", claim " + q.claimNumber() + ": "
+                + String.format("%.1f", q.vp()) + " VP" + (q.infill() ? " (infill discount)" : "")
+                + ", cell value " + String.format("%.2f", q.cellValue()) + "\nPrice: " + items
+                + (missing.isEmpty() ? "\nYou have everything: /claim pay to take it." : "\nStill needed: " + String.join(", ", missing) + ".")), false);
+        return 1;
+    }
+
+    static String items(ClaimQuote.Quote q) {
+        StringBuilder sb = new StringBuilder();
+        for (TributePicker.Slot slot : q.slots()) {
+            if (!sb.isEmpty()) sb.append(", ");
+            sb.append(slot.qty()).append(' ').append(Claims.shortName(slot.item()));
+            if (slot.foreign()) sb.append(" (from ").append(Claims.shortName(slot.biome())).append(')');
+        }
+        return sb.toString();
+    }
+
+    private static int pay(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ServerPlayer p = s.getPlayerOrException();
+        CellPos cell = Claims.cellAt(p.blockPosition());
+        String problem = Claims.pay(p, cell);
+        if (problem != null) {
+            s.sendFailure(Component.literal(problem));
+            return 0;
+        }
+        int owned = Claims.session().state().map().cellsOf(p.getUUID()).size();
+        s.sendSuccess(() -> Component.literal("Claimed cell " + cell.x() + ", " + cell.z() + ". You own " + owned + " cells."), false);
+        return 1;
+    }
+
+    private static int info(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ServerPlayer p = s.getPlayerOrException();
+        var session = Claims.session();
+        ClaimMap map = session.state().map();
+        int owned = map.cellsOf(p.getUUID()).size();
+        var l = session.layout();
+        s.sendSuccess(() -> Component.literal("You own " + owned + " cells (" + Math.max(0, owned - 9) + " bought). Fair share: about "
+                + Math.round(l.fairShare()) + " cells of " + l.cellBlocks() + " x " + l.cellBlocks() + " blocks. "
+                + "Biomes: " + session.quotes().ownedMix(map, p.getUUID())), false);
+        return 1;
+    }
+
+    private static String name(CommandSourceStack s, UUID id) {
+        ServerPlayer other = s.getServer().getPlayerList().getPlayer(id);
+        return other != null ? other.getName().getString() : "another player";
+    }
+}

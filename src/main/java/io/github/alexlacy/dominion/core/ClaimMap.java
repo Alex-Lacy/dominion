@@ -13,7 +13,7 @@ import java.util.UUID;
  * the owner's land by an edge.
  */
 public final class ClaimMap {
-    public enum Result { OK, ALREADY_CLAIMED, NOT_CONTIGUOUS, TOO_CLOSE, ALREADY_FOUNDED, NOT_FOUNDED }
+    public enum Result { OK, ALREADY_CLAIMED, NOT_CONTIGUOUS, TOO_CLOSE, ALREADY_FOUNDED, NOT_FOUNDED, NOT_CLAIMABLE }
 
     private final Map<CellPos, UUID> owners = new HashMap<>();
     private final Map<UUID, Set<CellPos>> byOwner = new HashMap<>();
@@ -92,6 +92,11 @@ public final class ClaimMap {
             byOwner.getOrDefault(old, new HashSet<>()).remove(cell);
         }
         put(cell, player);
+    }
+
+    /** Every claimed cell and its owner. */
+    public Map<CellPos, UUID> all() {
+        return java.util.Collections.unmodifiableMap(owners);
     }
 
     /** Removes every cell the player owns. */

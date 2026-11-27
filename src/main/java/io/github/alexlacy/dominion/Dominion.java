@@ -1,6 +1,7 @@
 package io.github.alexlacy.dominion;
 
 import com.mojang.logging.LogUtils;
+import io.github.alexlacy.dominion.claims.ClaimEvents;
 import io.github.alexlacy.dominion.event.GrowthLockEvents;
 import io.github.alexlacy.dominion.event.ProtectionEvents;
 import io.github.alexlacy.dominion.gametest.DominionGameTests;
@@ -30,6 +31,7 @@ public class Dominion {
         GrowthLockEvents.register(NeoForge.EVENT_BUS);
         DominionGameTests.register(modBus);
         DominionWorldgen.register(modBus, NeoForge.EVENT_BUS);
+        ClaimEvents.register(modBus, NeoForge.EVENT_BUS);
         if (WorldgenSmoke.enabled()) {
             NeoForge.EVENT_BUS.addListener(WorldgenSmoke::onServerStarted);
         }

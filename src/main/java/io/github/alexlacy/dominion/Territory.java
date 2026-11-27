@@ -10,20 +10,34 @@ import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Server-side view of the claim map. Milestone 2 replaces the in-memory map with SavedData,
- * adds allies and the wilderness rules.
+ * Server-side view of the claim map. In a Dominion world it is bound to the claims saved with the world
+ * (see claims.Claims); otherwise (game tests, other worlds) it is an in-memory map with the configured cell size.
+ * Allies and the wilderness rules come later.
  */
 public final class Territory {
-    private static final ClaimMap CLAIMS = new ClaimMap();
+    private static final ClaimMap UNBOUND = new ClaimMap();
+    private static volatile ClaimMap claims = UNBOUND;
+    private static volatile CellGrid boundGrid;
 
     private Territory() {}
 
     public static ClaimMap claims() {
-        return CLAIMS;
+        return claims;
+    }
+
+    public static void bind(ClaimMap map, CellGrid grid) {
+        claims = map;
+        boundGrid = grid;
+    }
+
+    public static void unbind() {
+        claims = UNBOUND;
+        boundGrid = null;
     }
 
     public static CellGrid grid() {
-        return new CellGrid(DominionConfig.CELL_CHUNKS.getAsInt());
+        CellGrid g = boundGrid;
+        return g != null ? g : new CellGrid(DominionConfig.CELL_CHUNKS.getAsInt());
     }
 
     public static CellPos cellAt(BlockPos pos) {
@@ -31,7 +45,7 @@ public final class Territory {
     }
 
     public static Optional<UUID> ownerAt(BlockPos pos) {
-        return CLAIMS.owner(cellAt(pos));
+        return claims.owner(cellAt(pos));
     }
 
     /** True if the actor may change the block at pos. Unclaimed land is allowed here; wilderness decay comes in milestone 2. */

@@ -232,6 +232,92 @@ public final class WorldgenSmoke {
                     ore, e.getValue().size(), OreVeinStructure.spec(plan, ore).radius(), target, measured, 100 * share, each));
             if (measured == 0 || share < 0.6 || share > 1.4 || weakest < 0.25 * target) ok = false;
         }
+        ok &= checkClaims(level, plan, out);
+        return ok;
+    }
+
+    /**
+     * Claims in this world: the layout, founding with the stone's own logic, the gap between territories,
+     * a priced claim paid from a (fake) player's inventory, protection, and the saved text round trip.
+     */
+    private static boolean checkClaims(ServerLevel level, ContinentPlan plan, StringBuilder out) {
+        boolean ok = true;
+        var session = io.github.alexlacy.dominion.claims.Claims.session();
+        if (session == null) {
+            out.append("claims: no session in a Dominion world\n");
+            return false;
+        }
+        var l = session.layout();
+        out.append(String.format("claims: cells %d x %d chunks, %d claimable, fair share %.0f, founding gap %d cells, base price %.2f VP%n",
+                l.cellChunks(), l.cellChunks(), l.claimableCells(), l.fairShare(), l.foundingGapCells(), session.quotes().p0()));
+        if (l.fairShare() < 50 || l.fairShare() > 200) ok = false;
+
+        // Two founders: A at the first good region centre, B too close (refused), then B far enough away.
+        var grid = l.grid();
+        java.util.List<io.github.alexlacy.dominion.planner.Region> spots = new java.util.ArrayList<>();
+        for (var r : plan.regions()) {
+            var info = session.survey().cell(grid.cellOfBlock((int) r.x(), (int) r.z()));
+            if (info.claimable() && info.landShare() >= 0.9) spots.add(r);
+        }
+        if (spots.size() < 2) {
+            out.append("claims: fewer than two land region centres to found on\n");
+            return false;
+        }
+        var a = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-smoke-a".getBytes()), "smoke_a"));
+        var b = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-smoke-b".getBytes()), "smoke_b"));
+        var home = spots.get(0);
+        BlockPos homePos = new BlockPos((int) home.x(), 64, (int) home.z());
+        String foundA = io.github.alexlacy.dominion.claims.Claims.found(a, homePos);
+        String tooClose = io.github.alexlacy.dominion.claims.Claims.found(b, homePos.offset(l.cellBlocks() * 2, 0, 0));
+        String foundB = null;
+        for (var r : spots) {
+            var c = grid.cellOfBlock((int) r.x(), (int) r.z());
+            if (c.chebyshevDistance(grid.cellOfBlock(homePos.getX(), homePos.getZ())) > l.foundingGapCells() + 2) {
+                foundB = io.github.alexlacy.dominion.claims.Claims.found(b, new BlockPos((int) r.x(), 64, (int) r.z()));
+                break;
+            }
+        }
+        var map = session.state().map();
+        out.append("claims: A founded in ").append(io.github.alexlacy.dominion.claims.Claims.shortName(home.biome())).append(": ")
+                .append(foundA == null ? "ok, " + map.cellsOf(a.getUUID()).size() + " cells" : foundA)
+                .append("; B next to A: ").append(tooClose == null ? "ALLOWED" : "refused (" + tooClose + ")")
+                .append("; B elsewhere: ").append(foundB == null ? "ok" : foundB).append('\n');
+        if (foundA != null || map.cellsOf(a.getUUID()).size() != 9 || tooClose == null || foundB != null) ok = false;
+
+        // A buys the cell two to the east of the founding centre (edge-adjacent to the 3 x 3 block).
+        var centre = grid.cellOfBlock(homePos.getX(), homePos.getZ());
+        var next = new io.github.alexlacy.dominion.core.CellPos(centre.x() + 2, centre.z());
+        var q = io.github.alexlacy.dominion.claims.Claims.quote(a, next);
+        String before = io.github.alexlacy.dominion.claims.Claims.pay(a, next);
+        for (var slot : q.slots()) {
+            a.getInventory().add(new net.minecraft.world.item.ItemStack(io.github.alexlacy.dominion.claims.Claims.item(slot.item()), slot.qty()));
+        }
+        java.util.List<String> missing = io.github.alexlacy.dominion.claims.Claims.missing(a.getInventory(), q);
+        String paid = io.github.alexlacy.dominion.claims.Claims.pay(a, next);
+        int left = 0;
+        for (var slot : q.slots()) left += io.github.alexlacy.dominion.claims.Claims.count(a.getInventory(), io.github.alexlacy.dominion.claims.Claims.item(slot.item()));
+        out.append(String.format("claims: claim 1 for A costs %.1f VP: %s; without the items: %s; with them: %s, %d cells, %d price items left%n",
+                q.vp(), io.github.alexlacy.dominion.claims.ClaimCommands.items(q), before == null ? "PAID" : "refused",
+                paid == null ? "paid" : paid + " (missing " + missing + ")", map.cellsOf(a.getUUID()).size(), left));
+        if (!q.ok() || before == null || paid != null || map.cellsOf(a.getUUID()).size() != 10 || left != 0) ok = false;
+        if (q.vp() < 1 || q.vp() > 12) ok = false;
+
+        // Protection: B can't build in A's land; A can.
+        BlockPos inA = new BlockPos(homePos.getX(), 64, homePos.getZ());
+        boolean bBuilds = io.github.alexlacy.dominion.Territory.canBuild(inA, b), aBuilds = io.github.alexlacy.dominion.Territory.canBuild(inA, a);
+        out.append("claims: in A's land, A may build: ").append(aBuilds).append(", B may build: ").append(bBuilds).append('\n');
+        if (!aBuilds || bBuilds) ok = false;
+
+        // Saved form round-trips.
+        var state = session.state();
+        java.util.List<String> lines = new java.util.ArrayList<>(java.util.List.of(state.format().split("\n")));
+        java.util.List<String> again = new java.util.ArrayList<>(java.util.List.of(io.github.alexlacy.dominion.claims.ClaimState.parse(state.format()).format().split("\n")));
+        java.util.Collections.sort(lines);
+        java.util.Collections.sort(again);
+        out.append("claims: saved state has ").append(lines.size()).append(" lines, round trip ").append(lines.equals(again) ? "ok" : "DIFFERS").append('\n');
+        if (!lines.equals(again)) ok = false;
         return ok;
     }
 

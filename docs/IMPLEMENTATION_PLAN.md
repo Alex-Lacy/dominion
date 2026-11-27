@@ -65,7 +65,7 @@ A milestone is done when its automated checks pass in CI and its manual script w
 | Milestone | Automated checks | Manual check |
 | --- | --- | --- |
 | M0 | CI build green; price tests match the audit (P0 4.589 VP, ladder, 45 h); `HookProbe` compiles | The released jar loads in a launcher profile with Dominion in the mod list |
-| M1 | Planner tests on 200 seeds: every configured biome exactly once, no frozen next to arid, every resource home exists, starts spread apart. Vein placement test: exact count per home region | Make a 384-size world, pre-generate it, view the PNG map. A block scan finds zero ore outside vein structures, and every vein type at least once |
+| M1 | Planner tests on 200 seeds: every configured biome exactly once, no frozen next to arid, every resource home exists, starts spread apart. Vein placement test: exact count per home region | Make a world sized for the group, pre-generate it, view the PNG map. A block scan finds zero ore outside vein structures, and every vein type at least once |
 | M2 | `ClaimMap` and pricing tests; GameTests: outsider can't break, place, open chests or blow up blocks in a claim; owner can | Found, claim 5 cells, check the price screen against the audit ladder (57 jungle logs, then 69 lapis, ...) |
 | M3 | Preset loader test: generated datapack parses; audit's data checks re-run on the same preset. GameTests: wheat won't grow outside its band, cows won't breed in a swamp, cleric trades follow villager type | Walk a villager and a cow across bands and try to break the rules |
 | M4 | One GameTest per row of the design's grief table (fluids, fire, pistons, hoppers, dispensers, falling blocks, raids, portals) | A red-team hour: try every grief route against a claimed base |
@@ -122,7 +122,7 @@ The first weekend tests one question: does uneven land plus priced claims make 4
 
 **Setup, the week before**
 
-- World at region size 384 (3,192-block border, about 40,000 chunks), pre-generated, so cells are 8 x 8 chunks with about 100 cells per player.
+- World sized for the group from the Customize screen (4 to 6 players gives regions of 192 to 235 blocks and a continent about 1,300 to 1,600 blocks across), pre-generated, so cells are 4 x 4 chunks with about 115 cells per player.
 - Scarcity preset as audited. End closed, Nether open as a commons.
 - Server on the pinned 26.3 and NeoForge build, with BlueMap showing borders and regions. Each player gets the client mod jar from CI.
 - Logging on: every claim (player, cell, price, items paid), every player-to-player item handover, and hourly TPS. Logs go to CSV so they feed back into the audit.

@@ -1,0 +1,203 @@
+package io.github.alexlacy.dominion.claims;
+
+import io.github.alexlacy.dominion.Dominion;
+import io.github.alexlacy.dominion.Territory;
+import io.github.alexlacy.dominion.core.CellPos;
+import io.github.alexlacy.dominion.core.ClaimLayout;
+import io.github.alexlacy.dominion.core.ClaimMap;
+import io.github.alexlacy.dominion.core.ClaimPricing;
+import io.github.alexlacy.dominion.core.Economy;
+import io.github.alexlacy.dominion.core.PriceConfig;
+import io.github.alexlacy.dominion.core.TributePicker;
+import io.github.alexlacy.dominion.planner.ClaimQuote;
+import io.github.alexlacy.dominion.planner.ClaimSurvey;
+import io.github.alexlacy.dominion.planner.ContinentPlan;
+import io.github.alexlacy.dominion.worldgen.ActivePlan;
+import io.github.alexlacy.dominion.worldgen.DominionBiomeSource;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Claims in a running Dominion world: founding, quoting and paying for cells. The rules and prices live in
+ * core/ and planner/ (unit-tested); this class connects them to players, inventories and the saved state.
+ */
+public final class Claims {
+    private static @Nullable Economy economy;
+    private static @Nullable Session session;
+
+    /** What a Dominion world's claims need while the server runs. */
+    public record Session(ClaimState state, ClaimSurvey survey, ClaimQuote quotes, long seed) {
+        public ClaimLayout layout() {
+            return survey.layout();
+        }
+    }
+
+    private Claims() {}
+
+    public static Economy economy() {
+        if (economy == null) {
+            try (InputStream in = Claims.class.getResourceAsStream("/data/dominion/economy/economy.txt")) {
+                if (in == null) throw new IllegalStateException("economy.txt missing from the mod jar");
+                economy = Economy.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return economy;
+    }
+
+    /** The current session, or null outside a Dominion world. */
+    public static @Nullable Session session() {
+        return session;
+    }
+
+    /** Called when the server has started: binds the saved claims and, the first time, picks the world's layout. */
+    public static void start(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        ContinentPlan plan = ActivePlan.get();
+        if (plan == null || !(overworld.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource source)) {
+            session = null;
+            return;
+        }
+        ClaimState state = overworld.getDataStorage().computeIfAbsent(ClaimState.TYPE);
+        ClaimSurvey survey;
+        if (state.layout() == null) {
+            survey = ClaimSurvey.create(plan, source.players());
+            state.setLayout(survey.layout());
+        } else {
+            survey = ClaimSurvey.withLayout(plan, state.layout());
+        }
+        ClaimLayout l = survey.layout();
+        session = new Session(state, survey, new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed()), overworld.getSeed());
+        Territory.bind(state.map(), l.grid());
+        Dominion.LOGGER.info("Dominion claims: cells {} x {} chunks, {} claimable, fair share {} for {} players, founding gap {} cells, base price {} VP, {} cells claimed",
+                l.cellChunks(), l.cellChunks(), l.claimableCells(), Math.round(l.fairShare()), l.players(), l.foundingGapCells(),
+                String.format("%.2f", session.quotes().p0()), state.map().all().size());
+    }
+
+    public static void stop() {
+        session = null;
+        Territory.unbind();
+    }
+
+    public static CellPos cellAt(BlockPos pos) {
+        return Territory.grid().cellOfBlock(pos.getX(), pos.getZ());
+    }
+
+    /** Places a Founding Stone for the player at pos. Returns null on success, or why not. */
+    public static @Nullable String found(ServerPlayer player, BlockPos pos) {
+        Session s = session;
+        if (s == null) return "Founding Stones only work in a Dominion world.";
+        if (player.level().dimension() != Level.OVERWORLD) return "Found your territory in the overworld.";
+        CellPos cell = cellAt(pos);
+        ClaimSurvey.CellInfo info = s.survey().cell(cell);
+        if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
+        ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, s.layout().foundingGapCells());
+        return switch (r) {
+            case OK -> {
+                s.state().setDirty();
+                yield null;
+            }
+            case ALREADY_FOUNDED -> "You already have a territory.";
+            case TOO_CLOSE -> "Too close to someone else's land. Found at least " + s.layout().foundingGapCells() * s.layout().cellBlocks()
+                    + " blocks from any claim.";
+            default -> "Can't found here: " + r;
+        };
+    }
+
+    public static ClaimQuote.Quote quote(ServerPlayer player, CellPos cell) {
+        Session s = requireSession();
+        return s.quotes().quote(s.state().map(), player.getUUID(), cell);
+    }
+
+    /** Items the player still needs for a quote: empty when they can pay. */
+    public static List<String> missing(Inventory inv, ClaimQuote.Quote q) {
+        List<String> out = new ArrayList<>();
+        for (TributePicker.Slot slot : q.slots()) {
+            int have = count(inv, item(slot.item()));
+            if (have < slot.qty()) out.add((slot.qty() - have) + " " + shortName(slot.item()));
+        }
+        return out;
+    }
+
+    /** Takes the price and claims the cell. Returns null on success, or why not. */
+    public static @Nullable String pay(ServerPlayer player, CellPos cell) {
+        Session s = requireSession();
+        ClaimQuote.Quote q = quote(player, cell);
+        if (!q.ok()) return why(q.check());
+        Inventory inv = player.getInventory();
+        List<String> missing = missing(inv, q);
+        if (!missing.isEmpty()) return "Still needed: " + String.join(", ", missing) + ".";
+        for (TributePicker.Slot slot : q.slots()) take(inv, item(slot.item()), slot.qty());
+        s.state().map().claim(player.getUUID(), cell);
+        s.state().setDirty();
+        return null;
+    }
+
+    public static String why(ClaimMap.Result r) {
+        return switch (r) {
+            case OK -> "OK";
+            case ALREADY_CLAIMED -> "That cell is already claimed.";
+            case NOT_CONTIGUOUS -> "New land must share an edge with land you own.";
+            case NOT_FOUNDED -> "Place your Founding Stone first.";
+            case NOT_CLAIMABLE -> "That cell is open sea and can't be claimed.";
+            case TOO_CLOSE -> "Too close to another territory.";
+            case ALREADY_FOUNDED -> "You already have a territory.";
+        };
+    }
+
+    public static Item item(String id) {
+        return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+    }
+
+    public static String shortName(String id) {
+        return id.replace("minecraft:", "").replace('_', ' ');
+    }
+
+    public static int count(Inventory inv, Item item) {
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (!st.isEmpty() && st.getItem() == item) n += st.getCount();
+        }
+        return n;
+    }
+
+    static void take(Inventory inv, Item item, int qty) {
+        for (int i = 0; i < inv.getContainerSize() && qty > 0; i++) {
+            ItemStack st = inv.getItem(i);
+            if (!st.isEmpty() && st.getItem() == item) {
+                int t = Math.min(qty, st.getCount());
+                st.shrink(t);
+                qty -= t;
+            }
+        }
+        inv.setChanged();
+    }
+
+    private static Session requireSession() {
+        Session s = session;
+        if (s == null) throw new IllegalStateException("not a Dominion world");
+        return s;
+    }
+
+    public static UUID owner(CellPos cell) {
+        Session s = session;
+        return s == null ? null : s.state().map().owner(cell).orElse(null);
+    }
+}
