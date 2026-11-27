@@ -30,7 +30,7 @@ jobs:
           cat build/worldgen-report.md
           echo '=====WORLDGEN-REPORT-END====='
           echo '=====API-REPORT-START====='
-          xargs tools/inspect-api.sh < tools/api-queries.txt
+          xargs tools/inspect-api.sh < tools/api-queries.txt || true
           echo '=====API-REPORT-END====='
       - uses: actions/upload-artifact@v4
         with:

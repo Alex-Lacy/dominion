@@ -1,9 +1,24 @@
 #!/usr/bin/env bash
-# Usage: tools/inspect-api.sh <class or package/> ...   Prints javap for classes, or the class list for a package (trailing /).
+# Usage: tools/inspect-api.sh <query> ...
+#   pkg/path/          list classes in a package
+#   find:Name          list every class whose simple name contains Name
+#   impl:Iface         list classes that implement or extend Iface (simple name), in levelgen and biome
+#   code:a/b/Class     javap -c (bytecode) for a class
+#   a/b/Class          javap -p signatures
 set -uo pipefail
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
 NEO=$(find "$HOME/.gradle" build -name 'neoforge-*-universal.jar' 2>/dev/null | head -1)
+CP="$JAR:$NEO"
 for a in "$@"; do
-  if [[ "$a" == */ ]]; then echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ; continue; fi
-  echo "### $a"; javap -p -cp "$JAR:$NEO" "$a" 2>&1 | grep -v 'lambda\$' | sed 's/net\.minecraft\.[a-z.]*\.//g' | head -80
+  case "$a" in
+    find:*) n=${a#find:}; echo "### find $n"; { unzip -Z1 "$JAR"; unzip -Z1 "$NEO"; } | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
+    impl:*) n=${a#impl:}; echo "### impl $n"
+      for c in $(unzip -Z1 "$JAR" | grep -E '^net/minecraft/world/level/(levelgen|biome)/.*\.class$' | grep -v '\$[0-9]' | sed 's/\.class$//'); do
+        javap -cp "$CP" "$c" 2>/dev/null | head -3 | grep -q "\(implements\|extends\) .*\b$n\b" && echo "$c"
+      done | head -60 ;;
+    code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
+    */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
+    *) echo "### $a"; javap -p -cp "$CP" "$a" 2>&1 | grep -v 'lambda\$' | head -120 ;;
+  esac
 done
+exit 0
