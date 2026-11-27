@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * /dominion where | regions | tp <biome> | vein <ore> [n] | map | flyspeed <x> | strip <radius> | strip vein <ore> [n].
+ * /dominion where | regions | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | flyspeed <x> | strip <radius> | strip vein <ore> [n].
  * For operators (cheats on), to look around a Dominion world without exploring all of it. strip can't be undone.
  */
 public final class DominionCommands {
@@ -38,6 +38,11 @@ public final class DominionCommands {
                 .then(Commands.literal("where").executes(DominionCommands::where))
                 .then(Commands.literal("regions").executes(DominionCommands::regions))
                 .then(Commands.literal("map").executes(DominionCommands::map))
+                .then(Commands.literal("pregen")
+                        .executes(c -> say(c, Pregen.start(c.getSource().getServer(),
+                                c.getSource().getEntity() == null ? null : c.getSource().getEntity().getUUID())))
+                        .then(Commands.literal("stop").executes(c -> say(c, Pregen.stop(c.getSource().getServer()))))
+                        .then(Commands.literal("status").executes(c -> say(c, Pregen.status()))))
                 .then(Commands.literal("flyspeed").then(Commands.argument("multiplier", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0.1f, 20f))
                         .executes(c -> flySpeed(c, com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "multiplier")))))
                 .then(Commands.literal("nightvision").executes(DominionCommands::nightVision))
@@ -62,6 +67,11 @@ public final class DominionCommands {
                         .executes(c -> tpVein(c, 1))
                         .then(Commands.argument("number", IntegerArgumentType.integer(1))
                                 .executes(c -> tpVein(c, IntegerArgumentType.getInteger(c, "number")))))));
+    }
+
+    private static int say(CommandContext<CommandSourceStack> c, String line) {
+        c.getSource().sendSuccess(() -> Component.literal(line), true);
+        return 1;
     }
 
     /** Largest radius /dominion strip accepts: a 97-block cube, under a million blocks. */

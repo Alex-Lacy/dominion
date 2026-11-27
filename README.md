@@ -58,6 +58,7 @@ Each region is rich in some things and short of others, from the design's scarci
 | `/dominion strip <radius>` | Removes every block that isn't ore within the radius (up to 48), so veins hang in the air. Can't be undone |
 | `/dominion strip vein <ore> [n]` | Strips a whole vein's box and puts you above it |
 | `/dominion map` | Write `dominion-map.png` (biomes, ore veins as black dots, north up) into the world folder |
+| `/dominion pregen` | Generate the whole continent plus 96 blocks of sea in the background, centre first. Slows down while people play, carries on after a restart. `/dominion pregen status` and `/dominion pregen stop` |
 | `/give @s dominion:founding_stone` | Another Founding Stone, for testing |
 
 Every new Dominion world also writes `dominion-map.png` into its world folder when it's created.
@@ -114,7 +115,7 @@ Dominion is one jar. The server and every player use the same file: there is no 
 4. **Start it.** The log line `Dominion world for 4 players: ... continent 1318 blocks across` confirms it, and `world/dominion-map.png` shows the map. Rule settings (protection, wilderness, prices, token mobs, logs) are in the other Dominion config file in `config/` (see Server settings above) and can be changed between restarts.
 5. **Players.** Everyone installs the same jar in a NeoForge 26.3 profile (see Install below). A player without Dominion, or with plain vanilla, is turned away at login: NeoForge's mod check says Dominion is missing. Its blocks, items, mobs and claim table messages have to match on both ends. Optional extras: JourneyMap on the client shows territories on its minimap, and BlueMap on the server shows them on its web map.
 
-Pre-generating the map (for example with Chunky) works as usual and is a good idea for a smooth first session.
+Pre-generate before the first session with `/dominion pregen` (about 7,000 chunks for 4 players; it runs faster with nobody online). Chunky works too.
 
 CI starts a real NeoForge dedicated server with the released jar and these exact steps on every build, and checks that it builds and tests a 4-player Dominion world.
 

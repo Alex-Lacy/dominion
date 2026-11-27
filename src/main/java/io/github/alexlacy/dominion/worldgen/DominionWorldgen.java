@@ -46,6 +46,7 @@ public final class DominionWorldgen {
             StrongholdSites.clear();
         });
         gameBus.addListener(DominionCommands::register);
+        Pregen.register(gameBus);
     }
 
     private static void onLevelLoad(LevelEvent.Load event) {

@@ -237,6 +237,7 @@ public final class WorldgenSmoke {
         ok &= io.github.alexlacy.dominion.border.BorderSmoke.run(level, out);
         ok &= EndAccessSmoke.run(level, plan, out);
         ok &= ExplosionSmoke.run(level, out);
+        ok &= checkPregen(level, plan, out);
         ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
         ok &= checkPlaytestLog(out);
         return ok;
@@ -558,6 +559,47 @@ public final class WorldgenSmoke {
                 .append(" in a stronghold shaft; nearest stronghold ").append(Math.round(nearest)).append(" blocks from 0,0\n");
         // The free-dig shaft is small: at most a fifth of this sample, even when a stronghold sits at spawn.
         return tried >= 5 && broke == 0 && overStronghold * 5 <= tried + overStronghold;
+    }
+
+    /**
+     * /dominion pregen: its area holds the centre, every planned region centre and stronghold, and is sized to
+     * the land; start, status and stop answer and keep their place in the world's data folder.
+     */
+    private static boolean checkPregen(ServerLevel level, ContinentPlan plan, StringBuilder out) {
+        int[] area = Pregen.area();
+        int n = area.length / 2;
+        java.util.Set<Long> set = new java.util.HashSet<>();
+        for (int k = 0; k < area.length; k += 2) set.add(chunkKey(area[k], area[k + 1]));
+        int missing = 0;
+        for (var r : plan.regions()) if (!set.contains(chunkKey(Math.floorDiv((int) r.x(), 16), Math.floorDiv((int) r.z(), 16)))) missing++;
+        for (var st : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(level)) if (!set.contains(chunkKey(st.chunkX(), st.chunkZ()))) missing++;
+        double land = Math.PI * plan.continentRadius() * plan.continentRadius() / 256;
+        var server = level.getServer();
+        String started = Pregen.start(server, null);
+        boolean wasRunning = Pregen.running();
+        String status = Pregen.status();
+        String stopped = Pregen.stop(server);
+        java.nio.file.Path file = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.DATA).resolve("dominion_pregen.txt");
+        String saved;
+        try {
+            saved = java.nio.file.Files.readString(file).trim();
+        } catch (java.io.IOException e) {
+            saved = "unreadable: " + e.getMessage();
+        }
+        // The farthest chunks in the list are real, generatable chunks.
+        int far = 0;
+        for (int k = Math.max(0, area.length - 8); k < area.length; k += 2) {
+            if (level.getChunk(area[k], area[k + 1]) != null) far++;
+        }
+        out.append(String.format("pregen: %d chunks for about %.0f chunks of land; first %d, %d; region centres or strongholds left out %d; "
+                + "farthest 4 generated %d; start: %s | status: %s | stop: %s | saved: %s%n",
+                n, land, area.length > 0 ? area[0] : 0, area.length > 1 ? area[1] : 0, missing, far, started, status, stopped, saved));
+        return n > land && n < 4 * land && area[0] == 0 && area[1] == 0 && missing == 0 && far == 4 && wasRunning
+                && !Pregen.running() && saved.startsWith("paused");
+    }
+
+    private static long chunkKey(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
     }
 
     private static boolean checkPlaytestLog(StringBuilder out) {
