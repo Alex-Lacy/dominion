@@ -22,7 +22,7 @@ token peak_stray         minecraft:jagged_peaks            stray    90a8c8 hp=1.
 
 # Boreal
 token pine_spider        minecraft:taiga                   spider   4e6a42 hp=1.3 damage=1.3
-token moss_zombie        minecraft:old_growth_pine_taiga   zombie   5a7a3a hp=1.6 knockback=0.5 spawn=regeneration:1
+token moss_zombie        minecraft:old_growth_pine_taiga   zombie   5a7a3a hp=1.6 knockback=0.5 spawn=resistance:1
 token bark_skeleton      minecraft:old_growth_spruce_taiga skeleton 8b5a3e hp=1.3 armor=4
 token gale_creeper       minecraft:windswept_hills         creeper  b8c0c8 hp=1.2 speed=1.35
 token gravel_zombie      minecraft:windswept_gravelly_hills zombie  8a8580 speed=0.85 armor=8 knockback=0.6

@@ -44,6 +44,10 @@ class TokenMobsTest {
             // Each one is at least a bit tougher than its base: some stat or effect is up.
             boolean harder = tok.hp() > 1 || tok.damage() > 1 || tok.armor() > 0 || tok.speed() > 1 || tok.spawn() != null || tok.hit() != null;
             assertTrue(harder, w + " is no harder than its base");
+            // Undead ignore regeneration and poison, so a lasting one would do nothing.
+            if (tok.spawn() != null && Set.of("zombie", "husk", "drowned", "skeleton", "stray", "bogged").contains(tok.base())) {
+                assertTrue(!tok.spawn().id().endsWith("regeneration") && !tok.spawn().id().endsWith("poison"), w + ": undead ignore " + tok.spawn().id());
+            }
             // Recoloured enough to notice: the tint isn't plain white.
             assertTrue(tok.tint() != 0xffffff, w + " tint");
         }
