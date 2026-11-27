@@ -488,8 +488,14 @@ public final class WorldgenSmoke {
     /** The Founding Altar: set down in A's own land, refused outside it, and explosion-proof. */
     private static boolean checkAltar(ServerLevel level, net.minecraft.server.level.ServerPlayer a, BlockPos homePos, int cb, StringBuilder out) {
         var altar = io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_ALTAR.get();
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, homePos.getX() + 3, homePos.getZ() + 3);
-        BlockPos ground = new BlockPos(homePos.getX() + 3, y - 1, homePos.getZ() + 3);
+        // A clear spot in A's land (not under a tree).
+        BlockPos ground = null;
+        for (int d = 3; d < 40 && ground == null; d++) {
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, homePos.getX() + d, homePos.getZ() + 3);
+            BlockPos g = new BlockPos(homePos.getX() + d, y - 1, homePos.getZ() + 3);
+            if (level.getBlockState(g.above()).canBeReplaced() && !level.getBlockState(g).canBeReplaced()) ground = g;
+        }
+        if (ground == null) ground = new BlockPos(homePos.getX() + 3, level.getHeight(Heightmap.Types.MOTION_BLOCKING, homePos.getX() + 3, homePos.getZ() + 3) - 1, homePos.getZ() + 3);
         String home = io.github.alexlacy.dominion.claims.FoundingStoneItem.moveAltar(a, ground, net.minecraft.core.Direction.UP);
         BlockPos placed = level.getBlockState(ground).is(altar) ? ground : ground.above();
         boolean there = level.getBlockState(placed).is(altar);
