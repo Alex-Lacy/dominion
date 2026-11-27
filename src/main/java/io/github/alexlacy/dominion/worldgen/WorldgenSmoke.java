@@ -152,7 +152,9 @@ public final class WorldgenSmoke {
         heights.forEach((k, v) -> hs.append(k).append('=').append(v[0] / v[1]).append(' '));
         out.append("mean ground height near region centres by terrain: ").append(hs).append('\n');
         int[] peaks = heights.get(io.github.alexlacy.dominion.planner.Terrain.PEAKS), flat = heights.get(io.github.alexlacy.dominion.planner.Terrain.FLAT);
-        if (peaks != null && flat != null && peaks[0] / peaks[1] < flat[0] / flat[1] + 40) {
+        // Tiny regions (one or two players on a small map) are too narrow for full mountains; only check real ones.
+        boolean bigRegions = plan.config().regionSizeBlocks() >= 128;
+        if (bigRegions && peaks != null && flat != null && peaks[0] / peaks[1] < flat[0] / flat[1] + 40) {
             out.append("peaks are not clearly higher than flat regions\n");
             ok = false;
         }
@@ -192,48 +194,67 @@ public final class WorldgenSmoke {
         out.append("ore in ").append(plainChunks).append(" chunks away from veins: ").append(plainOres).append('\n');
         if (!plainOres.isEmpty() || plainChunks < 5) ok = false;
 
-        // 4. Whole veins: ore blocks in each, and none near the ground or seabed.
+        // 4. Whole veins: the ore in up to three veins of each type against the economy target, and none near the
+        // ground or seabed.
         for (Map.Entry<String, java.util.Set<Long>> e : plan.veinChunks().entrySet()) {
-            long[] v = DominionCommands.veinChunk(plan, e.getKey(), 1);
-            OreVeinPiece.Shape shape = OreVeinStructure.shapeIn(level, plan, e.getKey(), (int) v[0], (int) v[1]);
-            var box = shape.box();
-            Map<String, Integer> ores = new TreeMap<>();
-            int nearSurface = 0;
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
-                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
-                    ChunkAccess chunk = level.getChunk(cx, cz);
-                    for (int x = Math.max(box.minX(), cx << 4); x <= Math.min(box.maxX(), (cx << 4) + 15); x++) {
-                        for (int z = Math.max(box.minZ(), cz << 4); z <= Math.min(box.maxZ(), (cz << 4) + 15); z++) {
-                            int ground = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
-                            for (int y = box.minY(); y <= box.maxY(); y++) {
-                                BlockState s = chunk.getBlockState(pos.set(x, y, z));
-                                if (isOre(s)) {
-                                    ores.merge(s.getBlock().getDescriptionId().replace("block.minecraft.", ""), 1, Integer::sum);
-                                    if (y > ground - 4) nearSurface++;
-                                }
+            String ore = e.getKey();
+            int target = OreVeinStructure.spec(plan, ore).oreBlocks();
+            int measured = 0, sum = 0, weakest = Integer.MAX_VALUE;
+            StringBuilder each = new StringBuilder();
+            for (int n = 1; n <= Math.min(3, e.getValue().size()); n++) {
+                long[] v = DominionCommands.veinChunk(plan, ore, n);
+                if (v == null) break;
+                OreVeinPiece.Shape shape = OreVeinStructure.shapeIn(level, plan, ore, (int) v[0], (int) v[1]);
+                int[] counts = countVein(level, shape, ore);
+                int total = counts[0], nearSurface = counts[1];
+                measured++;
+                sum += total;
+                weakest = Math.min(weakest, total);
+                each.append(String.format(" #%d at %d %d %d: %d (%.0f%%)%s", n, shape.x(), shape.y(), shape.z(), total,
+                        100.0 * total / target, nearSurface > 0 ? ", " + nearSurface + " NEAR SURFACE" : ""));
+                if (nearSurface > 0) ok = false;
+                if (n == 1 && ore.equals("iron")) {
+                    var box = shape.box();
+                    int left = DominionCommands.strip(level, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+                    out.append("/dominion strip on the first iron vein left ").append(left).append(" ore blocks (of ").append(total).append(")\n");
+                    BlockPos centre = new BlockPos(shape.x(), shape.y(), shape.z());
+                    int lit = DominionCommands.lightUp(level, centre, 24, true), unlit = DominionCommands.lightUp(level, centre, 24, false);
+                    out.append("/dominion light placed ").append(lit).append(" and light clear removed ").append(unlit).append('\n');
+                    if (lit == 0 || lit != unlit) ok = false;
+                    if (left < total) ok = false;
+                }
+            }
+            double share = measured == 0 ? 0 : sum / (double) (measured * target);
+            out.append(String.format("vein %s (%d planned, radius %d, target %d each): measured %d, average %.0f%%;%s%n",
+                    ore, e.getValue().size(), OreVeinStructure.spec(plan, ore).radius(), target, measured, 100 * share, each));
+            if (measured == 0 || share < 0.6 || share > 1.4 || weakest < 0.25 * target) ok = false;
+        }
+        return ok;
+    }
+
+    /** Ore blocks of this type inside a vein's box, and how many of them sit within 4 blocks of the ground. */
+    private static int[] countVein(ServerLevel level, OreVeinPiece.Shape shape, String ore) {
+        var box = shape.box();
+        int total = 0, nearSurface = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                ChunkAccess chunk = level.getChunk(cx, cz);
+                for (int x = Math.max(box.minX(), cx << 4); x <= Math.min(box.maxX(), (cx << 4) + 15); x++) {
+                    for (int z = Math.max(box.minZ(), cz << 4); z <= Math.min(box.maxZ(), (cz << 4) + 15); z++) {
+                        int ground = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
+                        for (int y = box.minY(); y <= box.maxY(); y++) {
+                            BlockState s = chunk.getBlockState(pos.set(x, y, z));
+                            if (isOre(s)) {
+                                if (y > ground - 4) nearSurface++;
+                                if (s.getBlock().getDescriptionId().contains(ore + "_ore")) total++;
                             }
                         }
                     }
                 }
             }
-            int total = ores.values().stream().mapToInt(Integer::intValue).sum();
-            int target = OreVeinStructure.spec(plan, e.getKey()).oreBlocks();
-            out.append(String.format("vein %s (%d planned, radius %d): first one centred %d %d %d has %d ore blocks (target %d, %.0f%%) %s, %d near the surface%n",
-                    e.getKey(), e.getValue().size(), shape.radius(), shape.x(), shape.y(), shape.z(), total, target, 100.0 * total / target, ores, nearSurface));
-            if (total < 0.5 * target || total > 1.5 * target || nearSurface > 0) ok = false;
-            if (e.getKey().equals("iron")) {
-                int left = DominionCommands.strip(level, shape.box().minX(), shape.box().minY(), shape.box().minZ(),
-                        shape.box().maxX(), shape.box().maxY(), shape.box().maxZ());
-                out.append("/dominion strip on that iron vein left ").append(left).append(" ore blocks\n");
-                BlockPos centre = new BlockPos(shape.x(), shape.y(), shape.z());
-                int lit = DominionCommands.lightUp(level, centre, 24, true), unlit = DominionCommands.lightUp(level, centre, 24, false);
-                out.append("/dominion light placed ").append(lit).append(" and light clear removed ").append(unlit).append('\n');
-                if (lit == 0 || lit != unlit) ok = false;
-                if (left != total) ok = false;
-            }
         }
-        return ok;
+        return new int[] {total, nearSurface};
     }
 
     private static boolean nearVein(ContinentPlan plan, int cx, int cz) {

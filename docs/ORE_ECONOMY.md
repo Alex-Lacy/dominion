@@ -26,6 +26,8 @@ Fortune adds roughly 1.5 to 2.2x on top, which is a reward for investing in ench
 
 A vein is a tilted, flattened ellipsoid (length r, width 0.4r, half height r/6). Ore chance is highest at the core and falls to zero at the edge. The radius is chosen so the core is about 40% ore, which reads as a deposit rather than scattered dust. The vein-size setting spreads the same ore thinner or packs it tighter, never past solid ore and never wider than about a third of a region. 15% of a vein is assumed lost to caves.
 
+In small worlds (few players, small size) regions are too narrow for full-width veins, so veins grow thicker instead (up to 32 blocks tall) and only split into more veins if even that isn't enough. Veins of the same ore are kept apart so they don't share stone; in crowded worlds they may touch at their sparse edges.
+
 ## Default 4-player world
 
 | Ore | Veins | Radius | Ore blocks each |
@@ -43,7 +45,9 @@ A vein is a tilted, flattened ellipsoid (length r, width 0.4r, half height r/6).
 - Every group size from 1 to 64 players gets the target ore per player, within 2%.
 - Supply is at least 2.4x need for every ore.
 - No vein needs more than 90% ore at its core, and none is wider than 128 blocks or a third of its region.
-- The ore amount setting makes veins richer without adding more of them.
-- In CI's generated worlds, the first vein of each ore holds 50% to 150% of its target (caves take some), and no ore is within 4 blocks of the ground or seabed.
+- The ore amount setting doubles total ore when doubled; veins get richer, and only split when they can't hold more.
+- A 1-player half-size world still gets its full ore, and plans cleanly on every tested seed.
+- Veins of the same ore don't overlap in the default world.
+- In CI's generated worlds (4, 16 and 1 player), up to three veins of each ore average 60% to 140% of target (caves take some), none is under 25%, and no ore is within 4 blocks of the ground or seabed.
 
 The season needs are estimates. Tune them after playtests by editing `oreVeins` in `config/dominion-worldgen.toml` (ore blocks per player), or the ore amount slider.

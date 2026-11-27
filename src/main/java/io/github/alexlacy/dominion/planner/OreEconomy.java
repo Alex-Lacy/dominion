@@ -63,18 +63,37 @@ public final class OreEconomy {
         return n == null ? 0 : n.blocksPerPlayer();
     }
 
-    /** Volume of a vein's ellipsoid for a radius: length r, width 0.4 r, half height max(3, r / 6). */
-    public static double volume(int radius) {
-        return 4.0 / 3.0 * Math.PI * radius * (0.4 * radius) * halfHeight(radius);
+    /** Thickest a vein may get (half height), so it stays a seam rather than a block of ore. */
+    public static final int MAX_HALF_HEIGHT = 16;
+
+    /** Volume of a vein's ellipsoid: length r, width 0.4 r, half height h. */
+    public static double volume(int radius, int halfHeight) {
+        return 4.0 / 3.0 * Math.PI * radius * (0.4 * radius) * halfHeight;
     }
 
+    /** Natural half height for a radius: max(3, r / 6). */
     public static int halfHeight(int radius) {
         return Math.max(3, radius / 6);
     }
 
-    /** Peak ore chance that gives oreBlocks in a vein of this radius, after caves. */
+    /**
+     * Half height for a vein: the natural one, or thicker when the radius is capped (small worlds) and the vein
+     * would otherwise need a core density above {@link #MAX_CORE_DENSITY}. Small worlds get deeper seams, not
+     * less ore.
+     */
+    public static int halfHeight(int radius, int oreBlocks) {
+        int h = halfHeight(radius);
+        while (h < MAX_HALF_HEIGHT && density(oreBlocks, radius, h) > MAX_CORE_DENSITY) h++;
+        return h;
+    }
+
+    private static double density(int oreBlocks, int radius, int halfHeight) {
+        return oreBlocks / (STONE_SHARE * PROFILE_MEAN * volume(radius, halfHeight));
+    }
+
+    /** Peak ore chance that gives oreBlocks in a vein of this radius (and its thickness), after caves. */
     public static double coreDensity(int oreBlocks, int radius) {
-        return oreBlocks / (STONE_SHARE * PROFILE_MEAN * volume(radius));
+        return density(oreBlocks, radius, halfHeight(radius, oreBlocks));
     }
 
     /** Radius at which a vein of oreBlocks has the target core density, times the vein-size setting. */
@@ -90,13 +109,18 @@ public final class OreEconomy {
     public static VeinSpec size(OreVeinType t, int players, double oreAmount, double veinSize, int regionSize) {
         int perHome = t.perHomeFor4() == 0 ? 0
                 : Math.max(1, (int) Math.round(t.perHomeFor4() * players / (double) PlannerConfig.BASE_PLAYERS));
-        int veins = Math.max(1, perHome * t.homes().size());
         int total = (int) Math.round(t.blocksPerPlayer() * (double) players * oreAmount);
-        int perVein = Math.max(1, total / veins);
         int maxRadius = (int) Math.min(128, 0.3 * regionSize);
-        // The vein-size setting can shrink a vein only until it would be packed solid.
+        // In small regions a vein can't grow wide enough for its share, so it grows thicker; only if even the
+        // thickest seam can't hold it do we add veins.
+        while (perHome > 0 && perHome < 16 && coreDensity(total / Math.max(1, perHome * t.homes().size()), maxRadius) > MAX_CORE_DENSITY) {
+            perHome++;
+        }
+        int veins = Math.max(1, perHome * t.homes().size());
+        int perVein = Math.max(1, total / veins);
+        // The vein-size setting can shrink a vein only until it would be packed solid at its natural thickness.
         int densest = 8;
-        while (densest < 128 && coreDensity(perVein, densest) > MAX_CORE_DENSITY) densest++;
+        while (densest < 128 && density(perVein, densest, halfHeight(densest)) > MAX_CORE_DENSITY) densest++;
         int radius = Math.max(8, Math.min(maxRadius, Math.max(densest, radiusFor(perVein, veinSize))));
         return new VeinSpec(t.name(), t.homes(), perHome, radius, perVein);
     }

@@ -463,7 +463,10 @@ public final class ContinentPlan {
     private Map<String, Set<Long>> placeVeins(Random rng) {
         Map<String, Set<Long>> out = new LinkedHashMap<>();
         double jitter = 0.35 * config.regionSizeBlocks();
+        List<double[]> placedVeins = new ArrayList<>(); // x, z, radius, ore index
+        int oreIndex = -1;
         for (VeinSpec vein : config.veins()) {
+            oreIndex++;
             Set<Long> chunks = new HashSet<>();
             for (String home : vein.homes()) {
                 List<Region> homes = new ArrayList<>(regions.stream().filter(r -> r.biome().equals(home)).toList());
@@ -477,8 +480,23 @@ public final class ContinentPlan {
                         if (!veinSiteOk(home, cx * 16 + 8, cz * 16 + 8, vein.radius())) {
                             continue;
                         }
+                        // Keep veins apart so they don't eat each other's stone. Late in the search, veins of
+                        // different ores may share ground (they sit at different depths).
+                        boolean clash = false;
+                        for (double[] p : placedVeins) {
+                            boolean sameOre = p[3] == oreIndex;
+                            if (!sameOre && tries > 1500) continue;
+                            // Crowded regions (many players): same-ore veins may touch at the edges, where ore is sparse.
+                            double need = (p[2] + vein.radius()) * (sameOre ? (tries > 1800 ? 0.75 : 1.0) : 0.8);
+                            if (Math.hypot(p[0] - (cx * 16 + 8), p[1] - (cz * 16 + 8)) < need) {
+                                clash = true;
+                                break;
+                            }
+                        }
+                        if (clash) continue;
                         if (chunks.add(pack(cx, cz))) {
                             placed++;
+                            placedVeins.add(new double[] {cx * 16 + 8, cz * 16 + 8, vein.radius(), oreIndex});
                         }
                     }
                 }

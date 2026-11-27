@@ -47,7 +47,7 @@ public final class OreVeinPiece extends StructurePiece {
             long h = mix(seed ^ mix(chunkMiddleX * 341873128712L + chunkMiddleZ * 132897987541L) ^ vein.hashCode());
             int y = DEPTH.getOrDefault(vein, 0) + (int) Math.floorMod(h, 17) - 8;
             double angle = (Math.floorMod(h >>> 20, 360)) * Math.PI / 180.0;
-            int halfHeight = OreEconomy.halfHeight(spec.radius());
+            int halfHeight = OreEconomy.halfHeight(spec.radius(), spec.oreBlocks());
             double peak = Math.min(OreEconomy.MAX_CORE_DENSITY, OreEconomy.coreDensity(spec.oreBlocks(), spec.radius()));
             return new Shape(vein, chunkMiddleX, y, chunkMiddleZ, spec.radius(), halfHeight, angle, h, peak);
         }
