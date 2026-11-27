@@ -13,8 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -26,18 +24,17 @@ import org.jspecify.annotations.Nullable;
 public final class PlaytestLog {
     private PlaytestLog() {}
 
-    private static volatile @Nullable Path dir;
     private static final int TPS_EVERY = 20 * 60 * 10;
 
     public static void register(IEventBus gameBus) {
-        gameBus.addListener((ServerStartedEvent e) -> dir = e.getServer().getWorldPath(LevelResource.ROOT).resolve("dominion-logs"));
-        gameBus.addListener((ServerStoppedEvent e) -> dir = null);
         gameBus.addListener(PlaytestLog::onPickup);
         gameBus.addListener(PlaytestLog::onTick);
     }
 
+    /** The running server's world folder's dominion-logs, or null with no server. */
     public static @Nullable Path dir() {
-        return dir;
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.getWorldPath(LevelResource.ROOT).resolve("dominion-logs");
     }
 
     /** A founding or paid claim. kind: found or claim. */
@@ -80,7 +77,7 @@ public final class PlaytestLog {
     }
 
     private static synchronized void write(String file, String header, String line) {
-        Path d = dir;
+        Path d = dir();
         if (d == null || !DominionConfig.PLAYTEST_LOGS.getAsBoolean()) return;
         try {
             Files.createDirectories(d);
