@@ -1,3 +1,4 @@
-method:net/neoforged/neoforge/event/EventHooks:fireFluidPlaceBlockEvent
-grep:net/neoforged/neoforge/event/level/BlockEvent$FluidPlaceBlockEvent:.
-find:LootModifier
+net/neoforged/neoforge/common/loot/LootModifierManager
+code:net/neoforged/neoforge/common/loot/LootModifierManager
+find:LootModifierList
+grep:net/neoforged/neoforge/common/CommonHooks:LootModifier|modifyLoot
