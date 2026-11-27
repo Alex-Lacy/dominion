@@ -15,6 +15,7 @@ for a in "$@"; do
     impl:*) n=${a#impl:}; echo "### impl $n"
       unzip -Z1 "$JAR" | grep -E '^net/minecraft/world/level/(levelgen|biome)/.*\.class$' | grep -v '\$[0-9]' | sed 's/\.class$//' > /tmp/impl-classes.txt
       xargs -n 400 javap -cp "$CP" < /tmp/impl-classes.txt 2>/dev/null | grep -E "^(public |final |abstract |class |interface |record |enum ).*(implements|extends) .*\b$n\b" | head -80 ;;
+    grep:*) r=${a#grep:}; c=${r%%:*}; pat=${r#*:}; echo "### grep $c $pat"; javap -p -cp "$CP" "$c" 2>&1 | grep -E "$pat" | head -60 ;;
     data:*) f=${a#data:}; echo "### data $f"; unzip -p "$JAR" "$f" 2>&1 | head -c 4000; echo ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
