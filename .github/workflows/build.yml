@@ -53,6 +53,27 @@ jobs:
           [ -n "$across" ] && [ "$across" -lt 600 ] || { echo 'small settings did not give a small world'; ok=false; }
           $ok
 
+      - name: Run the built jar on a real NeoForge dedicated server
+        # The same jar players put in their client mods folder, installed the way a server owner would.
+        run: |
+          NEO=$(grep '^neo_version=' gradle.properties | cut -d= -f2)
+          JAR=$(ls build/libs/dominion-*.jar | grep -v -e sources -e javadoc | head -1)
+          rm -rf prod-server && mkdir prod-server && cd prod-server
+          curl -fsSLo installer.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEO/neoforge-$NEO-installer.jar"
+          java -jar installer.jar --install-server . > install.log 2>&1 || { tail -30 install.log; exit 1; }
+          mkdir -p mods config && cp "../$JAR" mods/
+          echo 'eula=true' > eula.txt
+          printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nmax-tick-time=-1\n' > server.properties
+          printf 'players = 4\n' > config/dominion-worldgen.toml
+          echo '-Ddominion.smoke=true' >> user_jvm_args.txt
+          timeout 15m ./run.sh nogui > server.log 2>&1 || true
+          grep -E 'Loading [0-9]+ mods|dominion' server.log | head -5
+          echo '=====PROD-SMOKE-START====='
+          cat dominion-smoke.txt || { echo 'no smoke report'; tail -60 server.log; }
+          echo '=====PROD-SMOKE-END====='
+          grep -q 'SMOKE RESULT: PASS' dominion-smoke.txt
+          grep -q 'players: 4,' dominion-smoke.txt
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
