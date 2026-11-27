@@ -69,7 +69,7 @@ public final class ClaimCommands {
         return 1;
     }
 
-    static String items(ClaimQuote.Quote q) {
+    public static String items(ClaimQuote.Quote q) {
         StringBuilder sb = new StringBuilder();
         for (TributePicker.Slot slot : q.slots()) {
             if (!sb.isEmpty()) sb.append(", ");
