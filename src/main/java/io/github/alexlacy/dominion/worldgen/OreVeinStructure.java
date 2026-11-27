@@ -31,8 +31,60 @@ public final class OreVeinStructure extends Structure {
         VeinSpec spec = spec(plan, vein);
         int mx = chunkX * 16 + 8, mz = chunkZ * 16 + 8;
         var source = level.getChunkSource();
-        int lowest = lowestGround(source.getGenerator(), level, source.randomState(), mx, mz, spec.radius());
-        return OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
+        return place(source.getGenerator(), level, source.randomState(), plan, vein, spec, mx, mz);
+    }
+
+    /**
+     * Where a vein goes: its preferred depth, moved down under low ground, then nudged up or down (at most 24
+     * blocks) out of big noise caves, so a vein isn't lost inside a deep dark or lush cave. Same answer for
+     * the structure and for the commands, since it depends only on the generator.
+     */
+    static OreVeinPiece.Shape place(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.LevelHeightAccessor height,
+                                    net.minecraft.world.level.levelgen.RandomState random, ContinentPlan plan, String vein, VeinSpec spec, int mx, int mz) {
+        int lowest = lowestGround(generator, height, random, mx, mz, spec.radius());
+        OreVeinPiece.Shape s = OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
+        int hh = s.halfHeight();
+        int lo = -56 + hh, hi = lowest - OreVeinPiece.Shape.COVER - hh;
+        if (hi < lo) return s;
+        // Columns along and across the vein's footprint, as the noise stage leaves them (caves and aquifers included).
+        java.util.List<net.minecraft.world.level.NoiseColumn> columns = new java.util.ArrayList<>();
+        double c = Math.cos(s.angle()), n = Math.sin(s.angle());
+        for (double u : new double[] {-0.6, -0.3, 0, 0.3, 0.6}) {
+            for (double w : new double[] {-0.5, 0, 0.5}) {
+                double along = u * s.radius(), across = w * 0.4 * s.radius();
+                int x = (int) Math.round(s.x() + along * c - across * n), z = (int) Math.round(s.z() + along * n + across * c);
+                columns.add(generator.getBaseColumn(x, z, height, random));
+            }
+        }
+        int bestY = s.y();
+        double best = -1;
+        for (int step = 0; step <= 6; step++) {
+            for (int sign : step == 0 ? new int[] {1} : new int[] {1, -1}) {
+                int y = s.y() + sign * step * 4;
+                if (y < lo || y > hi) continue;
+                double solid = solidShare(columns, y - hh, y + hh);
+                if (solid > best + 0.05) {
+                    best = solid;
+                    bestY = y;
+                }
+                if (best >= 0.85) {
+                    return new OreVeinPiece.Shape(s.vein(), s.x(), bestY, s.z(), s.radius(), hh, s.angle(), s.salt(), s.peak());
+                }
+            }
+        }
+        return new OreVeinPiece.Shape(s.vein(), s.x(), bestY, s.z(), s.radius(), hh, s.angle(), s.salt(), s.peak());
+    }
+
+    private static double solidShare(java.util.List<net.minecraft.world.level.NoiseColumn> columns, int minY, int maxY) {
+        int solid = 0, all = 0;
+        for (var column : columns) {
+            for (int y = minY; y <= maxY; y += 2) {
+                var state = column.getBlock(y);
+                all++;
+                if (!state.isAir() && state.getFluidState().isEmpty()) solid++;
+            }
+        }
+        return all == 0 ? 0 : solid / (double) all;
     }
 
     public static VeinSpec spec(ContinentPlan plan, String vein) {
@@ -49,8 +101,7 @@ public final class OreVeinStructure extends Structure {
         }
         VeinSpec spec = spec(plan, vein);
         int mx = chunk.getMiddleBlockX(), mz = chunk.getMiddleBlockZ();
-        int lowest = lowestGround(context.chunkGenerator(), context.heightAccessor(), context.randomState(), mx, mz, spec.radius());
-        OreVeinPiece.Shape shape = OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
+        OreVeinPiece.Shape shape = place(context.chunkGenerator(), context.heightAccessor(), context.randomState(), plan, vein, spec, mx, mz);
         BlockPos center = new BlockPos(shape.x(), shape.y(), shape.z());
         return Optional.of(new GenerationStub(center, builder -> builder.addPiece(new OreVeinPiece(shape))));
     }
