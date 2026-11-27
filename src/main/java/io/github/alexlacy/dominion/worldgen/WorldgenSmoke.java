@@ -467,12 +467,22 @@ public final class WorldgenSmoke {
         var cell = new io.github.alexlacy.dominion.core.CellPos(view.centreX() - view.radius() + openIdx % view.side(),
                 view.centreZ() - view.radius() + openIdx / view.side());
         var q = io.github.alexlacy.dominion.claims.Claims.quote(a, cell);
+        // Half of each line in A's pack, the rest in a barrel beside the table: the table takes from both.
+        BlockPos barrelPos = table.west();
+        level.setBlockAndUpdate(barrelPos, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        var barrel = (net.minecraft.world.Container) level.getBlockEntity(barrelPos);
+        int slotIdx = 0;
         for (var slot : q.slots()) {
             var item = io.github.alexlacy.dominion.claims.Claims.item(slot.item());
             int max = new net.minecraft.world.item.ItemStack(item).getMaxStackSize();
-            for (int left = slot.qty(); left > 0; left -= max) a.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(max, left)));
+            int inPack = slot.qty() / 2;
+            for (int left = inPack; left > 0; left -= max) a.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(max, left)));
+            for (int left = slot.qty() - inPack; left > 0 && slotIdx < barrel.getContainerSize(); left -= max) barrel.setItem(slotIdx++, new net.minecraft.world.item.ItemStack(item, Math.min(max, left)));
         }
+        int storageSeen = io.github.alexlacy.dominion.claims.ClaimTable.storage(a, table).size();
         String paid = io.github.alexlacy.dominion.claims.ClaimTable.pay(a, cell);
+        boolean barrelEmptied = barrel.isEmpty();
+        level.removeBlock(barrelPos, false);
         int after = io.github.alexlacy.dominion.claims.Claims.session().state().map().cellsOf(a.getUUID()).size();
         // Walk 40 blocks away and try another open cell: refused.
         var view2 = io.github.alexlacy.dominion.claims.ClaimTable.view(a, centre, table, centre, "");
@@ -487,9 +497,10 @@ public final class WorldgenSmoke {
         if (other != null && other.equals(io.github.alexlacy.dominion.claims.Claims.cellAt(a.blockPosition()))) a.setPos(table.getX() + 40.5, y, table.getZ() + 0.5);
         String far = other == null ? "no other open cell" : io.github.alexlacy.dominion.claims.ClaimTable.pay(a, other);
         boolean atFar = io.github.alexlacy.dominion.claims.ClaimTable.atTable(a, table);
-        out.append("claim table: pay from the table: ").append(paid == null ? "paid, " + after + " cells" : paid)
+        out.append("claim table: pay from the table (half in the pack, half in ").append(storageSeen).append(" container beside it, emptied ").append(barrelEmptied).append("): ")
+                .append(paid == null ? "paid, " + after + " cells" : paid)
                 .append("; from 40 blocks away: ").append(far == null ? "PAID" : far).append('\n');
-        if (paid != null || after != mine + 1 || far == null || atFar || other == null) ok = false;
+        if (paid != null || after != mine + 1 || far == null || atFar || other == null || storageSeen != 1 || !barrelEmptied) ok = false;
         level.removeBlock(table, false);
         return ok;
     }

@@ -101,7 +101,7 @@ public final class ClaimTable {
                         detail = "Wilderness. " + Claims.why(q == null ? r : q.check());
                     } else {
                         kind = ClaimMapPayload.OPEN;
-                        List<String> missing = Claims.missing(p.getInventory(), q);
+                        List<String> missing = Claims.missing(p.getInventory(), q, storage(p, table));
                         detail = "Claim " + q.claimNumber() + ": " + String.format("%.1f", q.vp()) + " VP"
                                 + (q.infill() ? " (infill discount)" : "") + ".\nPrice: " + ClaimCommands.items(q) + "."
                                 + (missing.isEmpty() ? "\nYou have everything." : "\nStill needed: " + String.join(", ", missing) + ".");
@@ -125,7 +125,26 @@ public final class ClaimTable {
         boolean here = cell.equals(Claims.cellAt(p.blockPosition()));
         boolean near = atTable(p, table) && Claims.cellAt(table).chebyshevDistance(cell) <= RADIUS;
         if (!here && !near) return "Stand at a claim table to pay for land on its map, or stand in the cell itself.";
-        return Claims.pay(p, cell);
+        return Claims.pay(p, cell, near ? storage(p, table) : List.of());
+    }
+
+    /** How far from the table its storage reaches: chests and barrels this close count toward a price. */
+    public static final int STORAGE_REACH = 4;
+
+    /**
+     * Containers within STORAGE_REACH blocks of the table that stand in the player's own land: chests, barrels
+     * and the like. Tribute is taken from the player's inventory first, then from these, so a big price can be
+     * stockpiled beside the table instead of carried.
+     */
+    public static List<net.minecraft.world.Container> storage(ServerPlayer p, @Nullable BlockPos table) {
+        List<net.minecraft.world.Container> out = new ArrayList<>();
+        if (table == null || !atTable(p, table)) return out;
+        for (BlockPos at : BlockPos.betweenClosed(table.offset(-STORAGE_REACH, -2, -STORAGE_REACH), table.offset(STORAGE_REACH, 2, STORAGE_REACH))) {
+            if (!p.getUUID().equals(Claims.owner(Claims.cellAt(at)))) continue;
+            if (p.level().getBlockEntity(at) instanceof net.minecraft.world.Container c
+                    && !(c instanceof net.minecraft.world.level.block.entity.HopperBlockEntity)) out.add(c);
+        }
+        return out;
     }
 
     /** The screen's Pay button: pay, tell the player, and send a fresh map. */

@@ -135,9 +135,16 @@ public final class Claims {
 
     /** Items the player still needs for a quote: empty when they can pay. */
     public static List<String> missing(Inventory inv, ClaimQuote.Quote q) {
+        return missing(inv, q, List.of());
+    }
+
+    /** As missing(inv, q), also counting what's in storage (containers beside a claim table). */
+    public static List<String> missing(Inventory inv, ClaimQuote.Quote q, List<? extends net.minecraft.world.Container> storage) {
         List<String> out = new ArrayList<>();
         for (TributePicker.Slot slot : q.slots()) {
-            int have = count(inv, item(slot.item()));
+            Item it = item(slot.item());
+            int have = count(inv, it);
+            for (var c : storage) have += count(c, it);
             if (have < slot.qty()) out.add((slot.qty() - have) + " " + shortName(slot.item()));
         }
         return out;
@@ -145,13 +152,25 @@ public final class Claims {
 
     /** Takes the price and claims the cell. Returns null on success, or why not. */
     public static @Nullable String pay(ServerPlayer player, CellPos cell) {
+        return pay(player, cell, List.of());
+    }
+
+    /** Takes the price, from the player's inventory first and then from storage, and claims the cell. */
+    public static @Nullable String pay(ServerPlayer player, CellPos cell, List<? extends net.minecraft.world.Container> storage) {
         Session s = requireSession();
         ClaimQuote.Quote q = quote(player, cell);
         if (!q.ok()) return why(q.check());
         Inventory inv = player.getInventory();
-        List<String> missing = missing(inv, q);
+        List<String> missing = missing(inv, q, storage);
         if (!missing.isEmpty()) return "Still needed: " + String.join(", ", missing) + ".";
-        for (TributePicker.Slot slot : q.slots()) take(inv, item(slot.item()), slot.qty());
+        for (TributePicker.Slot slot : q.slots()) {
+            Item it = item(slot.item());
+            int left = slot.qty() - take(inv, it, slot.qty());
+            for (var c : storage) {
+                if (left <= 0) break;
+                left -= take(c, it, left);
+            }
+        }
         s.state().map().claim(player.getUUID(), cell);
         s.state().setDirty();
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "claim", cell.x(), cell.z(), q.claimNumber(), q.vp(),
@@ -202,7 +221,7 @@ public final class Claims {
         return id.replace("minecraft:", "").replace('_', ' ');
     }
 
-    public static int count(Inventory inv, Item item) {
+    public static int count(net.minecraft.world.Container inv, Item item) {
         int n = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack st = inv.getItem(i);
@@ -211,16 +230,19 @@ public final class Claims {
         return n;
     }
 
-    static void take(Inventory inv, Item item, int qty) {
-        for (int i = 0; i < inv.getContainerSize() && qty > 0; i++) {
+    /** Takes up to qty of item; returns how many it took. */
+    static int take(net.minecraft.world.Container inv, Item item, int qty) {
+        int took = 0;
+        for (int i = 0; i < inv.getContainerSize() && took < qty; i++) {
             ItemStack st = inv.getItem(i);
             if (!st.isEmpty() && st.getItem() == item) {
-                int t = Math.min(qty, st.getCount());
+                int t = Math.min(qty - took, st.getCount());
                 st.shrink(t);
-                qty -= t;
+                took += t;
             }
         }
-        inv.setChanged();
+        if (took > 0) inv.setChanged();
+        return took;
     }
 
     private static Session requireSession() {

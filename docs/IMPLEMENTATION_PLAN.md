@@ -47,7 +47,7 @@ Six milestones take Dominion from an empty repo to a playable test weekend; M1 t
 3. **M2: Claims prototype (done except the claim table screen; `/claim` and `/claim pay` stand in).**
    - Claim map saved with the world (SavedData), synced to clients.
    - Founding Stone item: 3 x 3 cells, distance rule, scouting window.
-   - Claim table block with a price screen: live price from `ClaimPricing`, item slots from the tribute lists, Tribute Crates.
+   - Claim table block with a price screen: live price from `ClaimPricing`, item slots from the tribute lists. Tribute crates became the table's storage: chests and barrels within 4 blocks, in your own land, count toward a price.
    - Turn on protection: break, place, containers, PvP by zone, explosions, pistons, mob griefing. Wilderness placed blocks decay.
 4. **M3: Scarcity preset and growth lock (done: growth, breeding and hatchlings, loot, villager and wandering trader gates).**
    - Preset loader reads the audit's `preset.json` format and generates biome modifiers, loot gates, type-locked villager trades, trader stock and exact-material recipes as a datapack at world creation.
