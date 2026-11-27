@@ -104,7 +104,8 @@ public final class ProtectionEvents {
 
     /** Lava lighting fires and fluids turning blocks into stone or obsidian stay on their own side. */
     static void onFluidPlace(BlockEvent.FluidPlaceBlockEvent event) {
-        if (!BorderRules.mayAffect(event.getLevel(), event.getLiquidPos(), event.getPos())) event.setCanceled(true);
+        // NeoForge 26.3 ignores cancelling this event and uses getNewState, so put the old block back instead.
+        if (!BorderRules.mayAffect(event.getLevel(), event.getLiquidPos(), event.getPos())) event.setNewState(event.getOriginalState());
     }
 
     /** A chest that would join a chest of a different owner into a double chest (whose halves then share contents). */
@@ -135,12 +136,17 @@ public final class ProtectionEvents {
     public static boolean bucketMayReach(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.BucketItem bucket) {
         var level = player.level();
         if (!BorderRules.applies(level)) return true;
-        var eye = player.getEyePosition();
-        var end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()));
-        var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                bucket.getFluidContext(), player));
+        var hit = bucketTarget(player, bucket);
         if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return true;
         return Territory.canUse(level, hit.getBlockPos(), player) && Territory.canUse(level, hit.getBlockPos().relative(hit.getDirection()), player);
+    }
+
+    public static net.minecraft.world.phys.BlockHitResult bucketTarget(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.BucketItem bucket) {
+        var level = player.level();
+        var eye = player.getEyePosition();
+        var end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()));
+        return level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                bucket.getFluidContext(), player));
     }
 
     static void onMobGriefing(EntityMobGriefingEvent event) {

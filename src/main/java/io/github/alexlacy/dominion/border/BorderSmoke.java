@@ -240,7 +240,9 @@ public final class BorderSmoke {
         a.setXRot(0f);
         var bucket = (net.minecraft.world.item.BucketItem) Items.WATER_BUCKET;
         boolean bRefused = !ProtectionEvents.bucketMayReach(b, bucket), aAllowed = ProtectionEvents.bucketMayReach(a, bucket);
-        return (bRefused && aAllowed ? "ok" : "BAD") + " (outsider refused: " + bRefused + ", owner allowed: " + aAllowed + ")";
+        var hit = ProtectionEvents.bucketTarget(b, bucket);
+        return (bRefused && aAllowed ? "ok" : "BAD") + " (outsider refused: " + bRefused + ", owner allowed: " + aAllowed
+                + "; aimed at " + hit.getType() + " " + hit.getBlockPos().toShortString() + " from eye " + b.getEyePosition() + " looking " + b.getViewVector(1f) + ")";
     }
 
     /** A new exit portal: refused in A's land for B, built for A, and one aimed just outside A's land stays outside it. */
@@ -253,14 +255,21 @@ public final class BorderSmoke {
         var forA = BorderRules.withTraveller(a, () -> forcer.createPortal(inside.south(16), Direction.Axis.X));
         var nearBorder = BorderRules.withTraveller(b, () -> forcer.createPortal(outside, Direction.Axis.Z));
         boolean staysOut = nearBorder.isPresent();
+        String where = "none";
         if (nearBorder.isPresent()) {
             BlockPos m = nearBorder.get().minCorner;
-            for (int dx = -1; dx <= 2; dx++)
-                for (int dz = -1; dz <= nearBorder.get().axis1Size; dz++)
-                    if (Territory.ownerAt(m.offset(dx, 0, dz)).isPresent()) staysOut = false;
+            where = m.toShortString();
+            for (BlockPos p : BlockPos.betweenClosed(m.offset(-4, -2, -4), m.offset(4, 5, 4))) {
+                var st = level.getBlockState(p);
+                if ((st.is(Blocks.OBSIDIAN) || st.is(Blocks.NETHER_PORTAL)) && Territory.ownerAt(p).isPresent()) {
+                    staysOut = false;
+                    where += " (portal block at " + p.toShortString() + " is claimed)";
+                    break;
+                }
+            }
         }
         return (bRefused && forA.isPresent() && staysOut ? "ok" : "BAD") + " (refused for an outsider: " + bRefused
-                + ", built for the owner: " + forA.isPresent() + ", one aimed at the border stays outside: " + staysOut + ")";
+                + ", built for the owner: " + forA.isPresent() + ", one aimed at the border stays outside: " + staysOut + " at " + where + ")";
     }
 
     /** B's bad omen can't start a raid in A's land; A's can (the control raid is stopped at once). */
