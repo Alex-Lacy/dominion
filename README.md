@@ -34,7 +34,7 @@ Each region is rich in some things and short of others, from the design's scarci
 ### The way to the End
 
 - Strongholds sit under the continent (one per 8 players, at least one), away from where players found, instead of under the sea where vanilla's rings would put them. Eyes of ender lead there.
-- No one can claim land over any part of a stronghold, and inside its footprint anyone may dig down through the wilderness. A Nether fortress for blaze rods is checked in CI too.
+- No one can claim the land over a stronghold's centre or its End portal room, and inside its footprint anyone may dig down through the wilderness. A Nether fortress for blaze rods is checked in CI too.
 
 ### Token mobs
 

@@ -65,18 +65,20 @@ public final class EndAccessSmoke {
                     && !io.github.alexlacy.dominion.Territory.isClaimed(away);
             boolean land = plan.landness(s.x(), s.z()) > 0;
             boolean unclaimable = session != null && !session.survey().cell(session.layout().grid().cellOfBlock(s.x(), s.z())).claimable();
-            // Every cell under any part of it is refused too (the portal room can be 100 blocks from the site).
-            if (session != null && box.maxX() > box.minX()) {
+            // Every cell over the portal room is refused too (it can be 100 blocks from the site).
+            var room = StrongholdSites.portalRoom(overworld, s);
+            if (StrongholdSites.isNone(room)) unclaimable = false;
+            else if (session != null) {
                 var g = session.layout().grid();
-                for (var c : java.util.List.of(g.cellOfBlock(box.minX(), box.minZ()), g.cellOfBlock(box.maxX(), box.maxZ()),
-                        g.cellOfBlock(box.minX(), box.maxZ()), g.cellOfBlock(box.maxX(), box.minZ()))) {
+                for (var c : java.util.List.of(g.cellOfBlock(room.minX(), room.minZ()), g.cellOfBlock(room.maxX(), room.maxZ()),
+                        g.cellOfBlock(room.minX(), room.maxZ()), g.cellOfBlock(room.maxX(), room.minZ()))) {
                     if (!io.github.alexlacy.dominion.claims.Claims.overStronghold(overworld, c)) unclaimable = false;
                 }
             }
             var eye = overworld.getChunkSource().getGenerator().findNearestMapStructure(overworld,
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
-            out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, unclaimable %b, "
+            out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, portal room and its cells unclaimable %b, "
                     + "dig from the surface %b, dig at its floor %b, dig 40 blocks outside it %b, located from 400 blocks away %b%n",
                     s.x(), s.z(), land, valid, portalRoom, box, unclaimable, digSurface, digDeep, digAway, eyeFinds));
             if (!land || !valid || !portalRoom || !unclaimable || !digSurface || !digDeep || digAway || !eyeFinds) ok = false;

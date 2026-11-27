@@ -155,14 +155,14 @@ public final class Claims {
 
     static final String STRONGHOLD = "That land is over a stronghold, the way to the End, and stays open to everyone.";
 
-    /** Does the cell lie over any part of a stronghold? Its ground stays a commons so everyone can reach the End. */
+    /** Does the cell lie over a stronghold's End portal room? That ground stays a commons so everyone can reach the End. */
     public static boolean overStronghold(net.minecraft.world.level.Level level, CellPos cell) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return false;
         int cb = requireSession().layout().cellBlocks();
         int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;
         for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(sl)) {
-            var box = io.github.alexlacy.dominion.worldgen.StrongholdSites.box(sl, site);
-            if (box.maxX() == box.minX()) continue; // not generated
+            var box = io.github.alexlacy.dominion.worldgen.StrongholdSites.portalRoom(sl, site);
+            if (io.github.alexlacy.dominion.worldgen.StrongholdSites.isNone(box)) continue;
             if (box.minX() <= maxX && box.maxX() >= minX && box.minZ() <= maxZ && box.maxZ() >= minZ) return true;
         }
         return false;

@@ -28,6 +28,7 @@ public final class StrongholdSites {
     private StrongholdSites() {}
 
     private static final Map<Strongholds.Site, BoundingBox> BOXES = new ConcurrentHashMap<>();
+    private static final Map<Strongholds.Site, BoundingBox> ROOMS = new ConcurrentHashMap<>();
     private static final BoundingBox NONE = new BoundingBox(0, 0, 0, 0, 0, 0);
 
     /** Planned stronghold chunks for this biome source, or null to leave vanilla's rings alone. */
@@ -67,7 +68,23 @@ public final class StrongholdSites {
         });
     }
 
+    /** The End portal room, with 8 blocks around it: no one may claim over this. NONE if not generated. */
+    public static BoundingBox portalRoom(ServerLevel level, Strongholds.Site s) {
+        return ROOMS.computeIfAbsent(s, k -> {
+            var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.STRONGHOLD).value();
+            var start = level.getChunk(k.chunkX(), k.chunkZ()).getStartForStructure(structure);
+            if (start == null || !start.isValid()) return NONE;
+            return start.getPieces().stream().filter(p -> p.getClass().getSimpleName().contains("PortalRoom")).findFirst()
+                    .map(p -> p.getBoundingBox().inflatedBy(8)).orElse(NONE);
+        });
+    }
+
+    public static boolean isNone(BoundingBox box) {
+        return box == NONE;
+    }
+
     public static void clear() {
+        ROOMS.clear();
         BOXES.clear();
     }
 }
