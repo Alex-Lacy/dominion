@@ -82,6 +82,22 @@ What's here:
 | `src/test` | JUnit tests that reproduce the audit's numbers (P0 = 4.589 VP on the default world, the claim ladder, 45 h to a fair share) |
 | `tools/inspect-vanilla.sh` | Prints the decompiled vanilla code the plan depends on (structure search radius, patch targets) |
 
+### Playtest logs
+
+Each world writes `dominion-logs/claims.csv` (every founding and paid claim with its price), `handovers.csv` (every item a player picks up that another player dropped) and `tps.csv` (every 10 minutes), ready to load into the design audit after a test weekend. Trades through chests aren't seen. Turn off with `playtestLogs = false`.
+
+### Server settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `enforceProtection` | true | Claim protection and border rules |
+| `wildernessRules` | true | Natural wilderness blocks can't be broken; placed ones decay; no chests |
+| `wildernessDecayMinMinutes`, `wildernessDecayMaxMinutes` | 10, 30 | How long a block placed in the wilderness lasts |
+| `claimPriceScale` | 1.0 | Multiplies every claim price |
+| `settlerSupplies` | true | Founding gives starting tools, food, seed and animals |
+| `tokenMobs`, `tokenMobChance` | true, 0.02 | Biome token mobs and how often they replace a natural spawn |
+| `playtestLogs` | true | The CSV logs above |
+
 ## Install (no Java or Git needed)
 
 1. Open the latest release under **Releases** on GitHub and download `dominion-*.jar`.

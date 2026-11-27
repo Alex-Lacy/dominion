@@ -44,17 +44,17 @@ Six milestones take Dominion from an empty repo to a playable test weekend; M1 t
    - Ore off: override the two vanilla ore-vein material rules with an empty rule, plus `remove_features` biome modifiers for every ore feature.
    - One vein structure type (coal seam first, then the diamond pipe) and a StructurePlacement type that puts the exact configured count in each home region.
    - A `/dominion map` command that writes the region map as a PNG.
-3. **M2: Claims prototype (weeks 3 to 5).**
+3. **M2: Claims prototype (done except the claim table screen; `/claim` and `/claim pay` stand in).**
    - Claim map saved with the world (SavedData), synced to clients.
    - Founding Stone item: 3 x 3 cells, distance rule, scouting window.
    - Claim table block with a price screen: live price from `ClaimPricing`, item slots from the tribute lists, Tribute Crates.
    - Turn on protection: break, place, containers, PvP by zone, explosions, pistons, mob griefing. Wilderness placed blocks decay.
-4. **M3: Scarcity preset and growth lock (weeks 5 to 7).**
+4. **M3: Scarcity preset and growth lock (done: growth, breeding and hatchlings, loot, villager and wandering trader gates).**
    - Preset loader reads the audit's `preset.json` format and generates biome modifiers, loot gates, type-locked villager trades, trader stock and exact-material recipes as a datapack at world creation.
    - Growth and breeding rules fill in `GrowthRules`. Egg-laying animals are caught when the baby joins the world.
    - Wandering trader timer counted in world time.
-5. **M4: Border edge cases (weeks 7 to 9).** The code patches: fluids, fire, hoppers, dispensers, raids, portal exits. Falling blocks at borders. Tree growth across borders through the grow event. Entity caps and a lag watchdog.
-6. **M5: Test weekend 1 (week 9 or 10).** Pre-generated world, BlueMap markers for borders and regions, logging of claims and trades. See the test-weekend plan below.
+5. **M4: Border edge cases (done).** The code patches: fluids, fire, hoppers, dispensers, raids, portal exits. Falling blocks at borders. Tree growth across borders through the grow event. Entity caps and a lag watchdog.
+6. **M5: Test weekend 1 (playtest CSV logs done; BlueMap markers and pre-generation left).** Pre-generated world, BlueMap markers for borders and regions, logging of claims and trades. See the test-weekend plan below.
 
 After the weekend, Phase 2 (deeds, neglect, contests, treaties, ocean claims) and Phase 3 (partitioned Nether, villages as factions) start only if the core loop proved fun.
 
