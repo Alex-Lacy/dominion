@@ -2,5 +2,7 @@
   "dominion.configuration.title": "Dominion",
   "dominion.configuration.enforceProtection": "Enforce claim protection",
   "dominion.configuration.cellChunks": "Cell size (chunks)",
-  "dominion.configuration.foundingGapCells": "Founding gap (cells)"
+  "dominion.configuration.foundingGapCells": "Founding gap (cells)",
+  "generator.dominion.supercontinent": "Dominion Supercontinent",
+  "generator.dominion.supercontinent.info": "One continent, every biome once, ores only in planned veins."
 }

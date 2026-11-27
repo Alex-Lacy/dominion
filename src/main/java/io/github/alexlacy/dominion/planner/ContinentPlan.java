@@ -165,6 +165,14 @@ public final class ContinentPlan {
         return l < -0.25 ? oceans[1] : oceans[0];
     }
 
+    /** Every biome any plan from this preset can return (the dominion:planned biome tag must hold them all). */
+    public static Set<String> possibleBiomes() {
+        Set<String> out = new HashSet<>();
+        DefaultPreset.REGIONS.forEach(r -> out.add(r.biome()));
+        OCEANS.values().forEach(o -> Collections.addAll(out, o));
+        return out;
+    }
+
     /** Every biome this plan can return, for the biome source's possible-biomes list. */
     public Set<String> allBiomes() {
         Set<String> out = new HashSet<>();

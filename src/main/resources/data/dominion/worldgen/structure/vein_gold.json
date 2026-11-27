@@ -1,0 +1,8 @@
+{
+  "type": "dominion:ore_vein",
+  "vein": "gold",
+  "biomes": "#dominion:planned",
+  "spawn_overrides": {},
+  "step": "underground_ores",
+  "terrain_adaptation": "none"
+}

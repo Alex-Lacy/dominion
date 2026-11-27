@@ -1,0 +1,4 @@
+{
+  "structures": [{"structure": "dominion:vein_diamond", "weight": 1}],
+  "placement": {"type": "dominion:planned_vein", "vein": "diamond"}
+}

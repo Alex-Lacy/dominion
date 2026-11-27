@@ -1,0 +1,165 @@
+package io.github.alexlacy.dominion.worldgen;
+
+import io.github.alexlacy.dominion.Dominion;
+import io.github.alexlacy.dominion.planner.ContinentPlan;
+import io.github.alexlacy.dominion.planner.MapRenderer;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.PrintWriter;
+import java.util.Map;
+import java.util.TreeMap;
+import javax.imageio.ImageIO;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+/**
+ * Headless check of a real Dominion world, run in CI with -Ddominion.smoke=true: renders the map the game
+ * actually generates, compares land and sea with the plan, generates chunks and counts ore, writes
+ * dominion-smoke.txt and dominion-map.png, then stops the server.
+ */
+public final class WorldgenSmoke {
+    private WorldgenSmoke() {}
+
+    public static boolean enabled() {
+        return Boolean.getBoolean("dominion.smoke");
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        MinecraftServer server = event.getServer();
+        StringBuilder report = new StringBuilder();
+        boolean ok = true;
+        try {
+            ok = run(server, report);
+        } catch (Throwable t) {
+            ok = false;
+            report.append("EXCEPTION ").append(t).append('\n');
+            for (StackTraceElement e : t.getStackTrace()) report.append("  at ").append(e).append('\n');
+        }
+        report.append(ok ? "SMOKE RESULT: PASS\n" : "SMOKE RESULT: FAIL\n");
+        try (PrintWriter w = new PrintWriter(new File("dominion-smoke.txt"), "UTF-8")) {
+            w.print(report);
+        } catch (Exception e) {
+            Dominion.LOGGER.error("could not write smoke report", e);
+        }
+        Dominion.LOGGER.info("=====SMOKE-START=====\n{}=====SMOKE-END=====", report);
+        server.halt(false);
+    }
+
+    private static boolean run(MinecraftServer server, StringBuilder out) throws Exception {
+        ServerLevel level = server.overworld();
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        ContinentPlan plan = ActivePlan.get();
+        out.append("biome source: ").append(generator.getBiomeSource().getClass().getName()).append('\n');
+        out.append("seed: ").append(level.getSeed()).append('\n');
+        if (plan == null || !(generator.getBiomeSource() instanceof DominionBiomeSource source)) {
+            out.append("no Dominion plan active\n");
+            return false;
+        }
+        boolean ok = true;
+
+        // 1. Every biome the plan can return resolves to a real biome.
+        for (String id : ContinentPlan.possibleBiomes()) {
+            if (!source.contains(id)) {
+                out.append("MISSING biome in tag: ").append(id).append('\n');
+                ok = false;
+            }
+        }
+
+        // 2. Map of what the game generates: biome from the source, sea where the terrain is below sea level.
+        RandomState random = level.getChunkSource().randomState();
+        int seaLevel = generator.getSeaLevel();
+        int step = 32;
+        int half = (int) Math.ceil(plan.borderSide() / 2);
+        int size = 2 * half / step;
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        int agree = 0, samples = 0, wrongBiome = 0;
+        for (int px = 0; px < size; px++) {
+            for (int pz = 0; pz < size; pz++) {
+                int x = -half + px * step, z = -half + pz * step;
+                String biome = source.getNoiseBiome(x >> 2, 16, z >> 2).getRegisteredName();
+                if (!biome.equals(plan.biomeAt((x & ~3) + 2, (z & ~3) + 2))) wrongBiome++;
+                int height = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                boolean gameLand = height >= seaLevel;
+                boolean planLand = plan.landness(x, z) > 0;
+                double l = plan.landness(x, z);
+                if (Math.abs(l) > 0.08) {
+                    samples++;
+                    if (gameLand == planLand) agree++;
+                }
+                int c = MapRenderer.colour(biome);
+                if (!gameLand && !biome.contains("ocean")) c = 0x3060C0;
+                if (gameLand && biome.contains("ocean")) c = 0xC8B070;
+                img.setRGB(px, pz, c);
+            }
+        }
+        ImageIO.write(img, "png", new File("dominion-map.png"));
+        double agreement = samples == 0 ? 0 : agree / (double) samples;
+        out.append(String.format("land/sea agreement with plan (away from coasts): %.1f%% of %d samples%n", 100 * agreement, samples));
+        out.append("biome mismatches vs plan: ").append(wrongBiome).append('\n');
+        if (agreement < 0.9) ok = false;
+        if (wrongBiome > 0) ok = false;
+
+        // 3. Generate some chunks and count ore: none outside planned veins, plenty inside one.
+        Map<String, Integer> plainOres = new TreeMap<>();
+        int plainChunks = 0;
+        for (int i = -2; i <= 2; i++) {
+            for (int j = -2; j <= 2; j++) {
+                int cx = i * 9, cz = j * 9;
+                if (nearVein(plan, cx, cz)) continue;
+                countOres(level.getChunk(cx, cz), plainOres);
+                plainChunks++;
+            }
+        }
+        out.append("ore in ").append(plainChunks).append(" chunks away from veins: ").append(plainOres).append('\n');
+        if (!plainOres.isEmpty()) ok = false;
+
+        for (Map.Entry<String, java.util.Set<Long>> e : plan.veinChunks().entrySet()) {
+            long first = e.getValue().iterator().next();
+            int cx = ContinentPlan.unpackX(first), cz = ContinentPlan.unpackZ(first);
+            Map<String, Integer> ores = new TreeMap<>();
+            countOres(level.getChunk(cx, cz), ores);
+            out.append("vein ").append(e.getKey()).append(" (").append(e.getValue().size()).append(" planned) at chunk ")
+                    .append(cx).append(',').append(cz).append(": ").append(ores).append('\n');
+            if (ores.isEmpty()) ok = false;
+        }
+        return ok;
+    }
+
+    private static boolean nearVein(ContinentPlan plan, int cx, int cz) {
+        for (java.util.Set<Long> set : plan.veinChunks().values()) {
+            for (long c : set) {
+                if (Math.abs(ContinentPlan.unpackX(c) - cx) <= 8 && Math.abs(ContinentPlan.unpackZ(c) - cz) <= 8) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void countOres(ChunkAccess chunk, Map<String, Integer> counts) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = chunk.getMinY(); y < chunk.getMaxY(); y++) {
+                    BlockState s = chunk.getBlockState(pos.set(minX + x, y, minZ + z));
+                    if (isOre(s)) counts.merge(s.getBlock().getDescriptionId(), 1, Integer::sum);
+                }
+            }
+        }
+    }
+
+    static boolean isOre(BlockState s) {
+        return s.is(Blocks.COAL_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE) || s.is(Blocks.IRON_ORE) || s.is(Blocks.DEEPSLATE_IRON_ORE)
+                || s.is(Blocks.COPPER_ORE) || s.is(Blocks.DEEPSLATE_COPPER_ORE) || s.is(Blocks.GOLD_ORE) || s.is(Blocks.DEEPSLATE_GOLD_ORE)
+                || s.is(Blocks.REDSTONE_ORE) || s.is(Blocks.DEEPSLATE_REDSTONE_ORE) || s.is(Blocks.LAPIS_ORE) || s.is(Blocks.DEEPSLATE_LAPIS_ORE)
+                || s.is(Blocks.DIAMOND_ORE) || s.is(Blocks.DEEPSLATE_DIAMOND_ORE) || s.is(Blocks.EMERALD_ORE) || s.is(Blocks.DEEPSLATE_EMERALD_ORE)
+                || s.is(Blocks.RAW_IRON_BLOCK) || s.is(Blocks.RAW_COPPER_BLOCK);
+    }
+}

@@ -13,9 +13,8 @@ for a in "$@"; do
   case "$a" in
     find:*) n=${a#find:}; echo "### find $n"; { unzip -Z1 "$JAR"; unzip -Z1 "$NEO"; } | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
     impl:*) n=${a#impl:}; echo "### impl $n"
-      for c in $(unzip -Z1 "$JAR" | grep -E '^net/minecraft/world/level/(levelgen|biome)/.*\.class$' | grep -v '\$[0-9]' | sed 's/\.class$//'); do
-        javap -cp "$CP" "$c" 2>/dev/null | head -3 | grep -q "\(implements\|extends\) .*\b$n\b" && echo "$c"
-      done | head -60 ;;
+      unzip -Z1 "$JAR" | grep -E '^net/minecraft/world/level/(levelgen|biome)/.*\.class$' | grep -v '\$[0-9]' | sed 's/\.class$//' > /tmp/impl-classes.txt
+      xargs -n 400 javap -cp "$CP" < /tmp/impl-classes.txt 2>/dev/null | grep -E "^(public |final |abstract |class |interface |record |enum ).*(implements|extends) .*\b$n\b" | head -80 ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
     *) echo "### $a"; javap -p -cp "$CP" "$a" 2>&1 | grep -v 'lambda\$' | head -120 ;;

@@ -17,3 +17,11 @@ net/minecraft/world/level/levelgen/structure/Structure$GenerationContext
 net/minecraft/world/level/chunk/ChunkGenerator
 net/minecraft/world/level/levelgen/presets/WorldPreset
 find:WorldPresets
+net/minecraft/world/level/ChunkPos
+net/minecraft/core/Holder
+net/minecraft/resources/ResourceKey
+net/minecraft/nbt/CompoundTag
+net/minecraft/world/level/levelgen/structure/pieces/StructurePieceType
+net/minecraft/world/level/levelgen/structure/placement/StructurePlacement
+net/minecraft/world/level/levelgen/structure/StructureType
+net/minecraft/resources/RegistryOps

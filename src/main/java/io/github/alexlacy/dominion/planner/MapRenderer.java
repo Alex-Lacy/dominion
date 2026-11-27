@@ -39,7 +39,7 @@ public final class MapRenderer {
     }
 
     /** A stable colour per biome: oceans blue, everything else hashed. */
-    static int colour(String biome) {
+    public static int colour(String biome) {
         if (biome.contains("ocean")) {
             return biome.contains("deep") ? 0x1A3A7A : 0x2F5FB0;
         }

@@ -1,0 +1,135 @@
+package io.github.alexlacy.dominion.worldgen;
+
+import io.github.alexlacy.dominion.planner.VeinSpec;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+
+/**
+ * A flattened, tilted ellipsoid of ore inside the stone. Which blocks become ore depends only on the
+ * block position and the world seed, so a vein is the same whichever chunk generates first.
+ */
+public final class OreVeinPiece extends StructurePiece {
+    /** Where a vein sits and how big it is. Pure numbers, so tests can check it without a world. */
+    public record Shape(String vein, int x, int y, int z, int radius, int halfHeight, double angle, long salt) {
+        static final Map<String, Integer> DEPTH = Map.of(
+                "coal", 48, "copper", 32, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
+
+        public static Shape of(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed) {
+            long h = mix(seed ^ mix(chunkMiddleX * 341873128712L + chunkMiddleZ * 132897987541L) ^ vein.hashCode());
+            int y = DEPTH.getOrDefault(vein, 0) + (int) Math.floorMod(h, 17) - 8;
+            double angle = (Math.floorMod(h >>> 20, 360)) * Math.PI / 180.0;
+            int halfHeight = Math.max(4, spec.radius() / 8);
+            return new Shape(vein, chunkMiddleX, y, chunkMiddleZ, spec.radius(), halfHeight, angle, h);
+        }
+
+        public BoundingBox box() {
+            return new BoundingBox(x - radius, y - halfHeight, z - radius, x + radius, y + halfHeight, z + radius);
+        }
+
+        /** Chance in [0, 1) that the block here is ore: 0 outside the vein, highest along its spine. */
+        public double oreChance(int bx, int by, int bz) {
+            double dx = bx - x, dz = bz - z;
+            double along = dx * Math.cos(angle) + dz * Math.sin(angle);
+            double across = -dx * Math.sin(angle) + dz * Math.cos(angle);
+            double u = along / radius, w = across / (radius * 0.3), v = (by - y) / (double) halfHeight;
+            double d = u * u + w * w + v * v;
+            return d >= 1 ? 0 : 0.45 * (1 - d);
+        }
+
+        public boolean isOre(int bx, int by, int bz) {
+            double chance = oreChance(bx, by, bz);
+            if (chance <= 0) return false;
+            long r = mix(salt ^ (bx * 3129871L) ^ (by * 116129781L) ^ ((long) bz << 20));
+            return (r >>> 11) * 0x1.0p-53 < chance;
+        }
+
+        static long mix(long z) {
+            z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
+            z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
+            return z ^ (z >>> 31);
+        }
+    }
+
+    private static final Map<String, Block[]> ORES = Map.of(
+            "coal", new Block[] {Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE},
+            "iron", new Block[] {Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE},
+            "copper", new Block[] {Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE},
+            "gold", new Block[] {Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE},
+            "redstone", new Block[] {Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE},
+            "lapis", new Block[] {Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE},
+            "diamond", new Block[] {Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE});
+
+    private final Shape shape;
+
+    public OreVeinPiece(Shape shape) {
+        super(VeinStructures.ORE_VEIN_PIECE.get(), 0, shape.box());
+        this.shape = shape;
+    }
+
+    public OreVeinPiece(CompoundTag tag) {
+        super(VeinStructures.ORE_VEIN_PIECE.get(), tag);
+        this.shape = new Shape(tag.getStringOr("vein", "coal"), tag.getIntOr("cx", 0), tag.getIntOr("cy", 0), tag.getIntOr("cz", 0),
+                tag.getIntOr("radius", 8), tag.getIntOr("half_height", 4), tag.getDoubleOr("angle", 0), tag.getLongOr("salt", 0));
+    }
+
+    public Shape shape() {
+        return shape;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+        tag.putString("vein", shape.vein());
+        tag.putInt("cx", shape.x());
+        tag.putInt("cy", shape.y());
+        tag.putInt("cz", shape.z());
+        tag.putInt("radius", shape.radius());
+        tag.putInt("half_height", shape.halfHeight());
+        tag.putDouble("angle", shape.angle());
+        tag.putLong("salt", shape.salt());
+    }
+
+    /** Stone-like blocks a vein may replace. Air, water, dirt and the like stay as they are. */
+    public static boolean replaceable(BlockState state) {
+        return state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.TUFF) || state.is(Blocks.GRANITE)
+                || state.is(Blocks.DIORITE) || state.is(Blocks.ANDESITE);
+    }
+
+    public static BlockState oreFor(String vein, BlockState replaced) {
+        Block[] pair = ORES.get(vein);
+        return (replaced.is(Blocks.DEEPSLATE) || replaced.is(Blocks.TUFF) ? pair[1] : pair[0]).defaultBlockState();
+    }
+
+    @Override
+    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
+                            BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
+        BoundingBox box = shape.box();
+        int x0 = Math.max(box.minX(), chunkBox.minX()), x1 = Math.min(box.maxX(), chunkBox.maxX());
+        int y0 = Math.max(box.minY(), chunkBox.minY()), y1 = Math.min(box.maxY(), chunkBox.maxY());
+        int z0 = Math.max(box.minZ(), chunkBox.minZ()), z1 = Math.min(box.maxZ(), chunkBox.maxZ());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = y0; y <= y1; y++) {
+                    if (!shape.isOre(x, y, z)) continue;
+                    pos.set(x, y, z);
+                    BlockState here = level.getBlockState(pos);
+                    if (replaceable(here)) {
+                        level.setBlock(pos, oreFor(shape.vein(), here), 2);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -5,6 +5,8 @@ import io.github.alexlacy.dominion.event.GrowthLockEvents;
 import io.github.alexlacy.dominion.event.ProtectionEvents;
 import io.github.alexlacy.dominion.gametest.DominionGameTests;
 import io.github.alexlacy.dominion.probe.HookProbe;
+import io.github.alexlacy.dominion.worldgen.DominionWorldgen;
+import io.github.alexlacy.dominion.worldgen.WorldgenSmoke;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -25,6 +27,10 @@ public class Dominion {
         ProtectionEvents.register(NeoForge.EVENT_BUS);
         GrowthLockEvents.register(NeoForge.EVENT_BUS);
         DominionGameTests.register(modBus);
+        DominionWorldgen.register(modBus, NeoForge.EVENT_BUS);
+        if (WorldgenSmoke.enabled()) {
+            NeoForge.EVENT_BUS.addListener(WorldgenSmoke::onServerStarted);
+        }
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

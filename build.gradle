@@ -68,6 +68,14 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // A dedicated server that creates a Dominion world, checks it and stops (see WorldgenSmoke).
+        smokeServer {
+            server()
+            programArgument '--nogui'
+            systemProperty 'dominion.smoke', 'true'
+            gameDirectory = project.file('run-smoke')
+        }
+
         data {
             clientData()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
@@ -193,3 +201,38 @@ tasks.named('test', Test).configure {
     useJUnitPlatform()
     testLogging { events 'passed', 'failed', 'skipped' }
 }
+
+// Dominion's world type reuses vanilla's overworld terrain settings, copied from the game jar at build
+// time so they follow Minecraft updates. Two changes: the noise settings point at Dominion's material
+// rule, and that rule is vanilla's minus the big iron and copper ore veins.
+var generateDominionWorldgen = tasks.register('generateDominionWorldgen') {
+    dependsOn 'createMinecraftArtifacts'
+    var outDir = layout.buildDirectory.dir('generated/dominion-worldgen')
+    outputs.dir outDir
+    doLast {
+        var jar = fileTree(layout.buildDirectory.dir('moddev/artifacts')).matching { include 'minecraft-patched-*.jar' }.singleFile
+        var zip = new java.util.zip.ZipFile(jar)
+        def read = { String path -> new groovy.json.JsonSlurper().parse(zip.getInputStream(zip.getEntry(path)), 'UTF-8') }
+        def write = { String path, Object json ->
+            var f = outDir.get().file(path).asFile
+            f.parentFile.mkdirs()
+            f.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+        }
+        def dropVeins
+        dropVeins = { Object node ->
+            if (node instanceof List) return node.findAll { !(it instanceof String && it.endsWith('_ore_vein')) }.collect { dropVeins(it) }
+            if (node instanceof Map) return node.collectEntries { k, v -> [k, dropVeins(v)] }
+            return node
+        }
+        var settings = read('data/minecraft/worldgen/noise_settings/overworld.json')
+        if (settings.material_rule != 'minecraft:overworld') throw new GradleException("noise_settings/overworld material_rule is ${settings.material_rule}")
+        settings.material_rule = 'dominion:overworld'
+        write('data/dominion/worldgen/noise_settings/supercontinent.json', settings)
+        var rule = read('data/minecraft/worldgen/material_rule/overworld.json')
+        var stripped = dropVeins(rule)
+        if (groovy.json.JsonOutput.toJson(stripped) == groovy.json.JsonOutput.toJson(rule)) throw new GradleException('no ore-vein rules found in material_rule/overworld')
+        write('data/dominion/worldgen/material_rule/overworld.json', stripped)
+        zip.close()
+    }
+}
+sourceSets.main.resources.srcDir generateDominionWorldgen
