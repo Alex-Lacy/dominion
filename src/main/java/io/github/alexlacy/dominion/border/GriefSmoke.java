@@ -76,7 +76,7 @@ public final class GriefSmoke {
 
     /** Posts the real interact event and reports whether it went through. */
     private static boolean allowed(Player who, Entity target) {
-        var ev = new PlayerInteractEvent.EntityInteract(who, InteractionHand.MAIN_HAND, target);
+        var ev = new PlayerInteractEvent.EntityInteract(who, InteractionHand.MAIN_HAND, target, target.position());
         NeoForge.EVENT_BUS.post(ev);
         return !ev.isCanceled();
     }

@@ -33,7 +33,6 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onFluidPlace);
         bus.addListener(ProtectionEvents::onUseItem);
         bus.addListener(ProtectionEvents::onInteractEntity);
-        bus.addListener(ProtectionEvents::onInteractEntityAt);
         bus.addListener(ProtectionEvents::onTrample);
         bus.addListener(ProtectionEvents::onProjectileHit);
     }
@@ -201,20 +200,12 @@ public final class ProtectionEvents {
         }
     }
 
-    /** Shearing, milking, leashing, riding, item frames, armor stands and chest minecarts in someone else's land. */
+    /** Shearing, milking, leashing, riding, item frames, armor stands and chest minecarts in someone else's land (26.3 folds the at-a-point interact into this event). */
     static void onInteractEntity(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
         if (!Territory.canTouchEntity(event.getLevel(), event.getTarget(), event.getEntity())) {
             event.setCanceled(true);
             event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
             claimedNotice(event.getEntity());
-        }
-    }
-
-    /** Armor stands are used at a point on them: the same rule. */
-    static void onInteractEntityAt(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event) {
-        if (!Territory.canTouchEntity(event.getLevel(), event.getTarget(), event.getEntity())) {
-            event.setCanceled(true);
-            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
         }
     }
 
