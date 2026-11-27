@@ -7,7 +7,18 @@ Design: *Scarcity & Territory: Minecraft World Design* (Claude doc). Build order
 
 ## Status
 
-Milestone 1 (worldgen). Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount and vein size. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore veins growing in step.
+Milestone 1 (worldgen) is done and milestone 2 (claims) is playable.
+
+Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount and vein size. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore growing in step. Ore follows an economy model (`docs/ORE_ECONOMY.md`): each player's season need times 2.5, the same per player for any group size.
+
+### Claiming land
+
+- Everyone gets a **Founding Stone** on first joining. Use it on the ground: the cell you clicked and the 8 around it become yours. It has to be on land, and far enough from anyone else's (about 5 cells).
+- Cells are sized when the world is first opened so an equal share is about 100 cells per player (4 x 4 chunks in a default world).
+- `/claim` shows the cell you stand in: who owns it, or what it costs. Prices come from the design audit's formula: they rise as you grow, are paid in goods from your own biomes, and from your third claim part of the price comes from a biome you don't own. A price never rerolls.
+- `/claim pay` takes the items and the cell. `/claim info` sums up your territory.
+- Protection: outsiders can't break or place blocks in your land, explosions and mobs spare it.
+- Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
 
 ### Looking around a Dominion world (operators)
 
@@ -18,26 +29,32 @@ Milestone 1 (worldgen). Create a world, set **World Type** to **Dominion**, and 
 | `/dominion tp <biome>` | Teleport to the centre of that biome's region |
 | `/dominion vein <ore> [n]` | Teleport above the n-th vein of that ore (nearest the centre first) and print its depth |
 | `/dominion flyspeed <x>` | Flying speed multiplier (1 is normal) |
+| `/dominion nightvision` | Night vision on or off |
+| `/dominion light <radius>` / `light clear <radius>` | Fill the air around you with light blocks, or remove them |
 | `/dominion strip <radius>` | Removes every block that isn't ore within the radius (up to 48), so veins hang in the air. Can't be undone |
 | `/dominion strip vein <ore> [n]` | Strips a whole vein's box and puts you above it |
 | `/dominion map` | Write `dominion-map.png` (biomes, ore veins as black dots, north up) into the world folder |
+| `/give @s dominion:founding_stone` | Another Founding Stone, for testing |
 
 Every new Dominion world also writes `dominion-map.png` into its world folder when it's created.
 
 ### Settings
 
-`config/dominion-worldgen.toml` (created on first launch) holds the defaults the Customize screen starts from, and the settings a dedicated server uses: players, world size, how much of the world is land, ore amount, vein size, the biome list (with each biome's climate band and terrain: wetland, flat, rolling, hills, plateau, mountains, peaks) and the ore veins (count per home biome, radius, home biomes). A world keeps the settings it was created with, so editing the file never changes an existing map.
+`config/dominion-worldgen.toml` (created on first launch) holds the defaults the Customize screen starts from, and the settings a dedicated server uses: `players`, `worldSize`, `landFraction`, `oreAmount`, `veinSize`, the biome list (`regions`, with each biome's climate band and terrain) and `oreVeins` (veins per home biome for 4 players, ore blocks per player, home biomes). `fixedRegionSize` forces a region size and ignores players and world size. A world keeps the settings it was created with, so editing the file never changes an existing map.
+
+The other Dominion config file in `config/` (not the worldgen one) has `enforceProtection` and `wildernessRules`.
 
 What's here:
 
 | Path | What |
 | --- | --- |
-| `core/` | Minecraft-free logic: claim price formula (ported from the design audit), cell grid, claim map with founding and edge contiguity |
-| `event/ProtectionEvents` | Break, place, explosion, piston, mob-griefing listeners against the real 26.3 events (off until `enforceProtection=true`) |
+| `core/` | Minecraft-free logic: claim price formula and item picker (ported from the design audit), item values and tribute lists (`tools/sync-economy.py` copies them from the audit), cell grid, claim layout, claim map with founding and edge contiguity |
+| `claims/` | Claims in game: saved claim state, Founding Stone, `/claim`, wilderness decay |
+| `event/ProtectionEvents` | Break, place, explosion, piston, mob-griefing listeners against the real 26.3 events |
 | `event/GrowthLockEvents` | Crop, tree, bone meal, breeding and egg-hatch listeners; rules arrive with the scarcity preset |
 | `probe/HookProbe` | Compile-time check that the worldgen and code-patch target classes exist in 26.3 |
 | `gametest/` | In-game tests run headless in CI: outsiders can't break blocks in a claim, explosions spare claims, mobs can't grief, pricing matches the audit |
-| `planner/` | Minecraft-free continent planner: one supercontinent, every surface biome once, cold north to hot south, an offshore mushroom island, and the chunks where each ore vein goes |
+| `planner/` | Minecraft-free continent planner: one supercontinent, every surface biome once, cold north to hot south, an offshore mushroom island, the chunks where each ore vein goes, ore per vein (`OreEconomy`), and the claim survey and price quotes |
 | `worldgen/` | The Dominion world type: biome source and continent shape driven by the planner, vanilla ore veins and scattered ore removed, planned ore-vein structures, and `WorldgenSmoke` (a headless server in CI that generates a world, checks it and renders its map) |
 | `src/test` | JUnit tests that reproduce the audit's numbers (P0 = 4.589 VP on the default world, the claim ladder, 45 h to a fair share) |
 | `tools/inspect-vanilla.sh` | Prints the decompiled vanilla code the plan depends on (structure search radius, patch targets) |
