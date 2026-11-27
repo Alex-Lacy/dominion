@@ -1,8 +1,3 @@
-grep:net/minecraft/server/level/ServerChunkCache:getChunkFuture|addTicket|addRegionTicket|removeTicket|hasChunk|save|getChunkNow|getPendingTasksCount|chunkMap|tick
-grep:net/minecraft/server/level/TicketType:static
-grep:net/minecraft/server/level/ChunkMap:getTickingGenerated|size|hasWork|getChunkQueueLevel|isChunkTracked|getChunkToSend|saveAllChunks|public
-grep:net/minecraft/world/level/chunk/status/ChunkStatus:FULL
-grep:net/minecraft/server/level/ChunkResult:public
-grep:net/minecraft/server/MinecraftServer:saveAllChunks|getWorldPath|isRunning|getTickCount
-grep:net/minecraft/world/level/storage/LevelResource:static
-grep:net/minecraft/server/level/ServerLevel:hasChunk|isLoaded|getChunkSource|entityManager|getAllEntities|getEntities
+find:PlayerInteractEvent
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$EntityInteract
+grep:net/neoforged/neoforge/common/CommonHooks:onInteractEntity|EntityInteract
