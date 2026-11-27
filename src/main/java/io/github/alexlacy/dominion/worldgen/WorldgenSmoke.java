@@ -239,6 +239,7 @@ public final class WorldgenSmoke {
         ok &= ExplosionSmoke.run(level, out);
         ok &= checkPregen(level, plan, out);
         ok &= checkCrowding(level, out);
+        ok &= io.github.alexlacy.dominion.border.GriefSmoke.run(level, out);
         ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
         ok &= checkPlaytestLog(out);
         return ok;

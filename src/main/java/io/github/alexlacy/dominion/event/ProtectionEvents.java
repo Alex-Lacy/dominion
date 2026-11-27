@@ -32,6 +32,10 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onTreeGrow);
         bus.addListener(ProtectionEvents::onFluidPlace);
         bus.addListener(ProtectionEvents::onUseItem);
+        bus.addListener(ProtectionEvents::onInteractEntity);
+        bus.addListener(ProtectionEvents::onInteractEntityAt);
+        bus.addListener(ProtectionEvents::onTrample);
+        bus.addListener(ProtectionEvents::onProjectileHit);
     }
 
     static void onBreak(BreakBlockEvent event) {
@@ -194,6 +198,71 @@ public final class ProtectionEvents {
         Entity attacker = event.getSource().getEntity();
         if (attacker != null && !Territory.canHurt(event.getEntity().level(), event.getEntity(), attacker)) {
             event.setCanceled(true);
+        }
+    }
+
+    /** Shearing, milking, leashing, riding, item frames, armor stands and chest minecarts in someone else's land. */
+    static void onInteractEntity(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (!Territory.canTouchEntity(event.getLevel(), event.getTarget(), event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+            claimedNotice(event.getEntity());
+        }
+    }
+
+    /** Armor stands are used at a point on them: the same rule. */
+    static void onInteractEntityAt(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event) {
+        if (!Territory.canTouchEntity(event.getLevel(), event.getTarget(), event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        }
+    }
+
+    /** Outsiders can't trample a farm's soil. */
+    static void onTrample(BlockEvent.FarmlandTrampleEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player p
+                && !Territory.canBreak(event.getLevel(), event.getPos(), p)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * An outsider's arrows, snowballs and the like don't press buttons, hit targets, ring bells, light candles
+     * and campfires, or break pots, dripstone and chorus in someone's land, and don't knock item frames,
+     * paintings, boats or minecarts about there. (Hurting things there is handled in onDamage.)
+     */
+    static void onProjectileHit(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        var projectile = event.getProjectile();
+        Entity shooter = projectile.getOwner();
+        // No one behind it (a dispenser): dispensers can't fire into a neighbour's land, so it's the owner's own.
+        if (shooter == null) return;
+        var level = projectile.level();
+        var hit = event.getRayTraceResult();
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult bh && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            var block = level.getBlockState(bh.getBlockPos()).getBlock();
+            boolean reacts = block instanceof net.minecraft.world.level.block.ButtonBlock
+                    || block instanceof net.minecraft.world.level.block.TargetBlock
+                    || block instanceof net.minecraft.world.level.block.BellBlock
+                    || block instanceof net.minecraft.world.level.block.DecoratedPotBlock
+                    || block instanceof net.minecraft.world.level.block.PointedDripstoneBlock
+                    || block instanceof net.minecraft.world.level.block.ChorusFlowerBlock
+                    || block instanceof net.minecraft.world.level.block.CampfireBlock
+                    || block instanceof net.minecraft.world.level.block.AbstractCandleBlock;
+            if (reacts && !Territory.canUse(level, bh.getBlockPos(), shooter)) {
+                projectile.discard();
+                event.setCanceled(true);
+            }
+        } else if (hit instanceof net.minecraft.world.phys.EntityHitResult eh
+                && !(eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
+                && !Territory.canTouchEntity(level, eh.getEntity(), shooter)) {
+            projectile.discard();
+            event.setCanceled(true);
+        }
+    }
+
+    private static void claimedNotice(@org.jspecify.annotations.Nullable Entity who) {
+        if (who instanceof net.minecraft.server.level.ServerPlayer p) {
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed."));
         }
     }
 

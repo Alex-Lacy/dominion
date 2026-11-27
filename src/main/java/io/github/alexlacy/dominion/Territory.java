@@ -122,6 +122,21 @@ public final class Territory {
         return victim instanceof net.minecraft.world.entity.player.Player && !owner.get().equals(victim.getUUID());
     }
 
+    /**
+     * May the actor use, shear, milk, leash, ride or loot this entity (item frames, armor stands, animals, boats,
+     * chest minecarts)? In someone else's land, no; players, monsters and traders (villagers keep trading with
+     * anyone) are always fair game, and so are the actor's own tamed pets.
+     */
+    public static boolean canTouchEntity(net.minecraft.world.level.LevelAccessor level, Entity target, @Nullable Entity actor) {
+        if (!rulesApply(level) || bypass(actor)) return true;
+        if (target instanceof net.minecraft.world.entity.player.Player) return true;
+        if (target.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER) return true;
+        if (target instanceof net.minecraft.world.item.trading.Merchant) return true;
+        if (target instanceof net.minecraft.world.entity.TamableAnimal t && actor instanceof net.minecraft.world.entity.LivingEntity le && t.isOwnedBy(le)) return true;
+        Optional<UUID> owner = ownerAt(target.blockPosition());
+        return owner.isEmpty() || (actor != null && owner.get().equals(actor.getUUID()));
+    }
+
     /** Would a tree growing at pos reach into someone else's land? Checks a few blocks around it. */
     public static boolean treeCrossesBorder(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         if (!rulesApply(level)) return false;
