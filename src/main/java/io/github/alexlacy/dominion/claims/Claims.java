@@ -116,6 +116,7 @@ public final class Claims {
         return switch (r) {
             case OK -> {
                 s.state().setDirty();
+                io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "found", cell.x(), cell.z(), 0, 0, "Founding Stone");
                 yield null;
             }
             case ALREADY_FOUNDED -> "You already have a territory.";
@@ -152,6 +153,8 @@ public final class Claims {
         for (TributePicker.Slot slot : q.slots()) take(inv, item(slot.item()), slot.qty());
         s.state().map().claim(player.getUUID(), cell);
         s.state().setDirty();
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "claim", cell.x(), cell.z(), q.claimNumber(), q.vp(),
+                String.join(" + ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item())).toList()));
         return null;
     }
 

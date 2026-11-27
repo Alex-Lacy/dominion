@@ -237,6 +237,7 @@ public final class WorldgenSmoke {
         ok &= io.github.alexlacy.dominion.border.BorderSmoke.run(level, out);
         ok &= EndAccessSmoke.run(level, plan, out);
         ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
+        ok &= checkPlaytestLog(out);
         return ok;
     }
 
@@ -393,6 +394,20 @@ public final class WorldgenSmoke {
         out.append("claims: saved state has ").append(lines.size()).append(" lines, round trip ").append(lines.equals(again) ? "ok" : "DIFFERS").append('\n');
         if (!lines.equals(again)) ok = false;
         return ok;
+    }
+
+    /** The founding and paid claims above must be in claims.csv. */
+    private static boolean checkPlaytestLog(StringBuilder out) {
+        var dir = io.github.alexlacy.dominion.log.PlaytestLog.dir();
+        try {
+            var lines = dir == null ? java.util.List.<String>of() : java.nio.file.Files.readAllLines(dir.resolve("claims.csv"));
+            long founds = lines.stream().filter(l -> l.contains(",found,")).count(), claims = lines.stream().filter(l -> l.contains(",claim,")).count();
+            out.append("playtest log: claims.csv has ").append(founds).append(" foundings and ").append(claims).append(" paid claims\n");
+            return founds >= 2 && claims >= 1;
+        } catch (java.io.IOException e) {
+            out.append("playtest log: no claims.csv (").append(e).append(")\n");
+            return false;
+        }
     }
 
     /** Growth, breeding, loot and trade gates at a few region centres, against the preset. */

@@ -96,6 +96,14 @@ class ClaimSurveyTest {
             next = new CellPos(next.x() + 1, next.z());
         }
         ladder.forEach(System.out::println);
+
+        // The claimPriceScale setting scales the price, and the items with it.
+        ClaimQuote.Quote base = quotes.quote(map, me, next);
+        quotes.setScale(() -> 2.0);
+        ClaimQuote.Quote doubled = quotes.quote(map, me, next);
+        assertEquals(2 * base.vp(), doubled.vp(), 1e-9);
+        int before = base.slots().stream().mapToInt(TributePicker.Slot::qty).sum(), after = doubled.slots().stream().mapToInt(TributePicker.Slot::qty).sum();
+        assertTrue(after > 1.5 * before, "items " + before + " -> " + after);
     }
 
     @Test
