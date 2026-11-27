@@ -73,4 +73,24 @@ class ScarcityTest {
         assertFalse(homes.isHome(s.growHomes("minecraft:cactus"), snowy.x(), snowy.z()));
         assertEquals("frozen", homes.at(snowy.x(), snowy.z()).band());
     }
+
+    @Test
+    void everySettlerKitHasAFoodThatLastsAtHome() throws Exception {
+        // Mirrors claims.SettlerKit: a crop from this list, or a pair of these animals, that is at home here.
+        String[] crops = {"minecraft:wheat", "minecraft:potato", "minecraft:carrot", "minecraft:beetroot", "minecraft:melon", "minecraft:sweet_berries", "minecraft:glow_berries"};
+        String[] animals = {"minecraft:chicken", "minecraft:sheep", "minecraft:cow", "minecraft:pig", "minecraft:rabbit"};
+        Scarcity s = scarcity();
+        for (int players : new int[] {1, 4, 16}) {
+            ContinentPlan plan = ContinentPlan.create(9, PlannerConfig.forPlayers(players, 1, 0.55, 1, 1, DefaultPreset.REGIONS, DefaultPreset.VEINS));
+            HomeLocator homes = new HomeLocator(plan, ClaimSurveyTest.economy());
+            java.util.List<Region> all = new java.util.ArrayList<>(plan.regions());
+            all.addAll(plan.islands());
+            for (Region r : all) {
+                boolean food = false;
+                for (String c : crops) food |= homes.isHome(s.crops().get(c), r.x(), r.z());
+                for (String a : animals) food |= homes.isHome(s.breedHomes(a), r.x(), r.z());
+                assertTrue(food, players + " players: a settler in " + r.biome() + " (" + homes.at(r.x(), r.z()) + ") gets no food that lasts");
+            }
+        }
+    }
 }

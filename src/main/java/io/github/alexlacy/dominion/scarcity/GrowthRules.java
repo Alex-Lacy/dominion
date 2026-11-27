@@ -81,6 +81,29 @@ public final class GrowthRules {
         return false;
     }
 
+    private static final String[][] ORES = {{"minecraft:coal", "coal"}, {"minecraft:raw_iron", "iron"}, {"minecraft:raw_copper", "copper"},
+            {"minecraft:raw_gold", "gold"}, {"minecraft:redstone", "redstone"}, {"minecraft:lapis_lazuli", "lapis"}, {"minecraft:diamond", "diamonds"}};
+
+    /**
+     * What's at home at x, z, for scouting: biome and band, the staple crops that grow and animals that breed,
+     * and the ores whose veins lie in this biome. Null outside Dominion worlds.
+     */
+    public static @Nullable String describePlace(LevelAccessor level, double x, double z) {
+        HomeLocator loc = locator(level);
+        if (loc == null) return null;
+        var place = loc.at(x, z);
+        Scarcity s = scarcity();
+        List<String> grows = new java.util.ArrayList<>(), breeds = new java.util.ArrayList<>(), ores = new java.util.ArrayList<>();
+        s.crops().forEach((item, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) grows.add(Claims.shortName(item)); });
+        s.animals().forEach((a, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) breeds.add(Claims.shortName(a)); });
+        for (String[] o : ORES) {
+            if (Scarcity.isHome(s.itemHomes(o[0]), place.biome(), place.band())) ores.add(o[1]);
+        }
+        return Claims.shortName(place.biome()) + " (" + place.band() + " lands). Crops: " + (grows.isEmpty() ? "none" : String.join(", ", grows))
+                + ". Animals: " + (breeds.isEmpty() ? "none" : String.join(", ", breeds))
+                + ". Ore veins: " + (ores.isEmpty() ? "none" : String.join(", ", ores)) + ".";
+    }
+
     /** A plain-words list of homes, for messages: "temperate lands, savanna". */
     public static String describe(List<String> homes) {
         StringBuilder sb = new StringBuilder();

@@ -327,6 +327,29 @@ public final class WorldgenSmoke {
         out.append("claims: in A's land, A may build: ").append(aBuilds).append(", B may build: ").append(bBuilds).append('\n');
         if (!aBuilds || bBuilds) ok = false;
 
+        // Chests and doors, animals, and PvP by zone.
+        boolean bUses = io.github.alexlacy.dominion.Territory.canUse(level, inA, b), aUses = io.github.alexlacy.dominion.Territory.canUse(level, inA, a);
+        var cow = new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityTypes.COW, level);
+        cow.setPos(inA.getX() + 0.5, inA.getY(), inA.getZ() + 0.5);
+        a.setPos(inA.getX() + 0.5, inA.getY(), inA.getZ() + 0.5);
+        b.setPos(inA.getX() + 1.5, inA.getY(), inA.getZ() + 0.5);
+        boolean bHurtsCow = io.github.alexlacy.dominion.Territory.canHurt(level, cow, b), aHurtsCow = io.github.alexlacy.dominion.Territory.canHurt(level, cow, a);
+        boolean bHurtsA = io.github.alexlacy.dominion.Territory.canHurt(level, a, b), aHurtsB = io.github.alexlacy.dominion.Territory.canHurt(level, b, a);
+        out.append("claims: in A's land, B may open chests: ").append(bUses).append(" (A: ").append(aUses)
+                .append("); B may hurt A's cow: ").append(bHurtsCow).append(" (A: ").append(aHurtsCow)
+                .append("); B may hurt A: ").append(bHurtsA).append("; A may hurt trespasser B: ").append(aHurtsB).append('\n');
+        if (bUses || !aUses || bHurtsCow || !aHurtsCow || bHurtsA || !aHurtsB) ok = false;
+        boolean treeInside = io.github.alexlacy.dominion.Territory.treeCrossesBorder(level, inA);
+        out.append("claims: a tree at the centre of A's land crosses a border: ").append(treeInside).append('\n');
+        if (treeInside) ok = false;
+
+        var loc = io.github.alexlacy.dominion.scarcity.GrowthRules.locator(level);
+        var kit = io.github.alexlacy.dominion.claims.SettlerKit.forPlace(loc, home.x(), home.z());
+        out.append("claims: settler's supplies in ").append(io.github.alexlacy.dominion.claims.Claims.shortName(home.biome())).append(": ")
+                .append(io.github.alexlacy.dominion.claims.SettlerKit.describe(kit)).append('\n');
+        out.append("claims: /claim scouting line there: ").append(io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(level, home.x(), home.z())).append('\n');
+        if (kit.size() < 6) ok = false;
+
         // Wilderness: B can't break natural ground, can break what was placed, can't place a chest; placed blocks decay.
         BlockPos wild = null;
         for (var r : spots) {

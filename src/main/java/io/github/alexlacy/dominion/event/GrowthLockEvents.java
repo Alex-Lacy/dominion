@@ -51,7 +51,7 @@ public final class GrowthLockEvents {
     }
 
     static void onTreeGrow(BlockGrowFeatureEvent event) {
-        // TODO(M4): also cancel when the grown feature would cross into another claim (replaces a code patch).
+        // Trees that would grow into a neighbour's land are stopped in ProtectionEvents.onTreeGrow.
         if (!GrowthRules.mayGrowFeature(event.getLevel(), event.getPos())) {
             event.setCanceled(true);
         }

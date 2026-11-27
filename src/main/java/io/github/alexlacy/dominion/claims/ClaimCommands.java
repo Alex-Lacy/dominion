@@ -46,6 +46,8 @@ public final class ClaimCommands {
         CommandSourceStack s = c.getSource();
         if (!ready(s)) return 0;
         ServerPlayer p = s.getPlayerOrException();
+        String here = io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(p.level(), p.getX(), p.getZ());
+        if (here != null) s.sendSuccess(() -> Component.literal("Here: " + here), false);
         CellPos cell = Claims.cellAt(p.blockPosition());
         UUID owner = Claims.owner(cell);
         ClaimSurvey.CellInfo info = Claims.session().survey().cell(cell);

@@ -90,6 +90,41 @@ public final class Territory {
         return !(level.getBlockEntity(pos) instanceof net.minecraft.world.Container);
     }
 
+    /** May the actor open, press or use the block at pos (chests, doors, buttons, beds)? Owner only, in a claim. */
+    public static boolean canUse(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
+        if (!rulesApply(level) || bypass(actor)) return true;
+        Optional<UUID> owner = ownerAt(pos);
+        return owner.isEmpty() || (actor != null && owner.get().equals(actor.getUUID()));
+    }
+
+    /**
+     * May attacker hurt this entity? In a claim: players there are safe from outsiders, but the owner may hurt
+     * trespassers; animals, villagers, item frames and the like are the owner's, so outsiders can't hurt them.
+     * Monsters can always be fought.
+     */
+    public static boolean canHurt(net.minecraft.world.level.LevelAccessor level, Entity victim, @Nullable Entity attacker) {
+        if (!rulesApply(level) || !(attacker instanceof net.minecraft.world.entity.player.Player) || bypass(attacker)) return true;
+        if (victim.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER) return true;
+        Optional<UUID> owner = ownerAt(victim.blockPosition());
+        if (owner.isEmpty()) return true;
+        if (owner.get().equals(attacker.getUUID())) return true;
+        // An outsider: may hurt only trespassing players (not the owner, not non-player things in the claim).
+        return victim instanceof net.minecraft.world.entity.player.Player && !owner.get().equals(victim.getUUID());
+    }
+
+    /** Would a tree growing at pos reach into someone else's land? Checks a few blocks around it. */
+    public static boolean treeCrossesBorder(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
+        if (!rulesApply(level)) return false;
+        Optional<UUID> here = ownerAt(pos);
+        for (int dx = -4; dx <= 4; dx += 2) {
+            for (int dz = -4; dz <= 4; dz += 2) {
+                Optional<UUID> o = ownerAt(pos.offset(dx, 0, dz));
+                if (o.isPresent() && !o.equals(here)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Creative-mode players (admins testing) aren't stopped by protection. */
     private static boolean bypass(@Nullable Entity actor) {
         return actor instanceof net.minecraft.world.entity.player.Player p && p.isCreative();

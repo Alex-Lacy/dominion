@@ -25,6 +25,10 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onPiston);
         bus.addListener(ProtectionEvents::onMobGriefing);
         bus.addListener(ProtectionEvents::onEnderPearl);
+        bus.addListener(ProtectionEvents::onUseBlock);
+        bus.addListener(ProtectionEvents::onAttack);
+        bus.addListener(ProtectionEvents::onDamage);
+        bus.addListener(ProtectionEvents::onTreeGrow);
     }
 
     static void onBreak(BreakBlockEvent event) {
@@ -69,6 +73,39 @@ public final class ProtectionEvents {
     static void onMobGriefing(EntityMobGriefingEvent event) {
         if (Territory.isClaimed(event.getEntity().blockPosition())) {
             event.setCanGrief(false);
+        }
+    }
+
+    /** Chests, doors, buttons, beds and the like in someone else's land. */
+    static void onUseBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!Territory.canUse(event.getLevel(), event.getPos(), event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed."));
+            }
+        }
+    }
+
+    /** Hitting someone's animals, villagers or item frames in their land. */
+    static void onAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+        if (!Territory.canHurt(event.getEntity().level(), event.getTarget(), event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Arrows, tridents and other indirect damage follow the same rules as hitting. */
+    static void onDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        Entity attacker = event.getSource().getEntity();
+        if (attacker != null && !Territory.canHurt(event.getEntity().level(), event.getEntity(), attacker)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Trees don't grow into a neighbour's land (replaces the planned code patch). */
+    static void onTreeGrow(net.neoforged.neoforge.event.level.BlockGrowFeatureEvent event) {
+        if (Territory.treeCrossesBorder(event.getLevel(), event.getPos())) {
+            event.setCanceled(true);
         }
     }
 
