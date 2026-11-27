@@ -7,7 +7,7 @@ Design: *Scarcity & Territory: Minecraft World Design* (Claude doc). Build order
 
 ## Status
 
-Milestone 1 (worldgen) is done and milestone 2 (claims) is playable.
+Milestone 1 (worldgen) is done; milestones 2 (claims) and 3 (scarcity) are playable.
 
 Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount and vein size. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore growing in step. Ore follows an economy model (`docs/ORE_ECONOMY.md`): each player's season need times 2.5, the same per player for any group size.
 
@@ -19,6 +19,16 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 - `/claim pay` takes the items and the cell. `/claim info` sums up your territory.
 - Protection: outsiders can't break or place blocks in your land, explosions and mobs spare it.
 - Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
+
+### Scarcity
+
+Each region is rich in some things and short of others, from the design's scarcity preset (`data/dominion/economy/scarcity.txt`, synced from the audit by `tools/sync-economy.py`):
+
+- Crops, saplings and plants grow only in their home biomes or climate bands (wheat in temperate lands and savanna, melons in wet lands, cactus in arid lands, each log type in its forests). Planting one elsewhere tells you where it does grow.
+- Cows, sheep, pigs, chickens, rabbits, bees, armadillos and goats breed only in their homes.
+- Chest loot, mob drops and fishing give a homed item only at its home (an iron golem drops iron only in iron country, a chest has diamonds only in diamond country).
+- Wandering traders never sell homed goods; villagers sell them only where they're at home.
+- The Nether stays a commons.
 
 ### Looking around a Dominion world (operators)
 
@@ -51,7 +61,8 @@ What's here:
 | `core/` | Minecraft-free logic: claim price formula and item picker (ported from the design audit), item values and tribute lists (`tools/sync-economy.py` copies them from the audit), cell grid, claim layout, claim map with founding and edge contiguity |
 | `claims/` | Claims in game: saved claim state, Founding Stone, `/claim`, wilderness decay |
 | `event/ProtectionEvents` | Break, place, explosion, piston, mob-griefing listeners against the real 26.3 events |
-| `event/GrowthLockEvents` | Crop, tree, bone meal, breeding and egg-hatch listeners; rules arrive with the scarcity preset |
+| `event/GrowthLockEvents` | Crop, tree, bone meal and breeding locks |
+| `scarcity/` | Growth rules, home-only loot modifier, trade gates |
 | `probe/HookProbe` | Compile-time check that the worldgen and code-patch target classes exist in 26.3 |
 | `gametest/` | In-game tests run headless in CI: outsiders can't break blocks in a claim, explosions spare claims, mobs can't grief, pricing matches the audit |
 | `planner/` | Minecraft-free continent planner: one supercontinent, every surface biome once, cold north to hot south, an offshore mushroom island, the chunks where each ore vein goes, ore per vein (`OreEconomy`), and the claim survey and price quotes |
