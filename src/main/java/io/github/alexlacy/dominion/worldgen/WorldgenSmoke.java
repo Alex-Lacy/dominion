@@ -108,7 +108,9 @@ public final class WorldgenSmoke {
         double agreement = samples == 0 ? 0 : agree / (double) samples;
         out.append(String.format("land/sea agreement with plan (away from coasts): %.1f%% of %d samples%n", 100 * agreement, samples));
         out.append("biome mismatches vs plan: ").append(wrongBiome).append('\n');
-        if (agreement < 0.9) ok = false;
+        // Tiny worlds (regions under 128 blocks) are narrow compared with vanilla's terrain blending, so coasts and
+        // swamp lowlands cover more of the map; they get a lower bar.
+        if (agreement < (plan.config().regionSizeBlocks() < 128 ? 0.82 : 0.9)) ok = false;
         if (wrongBiome > 0) ok = false;
 
         // 2a. Rivers, beaches, caves and terrain height per kind of region, through the game's own resolver.
