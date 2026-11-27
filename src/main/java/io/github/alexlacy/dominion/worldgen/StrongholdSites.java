@@ -46,13 +46,17 @@ public final class StrongholdSites {
         return Strongholds.sites(plan, dominion.players());
     }
 
-    /** May anyone break the natural block at pos because it's over or in a stronghold? */
+    /**
+     * May anyone break the natural block at pos because it's in the shaft down to a stronghold's End portal
+     * room: the column over the room (and 8 blocks around it), from the room's floor up. The rest of the
+     * stronghold's footprint follows the normal wilderness rules.
+     */
     public static boolean mayDig(ServerLevel level, BlockPos pos) {
         for (Strongholds.Site s : sites(level)) {
             if (Math.abs(pos.getX() - s.x()) > 160 || Math.abs(pos.getZ() - s.z()) > 160) continue;
-            BoundingBox box = box(level, s);
-            if (box != NONE && pos.getX() >= box.minX() - 1 && pos.getX() <= box.maxX() + 1
-                    && pos.getZ() >= box.minZ() - 1 && pos.getZ() <= box.maxZ() + 1 && pos.getY() >= box.minY() - 1) {
+            BoundingBox room = portalRoom(level, s);
+            if (room != NONE && pos.getX() >= room.minX() && pos.getX() <= room.maxX()
+                    && pos.getZ() >= room.minZ() && pos.getZ() <= room.maxZ() && pos.getY() >= room.minY()) {
                 return true;
             }
         }

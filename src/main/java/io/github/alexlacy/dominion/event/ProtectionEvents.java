@@ -49,7 +49,12 @@ public final class ProtectionEvents {
             }
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
                     && !Territory.isClaimed(event.getPos())) {
-                io.github.alexlacy.dominion.claims.Wilderness.of(sl).forget(event.getPos());
+                var wild = io.github.alexlacy.dominion.claims.Wilderness.of(sl);
+                if (!wild.isPlaced(event.getPos()) && event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p && !p.isCreative()
+                        && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(sl, event.getPos())) {
+                    p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Stronghold shaft: anyone may dig here, it's the way down to the End."));
+                }
+                wild.forget(event.getPos());
             }
         }
     }

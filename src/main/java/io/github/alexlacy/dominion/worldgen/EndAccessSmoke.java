@@ -55,10 +55,14 @@ public final class EndAccessSmoke {
             boolean valid = start != null && start.isValid();
             boolean portalRoom = valid && start.getPieces().stream().anyMatch(pc -> pc.getClass().getSimpleName().contains("PortalRoom"));
             var box = StrongholdSites.box(overworld, s);
-            int top = overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s.x(), s.z());
-            BlockPos surface = new BlockPos(s.x(), top - 1, s.z());
-            BlockPos deep = new BlockPos(s.x(), box.minY(), s.z());
-            BlockPos away = new BlockPos(box.maxX() + 40, top - 1, s.z());
+            // The shaft: over the portal room. Elsewhere over the stronghold, wilderness rules as usual.
+            var room = StrongholdSites.portalRoom(overworld, s);
+            int rx = StrongholdSites.isNone(room) ? s.x() : (room.minX() + room.maxX()) / 2, rz = StrongholdSites.isNone(room) ? s.z() : (room.minZ() + room.maxZ()) / 2;
+            int top = overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, rx, rz);
+            BlockPos surface = new BlockPos(rx, top - 1, rz);
+            BlockPos deep = new BlockPos(rx, StrongholdSites.isNone(room) ? box.minY() : room.minY() + 8, rz);
+            int ox = StrongholdSites.isNone(room) ? box.maxX() + 40 : room.maxX() + 16;
+            BlockPos away = new BlockPos(ox, overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ox, rz) - 1, rz);
             boolean digSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, null);
             boolean digDeep = io.github.alexlacy.dominion.Territory.canBreak(overworld, deep, null);
             boolean digAway = io.github.alexlacy.dominion.Territory.canBreak(overworld, away, null)
@@ -79,7 +83,7 @@ public final class EndAccessSmoke {
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
             out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, portal room and its cells unclaimable %b, "
-                    + "dig from the surface %b, dig at its floor %b, dig 40 blocks outside it %b, located from 400 blocks away %b%n",
+                    + "dig from the surface %b, dig at its floor %b, dig 16 blocks off the shaft %b, located from 400 blocks away %b%n",
                     s.x(), s.z(), land, valid, portalRoom, box, unclaimable, digSurface, digDeep, digAway, eyeFinds));
             if (!land || !valid || !portalRoom || !unclaimable || !digSurface || !digDeep || digAway || !eyeFinds) ok = false;
         }

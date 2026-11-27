@@ -530,8 +530,8 @@ public final class WorldgenSmoke {
         c.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         int tried = 0, broke = 0, overStronghold = 0;
         StringBuilder where = new StringBuilder();
-        for (int dx = -48; dx <= 48; dx += 24) {
-            for (int dz = -48; dz <= 48; dz += 24) {
+        for (int dx = -96; dx <= 96; dx += 16) {
+            for (int dz = -96; dz <= 96; dz += 16) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dx, dz) - 1;
                 BlockPos pos = new BlockPos(dx, y, dz);
                 var before = level.getBlockState(pos);
@@ -554,8 +554,9 @@ public final class WorldgenSmoke {
         for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(level)) nearest = Math.min(nearest, Math.hypot(site.x(), site.z()));
         out.append("newcomer at spawn (not founded, survival, real break path): broke ").append(broke).append(" of ").append(tried)
                 .append(" natural blocks").append(broke > 0 ? ":" + where : "").append("; skipped ").append(overStronghold)
-                .append(" over a stronghold; nearest stronghold ").append(Math.round(nearest)).append(" blocks from 0,0\n");
-        return tried >= 5 && broke == 0;
+                .append(" in a stronghold shaft; nearest stronghold ").append(Math.round(nearest)).append(" blocks from 0,0\n");
+        // The free-dig shaft is small: at most a fifth of this sample, even when a stronghold sits at spawn.
+        return tried >= 5 && broke == 0 && overStronghold * 5 <= tried + overStronghold;
     }
 
     private static boolean checkPlaytestLog(StringBuilder out) {
