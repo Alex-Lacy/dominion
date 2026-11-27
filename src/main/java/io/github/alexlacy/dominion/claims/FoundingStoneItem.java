@@ -29,7 +29,7 @@ public final class FoundingStoneItem extends Item {
         player.sendSystemMessage(Component.literal("Territory founded: 9 cells of " + side + " x " + side
                 + " blocks around here are yours. Use /claim to see what the next cell costs."));
         var loc = io.github.alexlacy.dominion.scarcity.GrowthRules.locator(player.level());
-        if (loc != null) {
+        if (loc != null && io.github.alexlacy.dominion.DominionConfig.SETTLER_SUPPLIES.getAsBoolean()) {
             var kit = SettlerKit.forPlace(loc, context.getClickedPos().getX(), context.getClickedPos().getZ());
             SettlerKit.give(player, kit);
             player.sendSystemMessage(Component.literal("Settler's supplies: " + SettlerKit.describe(kit) + "."));

@@ -29,6 +29,12 @@ public final class ClaimQuote {
     private final ClaimPricing pricing;
     private final double p0;
     private final long worldSeed;
+    private volatile java.util.function.DoubleSupplier scale = () -> 1.0;
+
+    /** A multiplier on every price (the claimPriceScale setting). */
+    public void setScale(java.util.function.DoubleSupplier scale) {
+        this.scale = scale;
+    }
 
     public ClaimQuote(ClaimSurvey survey, Economy economy, ClaimPricing pricing, long worldSeed) {
         this.survey = survey;
@@ -49,7 +55,7 @@ public final class ClaimQuote {
         double fair = survey.layout().fairShare();
         double value = survey.cellValue(cell, economy);
         boolean infill = map.isInfill(player, cell);
-        double vp = pricing.priceVp(n, fair, p0, value, infill);
+        double vp = pricing.priceVp(n, fair, p0, value, infill) * scale.getAsDouble();
         List<TributePicker.Slot> slots = new TributePicker(economy, pricing)
                 .pick(vp, n + 1, fair, ownedMix(map, player), foreignPool(map, player), worldSeed, player.toString(), n);
         return new Quote(check, n + 1, vp, pricing.clampValue(value), infill, slots);

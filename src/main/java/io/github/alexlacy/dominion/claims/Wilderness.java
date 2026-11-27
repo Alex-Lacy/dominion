@@ -40,7 +40,9 @@ public final class Wilderness extends SavedData {
     }
 
     public void placed(BlockPos pos, long now) {
-        expiry.put(pos.asLong(), now + MIN_LIFE + (long) (random.nextDouble() * (MAX_LIFE - MIN_LIFE)));
+        long min = io.github.alexlacy.dominion.DominionConfig.WILDERNESS_DECAY_MIN.getAsInt() * 60L * 20L;
+        long max = Math.max(min, io.github.alexlacy.dominion.DominionConfig.WILDERNESS_DECAY_MAX.getAsInt() * 60L * 20L);
+        expiry.put(pos.asLong(), now + min + (long) (random.nextDouble() * (max - min)));
         setDirty();
     }
 

@@ -18,6 +18,25 @@ public final class DominionConfig {
             .comment("Claim cell side in chunks outside Dominion worlds. Dominion worlds pick their own when first opened (about 100 cells per player).")
             .defineInRange("cellChunks", 14, 2, 24);
 
+    public static final ModConfigSpec.IntValue WILDERNESS_DECAY_MIN = BUILDER
+            .comment("Blocks placed in the wilderness vanish after a random time between these two, in minutes.")
+            .defineInRange("wildernessDecayMinMinutes", 10, 1, 1440);
+
+    public static final ModConfigSpec.IntValue WILDERNESS_DECAY_MAX = BUILDER
+            .defineInRange("wildernessDecayMaxMinutes", 30, 1, 1440);
+
+    public static final ModConfigSpec.DoubleValue CLAIM_PRICE_SCALE = BUILDER
+            .comment("Multiplies every claim price (1 = the audited prices; 0.5 halves them, 2 doubles them). Tune after a playtest.")
+            .defineInRange("claimPriceScale", 1.0, 0.1, 10.0);
+
+    public static final ModConfigSpec.BooleanValue SETTLER_SUPPLIES = BUILDER
+            .comment("Founding a territory gives settler's supplies (tools, bread, a home crop's seed and a pair of home animals).")
+            .define("settlerSupplies", true);
+
+    public static final ModConfigSpec.BooleanValue PLAYTEST_LOGS = BUILDER
+            .comment("Write playtest logs as CSV in the world folder (dominion-logs): every claim, every item one player hands another, and server TPS every 10 minutes.")
+            .define("playtestLogs", true);
+
     public static final ModConfigSpec.BooleanValue TOKEN_MOBS = BUILDER
             .comment("Biome token mobs: rare recoloured, slightly tougher variants of common monsters, one per biome (see data/dominion/token_mobs).")
             .define("tokenMobs", true);

@@ -15,7 +15,7 @@
 token frost_zombie       minecraft:snowy_plains            zombie   a8d8f0 hp=1.4 damage=1.2 hit=slowness:1:3
 token shard_stray        minecraft:ice_spikes              stray    b8f0ff hp=1.3 armor=4
 token snow_creeper       minecraft:snowy_taiga             creeper  f4f8ff hp=1.6 speed=1.25
-token hoarfrost_spider   minecraft:grove                   spider   c0dcf0 hp=1.3 hit=slowness:1:4
+token hoarfrost_spider   minecraft:grove                   spider   c0dcf0 hp=1.3 hit=slowness:1:3
 token drift_skeleton     minecraft:snowy_slopes            skeleton d8e4f0 hp=1.3 speed=1.1 knockback=0.6
 token glacier_zombie     minecraft:frozen_peaks            zombie   80b8e0 hp=1.5 speed=0.9 armor=6 knockback=0.8 scale=1.15
 token peak_stray         minecraft:jagged_peaks            stray    90a8c8 hp=1.2 speed=1.2 spawn=speed:1
@@ -43,7 +43,7 @@ token blossom_spider     minecraft:cherry_grove            spider   f0a0c0 hp=1.
 token granite_zombie     minecraft:stony_peaks             zombie   9a6a5a hp=1.4 armor=6 knockback=0.7
 
 # Wet
-token jungle_spider      minecraft:jungle                  spider   2e7a2e hp=1.2 spawn=invisibility:1
+token jungle_spider      minecraft:jungle                  spider   2e7a2e spawn=invisibility:1
 token vine_zombie        minecraft:sparse_jungle           zombie   4e8a3e hp=1.3 hit=poison:1:3
 token bamboo_skeleton    minecraft:bamboo_jungle           skeleton 8ab040 hp=1.2 speed=1.25
 token swamp_zombie       minecraft:swamp                   zombie   4a5a3a damage=1.5 armor=4
@@ -62,5 +62,5 @@ token ochre_skeleton     minecraft:wooded_badlands         skeleton c88040 hp=1.
 token coral_drowned      minecraft:warm_ocean              drowned  f07060 hp=1.3 speed=1.2
 token reef_drowned       minecraft:lukewarm_ocean          drowned  40c0b0 hp=1.2 armor=4
 token tide_drowned       minecraft:ocean                   drowned  3060a0 hp=1.5
-token brine_drowned      minecraft:cold_ocean              drowned  407090 hp=1.2 hit=slowness:1:3
-token rime_drowned       minecraft:frozen_ocean            drowned  a0d0f0 hp=1.3 hit=slowness:1:4
+token brine_drowned      minecraft:cold_ocean              drowned  407090 hp=1.2 hit=slowness:1:2
+token rime_drowned       minecraft:frozen_ocean            drowned  a0d0f0 hp=1.3 hit=slowness:1:3

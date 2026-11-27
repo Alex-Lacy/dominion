@@ -377,7 +377,7 @@ public final class WorldgenSmoke {
         level.setBlock(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         boolean chestOk = io.github.alexlacy.dominion.Territory.canPlace(level, chest, b);
         level.removeBlock(chest, false);
-        int gone = wilderness.decay(level, level.getGameTime() + io.github.alexlacy.dominion.claims.Wilderness.MAX_LIFE + 1);
+        int gone = wilderness.decay(level, level.getGameTime() + io.github.alexlacy.dominion.DominionConfig.WILDERNESS_DECAY_MAX.getAsInt() * 60L * 20L + 1);
         boolean campGone = level.getBlockState(camp).isAir();
         out.append("claims: wilderness at ").append(wild.toShortString()).append(": break natural ground ").append(breakNatural)
                 .append(", break a placed block ").append(breakPlaced).append(", place a chest ").append(chestOk)
@@ -427,6 +427,18 @@ public final class WorldgenSmoke {
                 if (may) grows.append(grows.isEmpty() ? "" : ", ").append(e.getKey());
             }
             boolean cows = io.github.alexlacy.dominion.scarcity.GrowthRules.mayBreed(level, pos, net.minecraft.world.entity.EntityTypes.COW);
+            // A chick from a thrown egg is held to the same home rule as breeding.
+            var chick = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            boolean chickStays = false;
+            if (chick != null) {
+                chick.setAge(-24000);
+                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+                chick.snapTo(pos.getX() + 0.5, top, pos.getZ() + 0.5, 0, 0);
+                chickStays = level.addFreshEntity(chick) && !chick.isRemoved();
+                boolean chickensHome = io.github.alexlacy.dominion.scarcity.GrowthRules.mayBreed(level, pos, net.minecraft.world.entity.EntityTypes.CHICKEN);
+                if (chickStays != chickensHome) wrong++;
+                chick.discard();
+            }
             var loot = new java.util.ArrayList<>(java.util.List.of(
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND),
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT),
@@ -436,8 +448,8 @@ public final class WorldgenSmoke {
             boolean fleshKept = loot.stream().anyMatch(st -> st.getItem() == net.minecraft.world.item.Items.ROTTEN_FLESH);
             boolean cactusKept = loot.stream().anyMatch(st -> st.getItem() == net.minecraft.world.item.Items.CACTUS);
             if (!fleshKept || cactusKept != place.band().equals("arid")) wrong++;
-            out.append(String.format("scarcity: %s (%s band): grows %s; cows breed: %s; loot kept: %s%n",
-                    io.github.alexlacy.dominion.claims.Claims.shortName(biome), place.band(), grows, cows,
+            out.append(String.format("scarcity: %s (%s band): grows %s; cows breed: %s; an egg's chick stays: %s; loot kept: %s%n",
+                    io.github.alexlacy.dominion.claims.Claims.shortName(biome), place.band(), grows, cows, chickStays,
                     loot.stream().map(st -> st.getItem().toString()).toList()));
         }
         if (checked == 0 || wrong > 0) {

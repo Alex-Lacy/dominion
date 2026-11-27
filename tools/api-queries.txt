@@ -1,25 +1,5 @@
-find:Stray
-find:Bogged
-find:Husk
-find:Drowned
-find:CaveSpider
-grep:net/minecraft/world/entity/monster/zombie/Zombie:createAttributes|Zombie[(]
-grep:net/minecraft/world/entity/monster/skeleton/AbstractSkeleton:createAttributes
-grep:net/minecraft/world/entity/monster/spider/Spider:createAttributes|Spider[(]
-grep:net/minecraft/world/entity/monster/spider/CaveSpider:createAttributes
-grep:net/minecraft/world/entity/monster/skeleton/Bogged:createAttributes
-grep:net/minecraft/world/entity/monster/zombie/Drowned:createAttributes|Drowned[(]
-grep:net/minecraft/world/entity/ai/attributes/AttributeSupplier:getBaseValue|public
-grep:net/minecraft/world/effect/MobEffectInstance:MobEffectInstance[(]|INFINITE
-net/minecraft/world/entity/EntitySpawnReason
-find:LivingDamageEvent
-grep:net/neoforged/neoforge/event/entity/EntityJoinLevelEvent:public
-grep:net/minecraft/world/entity/Mob:finalizeSpawn|snapTo|moveTo
-grep:net/minecraft/world/entity/Entity:snapTo|getPersistentData|addTag|getTags
-grep:net/minecraft/world/effect/MobEffects:SLOWNESS|POISON|INVISIBILITY|REGENERATION|DARKNESS|WEAKNESS|SPEED|HUNGER
-grep:net/minecraft/world/level/ServerLevelAccessor:getLevel
-grep:net/minecraft/world/entity/LivingEntity:addEffect|hasEffect
-grep:net/neoforged/neoforge/registries/DeferredRegister:public static|registerEntityType|register[(]
-data:data/minecraft/tags/entity_type/sensitive_to_smite.json
-data:data/minecraft/tags/entity_type/sensitive_to_bane_of_arthropods.json
-data:assets/minecraft/lang/en_us.json
+grep:net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post:public
+grep:net/minecraft/world/entity/item/ItemEntity:getOwner|thrower|Thrower|public net.minecraft.world.entity.Entity
+grep:net/minecraft/server/MinecraftServer:getAverageTickTime|tickTimes|getTickCount|getPlayerCount|getWorldPath
+grep:net/minecraft/world/entity/animal/Animal:isBaby
+grep:net/minecraft/world/entity/AgeableMob:setAge|isBaby

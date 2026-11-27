@@ -77,8 +77,14 @@ public final class GrowthRules {
     }
 
     /** Babies that hatch from eggs or spawn rather than from Animal breeding: turtles, tadpoles, sniffers. Open for now. */
+    /**
+     * A baby animal of a homed kind that didn't come from breeding: a chick from a thrown egg, a turtle,
+     * frog (tadpole growing up is separate) or sniffer hatching, or a spawn egg used on an adult. Breeding is
+     * already checked by BabyEntitySpawnEvent; these get the same home rule when they join the world.
+     */
     public static boolean isEggHatchling(Entity entity) {
-        return false;
+        return entity instanceof net.minecraft.world.entity.animal.Animal a && a.isBaby()
+                && scarcity().breedHomes(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()) != null;
     }
 
     private static final String[][] ORES = {{"minecraft:coal", "coal"}, {"minecraft:raw_iron", "iron"}, {"minecraft:raw_copper", "copper"},

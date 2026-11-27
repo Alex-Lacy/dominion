@@ -83,7 +83,9 @@ public final class Claims {
             survey = ClaimSurvey.withLayout(plan, state.layout());
         }
         ClaimLayout l = survey.layout();
-        session = new Session(state, survey, new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed()), overworld.getSeed());
+        ClaimQuote quotes = new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed());
+        quotes.setScale(() -> io.github.alexlacy.dominion.DominionConfig.CLAIM_PRICE_SCALE.getAsDouble());
+        session = new Session(state, survey, quotes, overworld.getSeed());
         Territory.bind(state.map(), l.grid());
         Dominion.LOGGER.info("Dominion claims: cells {} x {} chunks, {} claimable, fair share {} for {} players, founding gap {} cells, base price {} VP, {} cells claimed",
                 l.cellChunks(), l.cellChunks(), l.claimableCells(), Math.round(l.fairShare()), l.players(), l.foundingGapCells(),
