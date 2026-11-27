@@ -1,14 +1,13 @@
-grep:net/minecraft/client/Minecraft:Screen
-grep:net/minecraft/client/gui/screens/Screen:onClose|Minecraft|minecraft
-grep:net/minecraft/server/level/ServerLevel:sendParticles
-grep:net/minecraft/core/particles/DustParticleOptions:public
-grep:net/minecraft/core/particles/ParticleTypes:DUST|END_ROD|HAPPY
-grep:net/minecraft/network/chat/Component:public static
-grep:net/minecraft/server/level/ServerPlayer:sendSystemMessage|displayClientMessage|sendOverlay
-grep:net/minecraft/world/entity/player/Player:displayClientMessage
-grep:net/minecraft/world/level/block/Block:setPlacedBy|playerWillDestroy|getExplosionResistance|canSurvive
-grep:net/minecraft/world/level/block/state/BlockBehaviour:canSurvive|getShape|useWithoutItem|onExplosionHit|wasExploded
-grep:net/minecraft/world/item/BlockItem:place|canPlace
-grep:net/neoforged/neoforge/event/level/BlockEvent$EntityPlaceEvent:public
-grep:net/neoforged/neoforge/event/level/ExplosionEvent$Detonate:public
-grep:net/neoforged/neoforge/common/extensions/IBlockExtension:Explosion|explosion
+method:net/minecraft/world/level/ServerExplosion:explode
+method:net/minecraft/world/level/ServerExplosion:interactWithBlocks
+grep:net/minecraft/world/level/ServerExplosion:List|private|public
+method:net/neoforged/neoforge/event/EventHooks:onExplosionDetonate
+net/neoforged/neoforge/event/level/ExplosionEvent$Detonate
+code:net/neoforged/neoforge/event/level/ExplosionEvent$Detonate
+grep:net/minecraft/world/level/gamerules/GameRules:TNT|MOB_GRIEF|BLOCK_EXPLOSION
+grep:net/minecraft/world/entity/item/PrimedTnt:explode|owner|Owner
+method:net/minecraft/world/entity/item/PrimedTnt:explode
+grep:net/minecraft/world/level/Explosion:getIndirectSourceEntity|getDirectSourceEntity|public
+grep:net/minecraft/world/level/block/TntBlock:prime|explode
+grep:net/minecraft/world/entity/monster/Creeper:explode|private
+grep:net/minecraft/gametest/framework/GameTestHelper:spawn|makeMockPlayer|getLevel
