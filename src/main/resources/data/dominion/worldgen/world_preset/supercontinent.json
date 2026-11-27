@@ -6,7 +6,7 @@
         "type": "minecraft:noise",
         "biome_source": {
           "type": "dominion:planned",
-          "biomes": "#dominion:planned"
+          "preset": "default"
         },
         "settings": "dominion:supercontinent"
       }

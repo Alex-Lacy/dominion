@@ -1,7 +1,7 @@
 {
   "type": "dominion:ore_vein",
   "vein": "redstone",
-  "biomes": "#dominion:planned",
+  "biomes": "#minecraft:is_overworld",
   "spawn_overrides": {},
   "step": "underground_ores",
   "terrain_adaptation": "none"

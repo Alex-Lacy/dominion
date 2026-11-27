@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.alexlacy.dominion.planner.ContinentPlan;
-import io.github.alexlacy.dominion.planner.DefaultPreset;
 import io.github.alexlacy.dominion.planner.VeinSpec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -26,8 +25,8 @@ public final class OreVeinStructure extends Structure {
         this.vein = vein;
     }
 
-    public static VeinSpec spec(String vein) {
-        return DefaultPreset.VEINS.stream().filter(v -> v.name().equals(vein)).findFirst()
+    public static VeinSpec spec(ContinentPlan plan, String vein) {
+        return plan.config().veins().stream().filter(v -> v.name().equals(vein)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("unknown vein " + vein));
     }
 
@@ -38,7 +37,7 @@ public final class OreVeinStructure extends Structure {
         if (plan == null || !plan.isVeinChunk(vein, chunk.x(), chunk.z())) {
             return Optional.empty();
         }
-        VeinSpec spec = spec(vein);
+        VeinSpec spec = spec(plan, vein);
         OreVeinPiece.Shape shape = OreVeinPiece.Shape.of(vein, spec, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), plan.seed());
         BlockPos center = new BlockPos(shape.x(), shape.y(), shape.z());
         return Optional.of(new GenerationStub(center, builder -> builder.addPiece(new OreVeinPiece(shape))));

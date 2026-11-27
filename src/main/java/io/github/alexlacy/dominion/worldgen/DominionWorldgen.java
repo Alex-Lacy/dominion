@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -33,16 +34,22 @@ public final class DominionWorldgen {
         VeinStructures.register(modBus);
         gameBus.addListener(DominionWorldgen::onLevelLoad);
         gameBus.addListener((ServerStoppedEvent e) -> ActivePlan.clear());
+        gameBus.addListener(DominionCommands::register);
     }
 
     private static void onLevelLoad(LevelEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
             return;
         }
-        if (level.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource) {
-            ContinentPlan plan = ActivePlan.activate(level.getSeed());
-            Dominion.LOGGER.info("Dominion world: continent plan for seed {} ({} regions, {} attempts)",
-                    level.getSeed(), plan.regions().size(), plan.attempts());
+        if (level.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource source) {
+            ContinentPlan plan = ActivePlan.activate(level.getSeed(), source.config());
+            Dominion.LOGGER.info("Dominion world ({} preset): seed {}, {} regions of {} blocks, continent {} blocks across, {} attempts",
+                    source.preset(), level.getSeed(), plan.regions().size(), source.config().regionSizeBlocks(),
+                    Math.round(2 * plan.continentRadius()), plan.attempts());
+            if (!plan.problems().isEmpty()) {
+                Dominion.LOGGER.warn("Dominion plan problems: {}", plan.problems());
+            }
+            PlanMap.writeInBackground(plan, level.getServer().getWorldPath(LevelResource.ROOT).resolve("dominion-map.png"));
         } else {
             ActivePlan.clear();
         }

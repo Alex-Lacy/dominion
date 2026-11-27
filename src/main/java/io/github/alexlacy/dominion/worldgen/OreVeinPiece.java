@@ -73,6 +73,10 @@ public final class OreVeinPiece extends StructurePiece {
 
     private final Shape shape;
 
+    public static boolean knownOre(String vein) {
+        return ORES.containsKey(vein);
+    }
+
     public OreVeinPiece(Shape shape) {
         super(VeinStructures.ORE_VEIN_PIECE.get(), 0, shape.box());
         this.shape = shape;

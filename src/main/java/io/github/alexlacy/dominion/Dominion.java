@@ -6,6 +6,7 @@ import io.github.alexlacy.dominion.event.ProtectionEvents;
 import io.github.alexlacy.dominion.gametest.DominionGameTests;
 import io.github.alexlacy.dominion.probe.HookProbe;
 import io.github.alexlacy.dominion.worldgen.DominionWorldgen;
+import io.github.alexlacy.dominion.worldgen.WorldgenConfig;
 import io.github.alexlacy.dominion.worldgen.WorldgenSmoke;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -22,6 +23,7 @@ public class Dominion {
 
     public Dominion(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SYNCED, DominionConfig.SPEC);
+        container.registerConfig(ModConfig.Type.COMMON, WorldgenConfig.SPEC, "dominion-worldgen.toml");
         modBus.addListener(this::commonSetup);
 
         ProtectionEvents.register(NeoForge.EVENT_BUS);

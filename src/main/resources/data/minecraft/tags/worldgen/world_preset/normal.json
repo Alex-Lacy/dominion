@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["dominion:supercontinent"]
+  "values": [
+    "dominion:supercontinent",
+    "dominion:test"
+  ]
 }

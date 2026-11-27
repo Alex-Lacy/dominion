@@ -78,6 +78,10 @@ public final class ContinentPlan {
 
     // ------------------------------------------------------------------ queries
 
+    public PlannerConfig config() {
+        return config;
+    }
+
     public long seed() {
         return seed;
     }
@@ -167,8 +171,13 @@ public final class ContinentPlan {
 
     /** Every biome any plan from this preset can return (the dominion:planned biome tag must hold them all). */
     public static Set<String> possibleBiomes() {
+        return possibleBiomes(PlannerConfig.defaults());
+    }
+
+    /** Every biome any plan with these settings can return. */
+    public static Set<String> possibleBiomes(PlannerConfig config) {
         Set<String> out = new HashSet<>();
-        DefaultPreset.REGIONS.forEach(r -> out.add(r.biome()));
+        config.regions().forEach(r -> out.add(r.biome()));
         OCEANS.values().forEach(o -> Collections.addAll(out, o));
         return out;
     }

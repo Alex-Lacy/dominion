@@ -59,6 +59,10 @@ public final class WorldgenSmoke {
         ContinentPlan plan = ActivePlan.get();
         out.append("biome source: ").append(generator.getBiomeSource().getClass().getName()).append('\n');
         out.append("seed: ").append(level.getSeed()).append('\n');
+        if (generator.getBiomeSource() instanceof DominionBiomeSource src) {
+            out.append("preset: ").append(src.preset()).append(", region size ").append(src.config().regionSizeBlocks())
+                    .append(", continent ").append(plan == null ? 0 : Math.round(2 * plan.continentRadius())).append(" blocks across\n");
+        }
         if (plan == null || !(generator.getBiomeSource() instanceof DominionBiomeSource source)) {
             out.append("no Dominion plan active\n");
             return false;
@@ -66,7 +70,7 @@ public final class WorldgenSmoke {
         boolean ok = true;
 
         // 1. Every biome the plan can return resolves to a real biome.
-        for (String id : ContinentPlan.possibleBiomes()) {
+        for (String id : ContinentPlan.possibleBiomes(plan.config())) {
             if (!source.contains(id)) {
                 out.append("MISSING biome in tag: ").append(id).append('\n');
                 ok = false;
@@ -76,8 +80,8 @@ public final class WorldgenSmoke {
         // 2. Map of what the game generates: biome from the source, sea where the terrain is below sea level.
         RandomState random = level.getChunkSource().randomState();
         int seaLevel = generator.getSeaLevel();
-        int step = 32;
         int half = (int) Math.ceil(plan.borderSide() / 2);
+        int step = Math.max(4, (int) Math.ceil(plan.borderSide() / 400.0));
         int size = 2 * half / step;
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         int agree = 0, samples = 0, wrongBiome = 0;
@@ -107,19 +111,40 @@ public final class WorldgenSmoke {
         if (agreement < 0.9) ok = false;
         if (wrongBiome > 0) ok = false;
 
+        // 2b. What the /dominion commands rely on: every region can be found, every ore has a vein to jump to.
+        int found = 0, centred = 0;
+        java.util.List<io.github.alexlacy.dominion.planner.Region> all = new java.util.ArrayList<>(plan.regions());
+        all.addAll(plan.islands());
+        for (var r : all) {
+            var hit = DominionCommands.findRegion(plan, DominionCommands.shortName(r.biome()));
+            if (hit != null) found++;
+            if (plan.biomeAt(r.x(), r.z()).equals(r.biome())) centred++;
+        }
+        out.append("regions findable by /dominion tp: ").append(found).append('/').append(all.size())
+                .append(", centre inside own biome: ").append(centred).append('\n');
+        if (found != all.size() || centred < all.size() * 0.85) ok = false;
+        for (String ore : plan.veinChunks().keySet()) {
+            if (DominionCommands.veinChunk(plan, ore, 1) == null) {
+                out.append("no vein to jump to for ").append(ore).append('\n');
+                ok = false;
+            }
+        }
+        PlanMap.write(plan, new File("dominion-plan-map.png").toPath());
+
         // 3. Generate some chunks and count ore: none outside planned veins, plenty inside one.
         Map<String, Integer> plainOres = new TreeMap<>();
         int plainChunks = 0;
         for (int i = -2; i <= 2; i++) {
             for (int j = -2; j <= 2; j++) {
-                int cx = i * 9, cz = j * 9;
+                int spacing = Math.max(3, (int) (plan.borderSide() / 16 / 12));
+                int cx = i * spacing, cz = j * spacing;
                 if (nearVein(plan, cx, cz)) continue;
                 countOres(level.getChunk(cx, cz), plainOres);
                 plainChunks++;
             }
         }
         out.append("ore in ").append(plainChunks).append(" chunks away from veins: ").append(plainOres).append('\n');
-        if (!plainOres.isEmpty()) ok = false;
+        if (!plainOres.isEmpty() || plainChunks < 5) ok = false;
 
         for (Map.Entry<String, java.util.Set<Long>> e : plan.veinChunks().entrySet()) {
             long first = e.getValue().iterator().next();
@@ -136,7 +161,8 @@ public final class WorldgenSmoke {
     private static boolean nearVein(ContinentPlan plan, int cx, int cz) {
         for (java.util.Set<Long> set : plan.veinChunks().values()) {
             for (long c : set) {
-                if (Math.abs(ContinentPlan.unpackX(c) - cx) <= 8 && Math.abs(ContinentPlan.unpackZ(c) - cz) <= 8) return true;
+                int reach = 1 + 96 / 16;
+                if (Math.abs(ContinentPlan.unpackX(c) - cx) <= reach && Math.abs(ContinentPlan.unpackZ(c) - cz) <= reach) return true;
             }
         }
         return false;

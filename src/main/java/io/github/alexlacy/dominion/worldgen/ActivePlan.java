@@ -16,10 +16,10 @@ public final class ActivePlan {
         return plan;
     }
 
-    public static ContinentPlan activate(long seed) {
+    public static ContinentPlan activate(long seed, PlannerConfig config) {
         ContinentPlan current = plan;
-        if (current == null || current.seed() != seed) {
-            current = ContinentPlan.create(seed, PlannerConfig.defaults());
+        if (current == null || current.seed() != seed || !current.config().equals(config)) {
+            current = ContinentPlan.create(seed, config);
             plan = current;
         }
         return current;
