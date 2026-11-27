@@ -7,8 +7,9 @@ public final class DominionConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.BooleanValue ENFORCE_PROTECTION = BUILDER
-            .comment("Enforce claim protection: outsiders can't break or place blocks in a claim, explosions and mobs spare claims.")
-            .define("enforceProtection", true);
+            .comment("Claim protection: outsiders can't break or place blocks in a claim, explosions and mobs spare claims.",
+                    "(Was enforceProtection, which builds before 40 wrote as false; renamed so old config files don't switch protection off.)")
+            .define("claimProtection", true);
 
     public static final ModConfigSpec.BooleanValue WILDERNESS_RULES = BUILDER
             .comment("In Dominion worlds, unclaimed land is wilderness: natural blocks can't be broken, placed blocks vanish after 10 to 30 minutes, and containers can't be placed.")

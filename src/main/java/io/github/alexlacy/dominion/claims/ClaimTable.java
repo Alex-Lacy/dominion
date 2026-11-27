@@ -90,12 +90,9 @@ public final class ClaimTable {
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
                     detail = owner.equals(me) ? "Yours." : "Owned by " + Claims.nameOf(owner) + " (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
-                } else if (overRoom(rooms, c, cb)) {
-                    kind = ClaimMapPayload.STRONGHOLD;
-                    detail = Claims.STRONGHOLD;
                 } else if (!info.claimable()) {
                     kind = ClaimMapPayload.SEA;
-                    detail = "Open sea or the commons around a stronghold: it can't be claimed.";
+                    detail = "Open sea: it can't be claimed.";
                 } else {
                     ClaimMap.Result r = map.check(me, c);
                     ClaimQuote.Quote q = r == ClaimMap.Result.OK ? s.quotes().quote(map, me, c) : null;
@@ -109,6 +106,10 @@ public final class ClaimTable {
                                 + (q.infill() ? " (infill discount)" : "") + ".\nPrice: " + ClaimCommands.items(q) + "."
                                 + (missing.isEmpty() ? "\nYou have everything." : "\nStill needed: " + String.join(", ", missing) + ".");
                     }
+                }
+                if (overRoom(rooms, c, cb)) {
+                    biome += ", stronghold";
+                    detail += "\n" + Claims.STRONGHOLD;
                 }
                 cells.add(new ClaimMapPayload.Cell(kind, biome, detail));
             }

@@ -81,7 +81,8 @@ public final class ProtectionEvents {
 
     static void onExplosion(ExplosionEvent.Detonate event) {
         Entity cause = event.getExplosion().getIndirectSourceEntity();
-        event.getAffectedBlocks().removeIf(pos -> !Territory.explosionMayBreak(pos, cause));
+        var center = event.getExplosion().center();
+        event.getAffectedBlocks().removeIf(pos -> !Territory.explosionMayBreak(pos, cause, center));
     }
 
     /**

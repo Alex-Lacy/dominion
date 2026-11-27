@@ -87,6 +87,9 @@ public final class Claims {
         quotes.setScale(() -> io.github.alexlacy.dominion.DominionConfig.CLAIM_PRICE_SCALE.getAsDouble());
         session = new Session(state, survey, quotes, overworld.getSeed());
         Territory.bind(state.map(), l.grid());
+        Dominion.LOGGER.info("Dominion protection: claims {}, wilderness rules {} (config/dominion-synced.toml: claimProtection, wildernessRules)",
+                io.github.alexlacy.dominion.DominionConfig.ENFORCE_PROTECTION.getAsBoolean() ? "ON" : "OFF",
+                io.github.alexlacy.dominion.DominionConfig.WILDERNESS_RULES.getAsBoolean() ? "ON" : "OFF");
         Dominion.LOGGER.info("Dominion claims: cells {} x {} chunks, {} claimable, fair share {} for {} players, founding gap {} cells, base price {} VP, {} cells claimed",
                 l.cellChunks(), l.cellChunks(), l.claimableCells(), Math.round(l.fairShare()), l.players(), l.foundingGapCells(),
                 String.format("%.2f", session.quotes().p0()), state.map().all().size());
@@ -108,10 +111,7 @@ public final class Claims {
         if (player.level().dimension() != Level.OVERWORLD) return "Found your territory in the overworld.";
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
-        if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea or over a stronghold.";
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++)
-                if (overStronghold(player.level(), new CellPos(cell.x() + dx, cell.z() + dz))) return STRONGHOLD;
+        if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, s.layout().foundingGapCells());
         return switch (r) {
             case OK -> {
@@ -148,7 +148,6 @@ public final class Claims {
         Session s = requireSession();
         ClaimQuote.Quote q = quote(player, cell);
         if (!q.ok()) return why(q.check());
-        if (overStronghold(player.level(), cell)) return STRONGHOLD;
         Inventory inv = player.getInventory();
         List<String> missing = missing(inv, q);
         if (!missing.isEmpty()) return "Still needed: " + String.join(", ", missing) + ".";
@@ -160,9 +159,9 @@ public final class Claims {
         return null;
     }
 
-    static final String STRONGHOLD = "That land is over a stronghold, the way to the End, and stays open to everyone.";
+    static final String STRONGHOLD = "A stronghold lies under this land. You can claim it, but the shaft down to its End portal room stays open to everyone: anyone may dig it and open its doors.";
 
-    /** Does the cell lie over a stronghold's End portal room? That ground stays a commons so everyone can reach the End. */
+    /** Does the cell lie over a stronghold's End portal room? It can be claimed, but the shaft stays open to all. */
     public static boolean overStronghold(net.minecraft.world.level.Level level, CellPos cell) {
         int cb = requireSession().layout().cellBlocks();
         int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;
@@ -189,7 +188,7 @@ public final class Claims {
             case ALREADY_CLAIMED -> "That cell is already claimed.";
             case NOT_CONTIGUOUS -> "New land must share an edge with land you own.";
             case NOT_FOUNDED -> "Place your Founding Stone first.";
-            case NOT_CLAIMABLE -> "That cell is open sea or over a stronghold, and can't be claimed.";
+            case NOT_CLAIMABLE -> "That cell is open sea and can't be claimed.";
             case TOO_CLOSE -> "Too close to another territory.";
             case ALREADY_FOUNDED -> "You already have a territory.";
         };

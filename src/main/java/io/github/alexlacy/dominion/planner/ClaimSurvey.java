@@ -117,13 +117,12 @@ public final class ClaimSurvey {
         return count;
     }
 
-    /** The stronghold sites; cells over their commons can't be claimed. */
+    /** The stronghold sites. Their land can be claimed; the shaft to the portal room stays open to all in game. */
     public java.util.List<Strongholds.Site> strongholds() {
         return strongholds;
     }
 
     private double claimableShare(int cx, int cz, int cellBlocks) {
-        if (Strongholds.inCommons(strongholds, cx * cellBlocks, cz * cellBlocks, (cx + 1) * cellBlocks - 1, (cz + 1) * cellBlocks - 1)) return 0;
         int n = 0, yes = 0;
         for (int bx = cx * cellBlocks; bx < (cx + 1) * cellBlocks; bx += STEP) {
             for (int bz = cz * cellBlocks; bz < (cz + 1) * cellBlocks; bz += STEP) {

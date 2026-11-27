@@ -20,7 +20,7 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 - The **claim table** (in settler's supplies, or craft a cartography table with a compass) shows a map of the 15 x 15 cells around it: yours, other players', open cells with their price, wilderness, sea and stronghold commons. Click a cell for details, and pay for any open cell on the map while you stand at the table. `/claim map` shows the same map anywhere, paying only for the cell you stand in.
 - Each player has a territory colour, used on maps and the territory outline. `/claim colour` shows yours, and `/claim colour <name>` picks another free one.
 - Founding gives settler's supplies: a crafting table, wooden pickaxe and axe, sticks, bread, seed for a crop that grows there and a pair of animals that breed there. Before founding, `/claim` tells you what grows, breeds and lies underground where you stand.
-- Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; explosions and mobs spare it; trees don't grow across borders. Nothing crosses a border on its own either: water and lava stop at it, fire won't burn or spread over it, pistons won't push or pull anything over it, hoppers and dispensers won't feed or fire into a neighbour's land, double chests can't join across it, a Nether portal never opens its exit in someone else's land, and a bad omen can't start a raid there. In your land, outsiders can't hurt you, but you can hurt trespassers.
+- Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; mobs spare it; explosions only break blocks in the land of whoever set them off (your own TNT, or a dispenser's, in your own land), never across a border, never in the wilderness, and creepers break nothing; trees don't grow across borders. Nothing crosses a border on its own either: water and lava stop at it, fire won't burn or spread over it, pistons won't push or pull anything over it, hoppers and dispensers won't feed or fire into a neighbour's land, double chests can't join across it, a Nether portal never opens its exit in someone else's land, and a bad omen can't start a raid there. In your land, outsiders can't hurt you, but you can hurt trespassers.
 - Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
 
 ### Scarcity
@@ -65,7 +65,7 @@ Every new Dominion world also writes `dominion-map.png` into its world folder wh
 
 `config/dominion-worldgen.toml` (created on first launch) holds the defaults the Customize screen starts from, and the settings a dedicated server uses: `players`, `worldSize`, `landFraction`, `oreAmount`, `veinSize`, `veinCount` (fewer and bigger, or more and smaller), `veinShape` (upright ore bodies for quarries, or flat seams), the biome list (`regions`, with each biome's climate band and terrain) and `veins` (veins for 4 players, ore blocks per player, home biomes). `fixedRegionSize` forces a region size and ignores players and world size. A world keeps the settings it was created with, so editing the file never changes an existing map.
 
-The other Dominion config file in `config/` (not the worldgen one) has `enforceProtection` and `wildernessRules`.
+The other Dominion config file in `config/` (not the worldgen one) has `claimProtection` and `wildernessRules`.
 
 What's here:
 
@@ -92,7 +92,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `enforceProtection` | true | Claim protection and border rules |
+| `claimProtection` | true | Claim protection and border rules |
 | `wildernessRules` | true | Natural wilderness blocks can't be broken; placed ones decay; no chests |
 | `wildernessDecayMinMinutes`, `wildernessDecayMaxMinutes` | 10, 30 | How long a block placed in the wilderness lasts |
 | `claimPriceScale` | 1.0 | Multiplies every claim price |

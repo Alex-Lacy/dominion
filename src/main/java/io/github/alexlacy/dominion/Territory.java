@@ -80,11 +80,13 @@ public final class Territory {
     /** canBreak without the creative-mode pass, to tell a creative player when they've skipped protection. */
     public static boolean canBreakAsSurvival(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level)) return true;
+        // The shaft down to a stronghold's End portal room stays open to everyone, claimed or not.
+        if (level instanceof net.minecraft.server.level.ServerLevel shaftLevel
+                && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true;
         Optional<UUID> owner = ownerAt(pos);
         if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
-        return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos)
-                || io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(sl, pos); // the way down to the End
+        return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
     }
 
     /** May the actor place a block at pos? Claims: owner only. Wilderness: yes (it will decay), but no containers. */
@@ -99,6 +101,8 @@ public final class Territory {
     /** May the actor open, press or use the block at pos (chests, doors, buttons, beds)? Owner only, in a claim. */
     public static boolean canUse(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level) || bypass(actor)) return true;
+        if (level instanceof net.minecraft.server.level.ServerLevel shaftLevel
+                && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true; // doors on the way to the End
         Optional<UUID> owner = ownerAt(pos);
         return owner.isEmpty() || (actor != null && owner.get().equals(actor.getUUID()));
     }
@@ -136,13 +140,20 @@ public final class Territory {
         return actor instanceof net.minecraft.world.entity.player.Player p && p.isCreative();
     }
 
-    /** Explosions break nothing outside the territory of whoever caused them. */
-    public static boolean explosionMayBreak(BlockPos pos, @Nullable Entity cause) {
+    /**
+     * Explosions break blocks only in the land of whoever set them off: a player's own TNT in their own land.
+     * With no player behind it (a dispenser, redstone, fire), it counts as the land it went off in, so it can
+     * break that land and nothing across the border. Wilderness and other players' land are never damaged,
+     * and a mob (a creeper) breaks nothing.
+     */
+    public static boolean explosionMayBreak(BlockPos pos, @Nullable Entity cause, net.minecraft.world.phys.Vec3 center) {
         if (!DominionConfig.ENFORCE_PROTECTION.getAsBoolean()) {
             return true;
         }
         Optional<UUID> owner = ownerAt(pos);
-        return owner.isPresent() && cause != null && owner.get().equals(cause.getUUID());
+        if (owner.isEmpty()) return false;
+        if (cause != null) return owner.get().equals(cause.getUUID());
+        return owner.equals(ownerAt(BlockPos.containing(center)));
     }
 
     public static boolean isClaimed(BlockPos pos) {

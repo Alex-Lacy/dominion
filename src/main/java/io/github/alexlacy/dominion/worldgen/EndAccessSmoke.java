@@ -55,37 +55,45 @@ public final class EndAccessSmoke {
             boolean valid = start != null && start.isValid();
             boolean portalRoom = valid && start.getPieces().stream().anyMatch(pc -> pc.getClass().getSimpleName().contains("PortalRoom"));
             var box = StrongholdSites.box(overworld, s);
-            // The shaft: over the portal room. Elsewhere over the stronghold, wilderness rules as usual.
-            var room = StrongholdSites.portalRoom(overworld, s);
-            int rx = StrongholdSites.isNone(room) ? s.x() : (room.minX() + room.maxX()) / 2, rz = StrongholdSites.isNone(room) ? s.z() : (room.minZ() + room.maxZ()) / 2;
+            // The shaft over the portal room is open to everyone, even inside someone's claim; elsewhere over the
+            // stronghold, the usual rules. The land itself can be claimed.
+            var shaft = StrongholdSites.portalRoom(overworld, s);
+            boolean hasShaft = !StrongholdSites.isNone(shaft);
+            int rx = hasShaft ? (shaft.minX() + shaft.maxX()) / 2 : s.x(), rz = hasShaft ? (shaft.minZ() + shaft.maxZ()) / 2 : s.z();
             int top = overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, rx, rz);
             BlockPos surface = new BlockPos(rx, top - 1, rz);
-            BlockPos deep = new BlockPos(rx, StrongholdSites.isNone(room) ? box.minY() : room.minY() + 8, rz);
-            int ox = StrongholdSites.isNone(room) ? box.maxX() + 40 : room.maxX() + 16;
+            BlockPos deep = new BlockPos(rx, hasShaft ? shaft.minY() + 8 : box.minY(), rz);
+            int ox = hasShaft ? shaft.maxX() + 16 : box.maxX() + 40;
             BlockPos away = new BlockPos(ox, overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ox, rz) - 1, rz);
-            boolean digSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, null);
-            boolean digDeep = io.github.alexlacy.dominion.Territory.canBreak(overworld, deep, null);
-            boolean digAway = io.github.alexlacy.dominion.Territory.canBreak(overworld, away, null)
-                    && !io.github.alexlacy.dominion.Territory.isClaimed(away);
-            boolean land = plan.landness(s.x(), s.z()) > 0;
-            boolean unclaimable = session != null && !session.survey().cell(session.layout().grid().cellOfBlock(s.x(), s.z())).claimable();
-            // Every cell over the portal room is refused too (it can be 100 blocks from the site).
-            var room = StrongholdSites.portalRoom(overworld, s);
-            if (StrongholdSites.isNone(room)) unclaimable = false;
-            else if (session != null) {
-                var g = session.layout().grid();
-                for (var c : java.util.List.of(g.cellOfBlock(room.minX(), room.minZ()), g.cellOfBlock(room.maxX(), room.maxZ()),
-                        g.cellOfBlock(room.minX(), room.maxZ()), g.cellOfBlock(room.maxX(), room.minZ()))) {
-                    if (!io.github.alexlacy.dominion.claims.Claims.overStronghold(overworld, c)) unclaimable = false;
-                }
+            var stranger = net.neoforged.neoforge.common.util.FakePlayerFactory.get(overworld,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-end-stranger".getBytes()), "end_stranger"));
+            var owner = java.util.UUID.nameUUIDFromBytes("dominion-end-owner".getBytes());
+            // Claim the shaft's cell for someone else, as a player might, then check a stranger can still dig it.
+            var realMap = io.github.alexlacy.dominion.Territory.claims();
+            var grid = io.github.alexlacy.dominion.Territory.grid();
+            var test = new io.github.alexlacy.dominion.core.ClaimMap();
+            test.forceClaim(owner, grid.cellOfBlock(rx, rz));
+            test.forceClaim(owner, grid.cellOfBlock(ox, rz));
+            boolean digSurface, digDeep, digAway, useInShaft;
+            io.github.alexlacy.dominion.Territory.bind(test, grid);
+            try {
+                digSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, stranger);
+                digDeep = io.github.alexlacy.dominion.Territory.canBreak(overworld, deep, stranger);
+                digAway = io.github.alexlacy.dominion.Territory.canBreak(overworld, away, stranger);
+                useInShaft = io.github.alexlacy.dominion.Territory.canUse(overworld, deep, stranger);
+            } finally {
+                io.github.alexlacy.dominion.Territory.bind(realMap, grid);
             }
+            boolean land = plan.landness(s.x(), s.z()) > 0;
+            boolean claimable = session != null && session.survey().cell(grid.cellOfBlock(rx, rz)).claimable();
             var eye = overworld.getChunkSource().getGenerator().findNearestMapStructure(overworld,
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
-            out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, portal room and its cells unclaimable %b, "
-                    + "dig from the surface %b, dig at its floor %b, dig 16 blocks off the shaft %b, located from 400 blocks away %b%n",
-                    s.x(), s.z(), land, valid, portalRoom, box, unclaimable, digSurface, digDeep, digAway, eyeFinds));
-            if (!land || !valid || !portalRoom || !unclaimable || !digSurface || !digDeep || digAway || !eyeFinds) ok = false;
+            out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, its land claimable %b; "
+                    + "with the shaft claimed by someone else, a stranger may dig it from the surface %b, at its floor %b, open doors in it %b, "
+                    + "dig 16 blocks off the shaft %b; located from 400 blocks away %b%n",
+                    s.x(), s.z(), land, valid, portalRoom, box, claimable, digSurface, digDeep, useInShaft, digAway, eyeFinds));
+            if (!land || !valid || !portalRoom || !claimable || !digSurface || !digDeep || !useInShaft || digAway || !eyeFinds) ok = false;
         }
         return ok;
     }

@@ -8,7 +8,7 @@ import io.github.alexlacy.dominion.core.CellPos;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The End stays reachable: strongholds sit under the continent, in unclaimable commons, away from founding spots. */
+/** The End stays reachable: strongholds sit under the continent, away from founding spots; their land can be claimed but the portal-room shaft stays open. */
 class StrongholdsTest {
     @Test
     void everyWorldGetsStrongholdsOnLandInACommons() {
@@ -26,7 +26,7 @@ class StrongholdsTest {
                         assertTrue(nearest >= Math.min(Strongholds.COMMONS_RADIUS, 0.5 * plan.config().regionSizeBlocks()), w + ": stronghold " + s + " only " + nearest + " from a region centre");
                         var grid = survey.layout().grid();
                         CellPos c = grid.cellOfBlock(s.x(), s.z());
-                        assertFalse(survey.cell(c).claimable(), w + ": the cell over a stronghold can be claimed");
+                        assertTrue(survey.cell(c).claimable(), w + ": the cell over a stronghold cannot be claimed");
                     }
                     if (seed == 7) System.out.printf("%s: strongholds %s, continent radius %.0f%n", w, sites, plan.continentRadius());
                 }

@@ -37,6 +37,8 @@ jobs:
             rm -rf run-smoke && mkdir -p run-smoke/config
             echo "players = $players" > run-smoke/config/dominion-worldgen.toml
             if [ "$run" = "1s" ]; then printf 'worldSize = 0.5\nregionSize = 768\n' >> run-smoke/config/dominion-worldgen.toml; fi
+            # An old config file, as builds before 40 wrote it: protection must still come on.
+            echo "enforceProtection = false" > run-smoke/config/dominion-synced.toml
             echo 'eula=true' > run-smoke/eula.txt
             printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nspawn-protection=0\nmax-tick-time=-1\n' > run-smoke/server.properties
             timeout 15m ./gradlew runSmokeServer || true
@@ -65,6 +67,7 @@ jobs:
           echo 'eula=true' > eula.txt
           printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nmax-tick-time=-1\n' > server.properties
           printf 'players = 4\n' > config/dominion-worldgen.toml
+          printf 'enforceProtection = false\n' > config/dominion-synced.toml
           printf '\n-Ddominion.smoke=true\n' >> user_jvm_args.txt
           timeout 15m ./run.sh nogui > server.log 2>&1 || true
           grep -E 'Loading [0-9]+ mods|dominion' server.log | head -5

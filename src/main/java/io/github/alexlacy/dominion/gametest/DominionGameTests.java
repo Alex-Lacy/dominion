@@ -104,8 +104,9 @@ public final class DominionGameTests {
             BlockPos rel = new BlockPos(1, 1, 1);
             helper.setBlock(rel, Blocks.DIRT);
             Vec3 at = helper.absoluteVec(new Vec3(1.5, 2.5, 1.5));
-            helper.getLevel().explode(null, null, null, at, 3f, false, Level.ExplosionInteraction.TNT);
-            check(helper, helper.getBlockState(rel).is(Blocks.DIRT), "explosion with no owner broke a block inside a claim");
+            Player outsider = helper.makeMockPlayer(GameType.SURVIVAL);
+            helper.getLevel().explode(outsider, null, null, at, 3f, false, Level.ExplosionInteraction.TNT);
+            check(helper, helper.getBlockState(rel).is(Blocks.DIRT), "an outsider's explosion broke a block inside a claim");
         });
         helper.succeed();
     }
