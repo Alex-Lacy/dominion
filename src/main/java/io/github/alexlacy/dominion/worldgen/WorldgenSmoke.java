@@ -235,6 +235,7 @@ public final class WorldgenSmoke {
         ok &= checkClaims(level, plan, out);
         ok &= checkScarcity(level, plan, out);
         ok &= io.github.alexlacy.dominion.border.BorderSmoke.run(level, out);
+        ok &= EndAccessSmoke.run(level, plan, out);
         return ok;
     }
 
