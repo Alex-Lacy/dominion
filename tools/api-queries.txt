@@ -1,18 +1,9 @@
-jars:
-org/spongepowered/asm/mixin/MixinEnvironment$CompatibilityLevel
-grep:net/minecraft/world/level/portal/PortalForcer:private|ServerLevel
-grep:net/minecraft/world/entity/raid/Raid:stop|isStopped
-grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:void tick|triggerEvent|randomTick
-grep:net/neoforged/neoforge/common/util/BlockSnapshot:create
-grep:net/neoforged/neoforge/event/level/BlockEvent$EntityPlaceEvent:EntityPlaceEvent[(]|getPlacedBlock|getBlockSnapshot
-grep:net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickItem:RightClickItem[(]|getItemStack
-grep:net/minecraft/world/level/block/ChestBlock:getConnectedDirection|TYPE|FACING
-grep:net/minecraft/world/entity/Entity: pick[(]|setYRot|setXRot|snapTo|moveTo|setPos[(]
-grep:net/minecraft/world/entity/player/Player:blockInteractionRange
-grep:net/neoforged/neoforge/event/EventHooks:fireFluidPlaceBlockEvent|onPistonMovePre
-grep:net/minecraft/world/level/block/entity/HopperBlockEntity:HopperBlockEntity[(]|setItem|getItem[(]
-grep:net/minecraft/world/level/block/HopperBlock:FACING
-grep:net/minecraft/world/level/block/DispenserBlock:FACING
-grep:net/minecraft/world/level/block/piston/PistonBaseBlock:FACING|EXTENDED
-grep:net/minecraft/util/BlockUtil$FoundRectangle:minCorner|axis1Size|axis2Size
-grep:net/minecraft/world/level/material/FlowingFluid:FALLING|getAmount
+grep:net/minecraft/world/level/gamerules/GameRules:FIRE|RAID|set[(]|get[(]
+method:net/minecraft/server/level/ServerLevel:canSpreadFireAround
+grep:net/minecraft/world/level/gamerules/GameRule:id|getId|public
+grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:boolean triggerEvent
+grep:net/minecraft/world/entity/Entity:void setYRot|void setXRot|void setPos[(]|getEyePosition|getViewVector|snapTo
+grep:net/minecraft/world/level/ClipContext:ClipContext[(]
+grep:net/minecraft/world/item/BucketItem:content|getContent|getFluid
+grep:net/neoforged/neoforge/event/level/PistonEvent$PistonMoveType:EXTEND|RETRACT|isExtend
+grep:net/minecraft/server/level/ServerLevel:setWeatherParameters|resetWeatherCycle
