@@ -10,19 +10,21 @@ class PresetTextTest {
     @Test
     void defaultPresetRoundTrips() {
         assertEquals(DefaultPreset.REGIONS, PresetText.parseRegions(PresetText.formatRegions(DefaultPreset.REGIONS)));
-        assertEquals(DefaultPreset.VEINS, PresetText.parseVeins(PresetText.formatVeins(DefaultPreset.VEINS)));
+        assertEquals(DefaultPreset.VEINS, PresetText.parseVeinTypes(PresetText.formatVeinTypes(DefaultPreset.VEINS)));
+        var sized = PlannerConfig.defaults().veins();
+        assertEquals(sized, PresetText.parseVeins(PresetText.formatVeins(sized)));
     }
 
     @Test
     void shortBiomeNamesGetTheMinecraftNamespace() {
         assertEquals(new RegionSpec("minecraft:plains", Band.TEMPERATE, RegionSpec.Kind.LAND, Terrain.FLAT), PresetText.parseRegion("plains temperate"));
-        assertEquals("minecraft:swamp", PresetText.parseVein("coal 2 40 swamp").homes().get(0));
+        assertEquals("minecraft:swamp", PresetText.parseVein("coal 2 40 900 swamp").homes().get(0));
     }
 
     @Test
     void badLinesSayWhatIsWrong() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> PresetText.parseVein("coal 2"));
-        assertTrue(e.getMessage().contains("<name>"));
+        assertTrue(e.getMessage().contains("<ore>"));
         assertThrows(IllegalArgumentException.class, () -> PresetText.parseRegion("minecraft:plains TROPICAL"));
     }
 

@@ -9,7 +9,8 @@ import java.util.Locale;
  * The one-line text forms used in the config file and in saved worlds.
  * Region: "minecraft:plains TEMPERATE FLAT" or "minecraft:mushroom_fields WET FLAT island" (terrain optional,
  * see {@link Terrain}; defaults to the biome's usual shape).
- * Vein:   "coal 3 96 minecraft:swamp,minecraft:plains" (name, veins per home region, radius in blocks, home biomes).
+ * Vein type (config): "coal 3 3750 minecraft:swamp,minecraft:plains" (ore, veins per home for 4 players, ore blocks per player, homes).
+ * Vein (saved world): "coal 3 33 1667 minecraft:swamp,minecraft:plains" (ore, veins per home, radius, ore blocks per vein, homes).
  */
 public final class PresetText {
     private PresetText() {}
@@ -41,21 +42,48 @@ public final class PresetText {
         return r.biome() + " " + r.band() + " " + r.terrain() + (r.kind() == RegionSpec.Kind.ISLAND ? " island" : "");
     }
 
+    /** A world's sized vein: "<ore> <veins per home> <radius> <ore blocks per vein> <homes>". */
     public static VeinSpec parseVein(String line) {
         String[] p = line.trim().split("\\s+");
-        if (p.length != 4) {
-            throw new IllegalArgumentException("vein should be '<name> <per home> <radius> <biome,biome,...>': " + line);
+        if (p.length != 5) {
+            throw new IllegalArgumentException("vein should be '<ore> <veins per home> <radius> <ore blocks per vein> <biome,biome,...>': " + line);
         }
-        int perHome = Integer.parseInt(p[1]);
-        int radius = Integer.parseInt(p[2]);
-        if (perHome < 0 || radius < 4) throw new IllegalArgumentException("vein needs per home >= 0 and radius >= 4: " + line);
-        List<String> homes = new ArrayList<>();
-        for (String h : p[3].split(",")) if (!h.isBlank()) homes.add(biomeId(h.trim()));
-        return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes, perHome, radius);
+        int perHome = Integer.parseInt(p[1]), radius = Integer.parseInt(p[2]), blocks = Integer.parseInt(p[3]);
+        if (perHome < 0 || radius < 4 || blocks < 1) throw new IllegalArgumentException("vein numbers out of range: " + line);
+        return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes(p[4]), perHome, radius, blocks);
     }
 
     public static String format(VeinSpec v) {
-        return v.name() + " " + v.perHome() + " " + v.radius() + " " + String.join(",", v.homes());
+        return v.name() + " " + v.perHome() + " " + v.radius() + " " + v.oreBlocks() + " " + String.join(",", v.homes());
+    }
+
+    /** A configured vein type: "<ore> <veins per home for 4 players> <ore blocks per player> <homes>". */
+    public static OreVeinType parseVeinType(String line) {
+        String[] p = line.trim().split("\\s+");
+        if (p.length != 4) {
+            throw new IllegalArgumentException("vein should be '<ore> <veins per home for 4 players> <ore blocks per player> <biome,biome,...>': " + line);
+        }
+        int perHome = Integer.parseInt(p[1]), perPlayer = Integer.parseInt(p[2]);
+        if (perHome < 0 || perPlayer < 0) throw new IllegalArgumentException("vein numbers can't be negative: " + line);
+        return new OreVeinType(p[0].toLowerCase(Locale.ROOT), homes(p[3]), perHome, perPlayer);
+    }
+
+    public static String format(OreVeinType v) {
+        return v.name() + " " + v.perHomeFor4() + " " + v.blocksPerPlayer() + " " + String.join(",", v.homes());
+    }
+
+    public static List<OreVeinType> parseVeinTypes(List<String> lines) {
+        return lines.stream().filter(l -> !l.isBlank()).map(PresetText::parseVeinType).toList();
+    }
+
+    public static List<String> formatVeinTypes(List<OreVeinType> types) {
+        return types.stream().map(PresetText::format).toList();
+    }
+
+    private static List<String> homes(String csv) {
+        List<String> homes = new ArrayList<>();
+        for (String h : csv.split(",")) if (!h.isBlank()) homes.add(biomeId(h.trim()));
+        return homes;
     }
 
     public static List<RegionSpec> parseRegions(List<String> lines) {

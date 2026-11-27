@@ -25,9 +25,6 @@ public record PlannerConfig(int regionSizeBlocks, double landFractionOfBorder, L
     /** Region size for {@link #BASE_PLAYERS} players: a continent about 1,300 blocks across. */
     public static final int BASE_REGION_SIZE = 192;
 
-    /** Vein radius cap before the vein-size setting, so a vein holds about the same ore whatever the group size. */
-    public static final int MAX_BASE_VEIN_RADIUS = (int) (0.3 * BASE_REGION_SIZE);
-
     /** The 4-player world. */
     public static PlannerConfig defaults() {
         return forPlayers(BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
@@ -50,25 +47,17 @@ public record PlannerConfig(int regionSizeBlocks, double landFractionOfBorder, L
      * @param sizeScale  multiplies the width (1 = the standard amount of land per player)
      * @param oreAmount  multiplies the number of veins (1 = standard)
      * @param veinSize   multiplies each vein's radius (1 = standard)
-     * @param veins      vein counts as written for {@link #BASE_PLAYERS} players
+     * @param veins      ore vein types; counts per home are written for {@link #BASE_PLAYERS} players
      */
     public static PlannerConfig forPlayers(int players, double sizeScale, double landFraction, double oreAmount, double veinSize,
-                                           List<RegionSpec> regions, List<VeinSpec> veins) {
+                                           List<RegionSpec> regions, List<OreVeinType> veins) {
         int p = Math.max(1, players);
         int regionSize = Math.max(64, (int) Math.round(BASE_REGION_SIZE * Math.sqrt(p / (double) BASE_PLAYERS) * sizeScale));
-        double countScale = oreAmount * p / BASE_PLAYERS;
-        List<VeinSpec> scaled = veins.stream().map(v -> new VeinSpec(v.name(), v.homes(),
-                v.perHome() == 0 ? 0 : Math.max(1, (int) Math.round(v.perHome() * countScale)),
-                Math.max(8, (int) Math.round(Math.min(Math.min(v.radius(), MAX_BASE_VEIN_RADIUS) * veinSize, 0.3 * regionSize))))).toList();
-        return new PlannerConfig(regionSize, landFraction, regions, scaled);
+        return new PlannerConfig(regionSize, landFraction, regions, OreEconomy.size(veins, p, oreAmount, veinSize, regionSize));
     }
 
     public PlannerConfig withRegionSize(int blocks) {
         return new PlannerConfig(blocks, landFractionOfBorder, regions, veins);
     }
 
-    public PlannerConfig withVeinSizeScale(double scale) {
-        return new PlannerConfig(regionSizeBlocks, landFractionOfBorder, regions,
-                veins.stream().map(v -> new VeinSpec(v.name(), v.homes(), v.perHome(), Math.max(8, (int) Math.round(v.radius() * scale)))).toList());
-    }
 }

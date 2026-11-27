@@ -218,9 +218,10 @@ public final class WorldgenSmoke {
                 }
             }
             int total = ores.values().stream().mapToInt(Integer::intValue).sum();
-            out.append(String.format("vein %s (%d planned, radius %d): first one centred %d %d %d has %d ore blocks %s, %d near the surface%n",
-                    e.getKey(), e.getValue().size(), shape.radius(), shape.x(), shape.y(), shape.z(), total, ores, nearSurface));
-            if (total < 150 || nearSurface > 0) ok = false;
+            int target = OreVeinStructure.spec(plan, e.getKey()).oreBlocks();
+            out.append(String.format("vein %s (%d planned, radius %d): first one centred %d %d %d has %d ore blocks (target %d, %.0f%%) %s, %d near the surface%n",
+                    e.getKey(), e.getValue().size(), shape.radius(), shape.x(), shape.y(), shape.z(), total, target, 100.0 * total / target, ores, nearSurface));
+            if (total < 0.5 * target || total > 1.5 * target || nearSurface > 0) ok = false;
             if (e.getKey().equals("iron")) {
                 int left = DominionCommands.strip(level, shape.box().minX(), shape.box().minY(), shape.box().minZ(),
                         shape.box().maxX(), shape.box().maxY(), shape.box().maxZ());

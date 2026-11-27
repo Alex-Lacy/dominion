@@ -5,7 +5,7 @@ import io.github.alexlacy.dominion.planner.DefaultPreset;
 import io.github.alexlacy.dominion.planner.PlannerConfig;
 import io.github.alexlacy.dominion.planner.PresetText;
 import io.github.alexlacy.dominion.planner.RegionSpec;
-import io.github.alexlacy.dominion.planner.VeinSpec;
+import io.github.alexlacy.dominion.planner.OreVeinType;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -30,11 +30,12 @@ public final class WorldgenConfig {
             .defineInRange("landFraction", 0.55, 0.1, 0.9);
 
     public static final ModConfigSpec.DoubleValue ORE_AMOUNT = BUILDER
-            .comment("Multiplies the number of ore veins. 1 is standard.")
+            .comment("Multiplies the ore in every vein. 1 is standard (2.5x what players need in a season).")
             .defineInRange("oreAmount", 1.0, 0.1, 10.0);
 
     public static final ModConfigSpec.DoubleValue VEIN_SIZE = BUILDER
-            .comment("Multiplies each vein's size. 1 is standard. Veins never grow past about a third of their region.")
+            .comment("Multiplies each vein's size; the same ore is spread thinner or packed tighter. 1 is standard.",
+                    "Veins never grow past about a third of their region, or shrink until they'd be solid ore.")
             .defineInRange("veinSize", 1.0, 0.25, 4.0);
 
     public static final ModConfigSpec.IntValue REGION_SIZE = BUILDER
@@ -50,10 +51,11 @@ public final class WorldgenConfig {
                     o -> o instanceof String s && validRegion(s));
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VEINS = BUILDER
-            .comment("Ore veins for a 4-player world, one per line: '<ore> <veins per home region> <radius in blocks> <home biomes, comma separated>'.",
-                    "Vein counts scale with players and oreAmount; radius scales with veinSize.",
+            .comment("Ore veins, one per line: '<ore> <veins per home region for 4 players> <ore blocks per player> <home biomes, comma separated>'.",
+                    "Vein counts scale with players. Total ore = players x ore blocks per player x oreAmount, split evenly over the veins.",
+                    "Default ore per player is 2.5x what a player needs in a 16-week season (see OreEconomy in the source).",
                     "Ores: coal, iron, copper, gold, redstone, lapis, diamond. Ore appears nowhere else.")
-            .defineList("veins", PresetText.formatVeins(DefaultPreset.VEINS), () -> "coal 1 32 minecraft:plains",
+            .defineList("oreVeins", PresetText.formatVeinTypes(DefaultPreset.VEINS), () -> "coal 1 1000 minecraft:plains",
                     o -> o instanceof String s && validVein(s));
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -71,7 +73,7 @@ public final class WorldgenConfig {
 
     private static boolean validVein(String s) {
         try {
-            return OreVeinPiece.knownOre(PresetText.parseVein(s).name());
+            return OreVeinPiece.knownOre(PresetText.parseVeinType(s).name());
         } catch (RuntimeException e) {
             return false;
         }
@@ -79,7 +81,7 @@ public final class WorldgenConfig {
 
     /** What a new world starts from: the config file's values, or the defaults if it isn't loaded. */
     public record Inputs(int players, double worldSize, double landFraction, double oreAmount, double veinSize, int regionSize,
-                         List<RegionSpec> regions, List<VeinSpec> baseVeins) {
+                         List<RegionSpec> regions, List<OreVeinType> baseVeins) {
         public static Inputs defaults() {
             return new Inputs(PlannerConfig.BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, 0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
         }
@@ -93,7 +95,7 @@ public final class WorldgenConfig {
     public static Inputs inputs() {
         try {
             return new Inputs(PLAYERS.get(), WORLD_SIZE.get(), LAND_FRACTION.get(), ORE_AMOUNT.get(), VEIN_SIZE.get(), REGION_SIZE.get(),
-                    PresetText.parseRegions(List.copyOf(REGIONS.get())), PresetText.parseVeins(List.copyOf(VEINS.get())));
+                    PresetText.parseRegions(List.copyOf(REGIONS.get())), PresetText.parseVeinTypes(List.copyOf(VEINS.get())));
         } catch (RuntimeException e) {
             Dominion.LOGGER.warn("dominion-worldgen.toml not usable yet ({}); using default world settings", e.toString());
             return Inputs.defaults();

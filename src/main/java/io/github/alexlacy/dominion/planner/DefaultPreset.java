@@ -47,14 +47,19 @@ public final class DefaultPreset {
             new RegionSpec("minecraft:wooded_badlands", Band.ARID, RegionSpec.Kind.LAND),
             new RegionSpec("minecraft:mushroom_fields", Band.WET, RegionSpec.Kind.ISLAND));
 
-    public static final List<VeinSpec> VEINS = List.of(
-            new VeinSpec("coal", List.of("minecraft:swamp", "minecraft:old_growth_pine_taiga", "minecraft:plains"), 3, 96),
-            new VeinSpec("iron", List.of("minecraft:badlands", "minecraft:windswept_hills", "minecraft:savanna_plateau"), 2, 64),
-            new VeinSpec("copper", List.of("minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna"), 2, 80),
-            new VeinSpec("gold", List.of("minecraft:wooded_badlands", "minecraft:jagged_peaks"), 2, 48),
-            new VeinSpec("redstone", List.of("minecraft:desert", "minecraft:dark_forest"), 2, 40),
-            new VeinSpec("lapis", List.of("minecraft:snowy_slopes", "minecraft:jungle"), 2, 40),
-            new VeinSpec("diamond", List.of("minecraft:frozen_peaks", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga"), 1, 24));
+    /** Ore vein types; ore per player comes from {@link OreEconomy}. Veins per home are for 4 players. */
+    public static final List<OreVeinType> VEINS = List.of(
+            vein("coal", 3, "minecraft:swamp", "minecraft:old_growth_pine_taiga", "minecraft:plains"),
+            vein("iron", 2, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:savanna_plateau"),
+            vein("copper", 2, "minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna"),
+            vein("gold", 2, "minecraft:wooded_badlands", "minecraft:jagged_peaks"),
+            vein("redstone", 2, "minecraft:desert", "minecraft:dark_forest"),
+            vein("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle"),
+            vein("diamond", 1, "minecraft:frozen_peaks", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga"));
+
+    private static OreVeinType vein(String name, int perHome, String... homes) {
+        return new OreVeinType(name, List.of(homes), perHome, OreEconomy.blocksPerPlayer(name));
+    }
 
     private DefaultPreset() {}
 }
