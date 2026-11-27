@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
@@ -21,8 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * /dominion where | regions | tp <biome> | vein <ore> [n] | map. For operators, to look around a
- * Dominion world without exploring all of it.
+ * /dominion where | regions | tp <biome> | vein <ore> [n] | map | flyspeed <x> | strip <radius> | strip vein <ore> [n].
+ * For operators (cheats on), to look around a Dominion world without exploring all of it. strip can't be undone.
  */
 public final class DominionCommands {
     private DominionCommands() {}
@@ -37,6 +38,16 @@ public final class DominionCommands {
                 .then(Commands.literal("where").executes(DominionCommands::where))
                 .then(Commands.literal("regions").executes(DominionCommands::regions))
                 .then(Commands.literal("map").executes(DominionCommands::map))
+                .then(Commands.literal("flyspeed").then(Commands.argument("multiplier", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0.1f, 20f))
+                        .executes(c -> flySpeed(c, com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "multiplier")))))
+                .then(Commands.literal("strip")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
+                                .executes(c -> stripAround(c, IntegerArgumentType.getInteger(c, "radius"))))
+                        .then(Commands.literal("vein").then(Commands.argument("ore", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : plan().veinChunks().keySet(), b))
+                                .executes(c -> stripVein(c, 1))
+                                .then(Commands.argument("number", IntegerArgumentType.integer(1))
+                                        .executes(c -> stripVein(c, IntegerArgumentType.getInteger(c, "number")))))))
                 .then(Commands.literal("tp").then(Commands.argument("biome", StringArgumentType.greedyString())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(biomeNames(), b))
                         .executes(DominionCommands::tpBiome)))
@@ -45,6 +56,72 @@ public final class DominionCommands {
                         .executes(c -> tpVein(c, 1))
                         .then(Commands.argument("number", IntegerArgumentType.integer(1))
                                 .executes(c -> tpVein(c, IntegerArgumentType.getInteger(c, "number")))))));
+    }
+
+    /** Largest radius /dominion strip accepts: a 97-block cube, under a million blocks. */
+    public static final int MAX_STRIP_RADIUS = 48;
+
+    private static int flySpeed(CommandContext<CommandSourceStack> c, float multiplier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = c.getSource().getPlayerOrException();
+        player.getAbilities().setFlyingSpeed(0.05f * multiplier);
+        player.onUpdateAbilities();
+        c.getSource().sendSuccess(() -> Component.literal("Flying speed set to " + multiplier + "x (1 is normal)."), false);
+        return 1;
+    }
+
+    /**
+     * Removes every block that isn't ore in a box, so veins hang in the air to look at. Test worlds only:
+     * it can't be undone. Returns the number of ore blocks left.
+     */
+    public static int strip(ServerLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        minY = Math.max(minY, level.getMinY() + 1);
+        maxY = Math.min(maxY, level.getMaxY() - 1);
+        int ores = 0;
+        net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    pos.set(x, y, z);
+                    var state = level.getBlockState(pos);
+                    if (state.isAir()) continue;
+                    if (WorldgenSmoke.isOre(state)) {
+                        ores++;
+                    } else {
+                        level.setBlock(pos, air, 2 | 16);
+                    }
+                }
+            }
+        }
+        return ores;
+    }
+
+    private static int stripAround(CommandContext<CommandSourceStack> c, int r) {
+        CommandSourceStack s = c.getSource();
+        BlockPos p = BlockPos.containing(s.getPosition());
+        int ores = strip(s.getLevel(), p.getX() - r, p.getY() - r, p.getZ() - r, p.getX() + r, p.getY() + r, p.getZ() + r);
+        s.sendSuccess(() -> Component.literal("Stripped everything but ore within " + r + " blocks; " + ores + " ore blocks left."), true);
+        return ores;
+    }
+
+    private static int stripVein(CommandContext<CommandSourceStack> c, int n) {
+        CommandSourceStack s = c.getSource();
+        if (!needPlan(s)) return 0;
+        String ore = StringArgumentType.getString(c, "ore");
+        long[] v = veinChunk(plan(), ore, n);
+        if (v == null) {
+            s.sendFailure(Component.literal("No " + ore + " vein number " + n + ". Ores: " + plan().veinChunks().keySet()));
+            return 0;
+        }
+        ServerLevel level = s.getServer().overworld();
+        OreVeinPiece.Shape shape = OreVeinStructure.shapeIn(level, plan(), ore, (int) v[0], (int) v[1]);
+        var box = shape.box();
+        int ores = strip(level, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+        int x = shape.x(), z = shape.z(), y = box.maxY() + 6;
+        s.getServer().getCommands().performPrefixedCommand(s, "execute in minecraft:overworld run tp @s " + x + " " + y + " " + z);
+        s.sendSuccess(() -> Component.literal(String.format("Stripped %s vein %d (%d x %d x %d blocks); %d ore blocks left. You're above it.",
+                ore, n, box.getXSpan(), box.getYSpan(), box.getZSpan(), ores)), true);
+        return ores;
     }
 
     private static ContinentPlan plan() {

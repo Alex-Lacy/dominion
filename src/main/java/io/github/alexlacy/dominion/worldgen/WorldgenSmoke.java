@@ -221,6 +221,12 @@ public final class WorldgenSmoke {
             out.append(String.format("vein %s (%d planned, radius %d): first one centred %d %d %d has %d ore blocks %s, %d near the surface%n",
                     e.getKey(), e.getValue().size(), shape.radius(), shape.x(), shape.y(), shape.z(), total, ores, nearSurface));
             if (total < 150 || nearSurface > 0) ok = false;
+            if (e.getKey().equals("iron")) {
+                int left = DominionCommands.strip(level, shape.box().minX(), shape.box().minY(), shape.box().minZ(),
+                        shape.box().maxX(), shape.box().maxY(), shape.box().maxZ());
+                out.append("/dominion strip on that iron vein left ").append(left).append(" ore blocks\n");
+                if (left != total) ok = false;
+            }
         }
         return ok;
     }
