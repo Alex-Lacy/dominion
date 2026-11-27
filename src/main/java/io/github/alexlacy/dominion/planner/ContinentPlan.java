@@ -1,0 +1,384 @@
+package io.github.alexlacy.dominion.planner;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * The supercontinent for one world: outline, biome regions on a climate gradient, and ore-vein sites.
+ * Built once from the world seed; every query is a pure function of block x and z, so it is safe to call
+ * from worldgen threads.
+ *
+ * <p>Layout: one landmass centred on 0,0, cold to the north (negative z) and hot to the south. Regions are
+ * k-means cells over the land, so each is roughly one region size across. One island region sits offshore.
+ */
+public final class ContinentPlan {
+    /** Ocean biomes by band; the deep variant is used far from the coast. */
+    private static final Map<Band, String[]> OCEANS = Map.of(
+            Band.FROZEN, new String[] {"minecraft:frozen_ocean", "minecraft:deep_frozen_ocean"},
+            Band.BOREAL, new String[] {"minecraft:cold_ocean", "minecraft:deep_cold_ocean"},
+            Band.TEMPERATE, new String[] {"minecraft:ocean", "minecraft:deep_ocean"},
+            Band.WET, new String[] {"minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean"},
+            Band.ARID, new String[] {"minecraft:warm_ocean", "minecraft:deep_lukewarm_ocean"});
+
+    private final long seed;
+    private final PlannerConfig config;
+    private final ValueNoise shapeNoise;
+    private final ValueNoise warpX;
+    private final ValueNoise warpZ;
+    private final ValueNoise climateNoise;
+    private final double continentRadius;
+    private final double borderSide;
+    private final List<Region> regions;
+    private final List<Region> islands;
+    private final double islandRadius;
+    private final Map<String, Set<Long>> veinChunks;
+    private final int attempts;
+
+    private ContinentPlan(long seed, PlannerConfig config, int attempt) {
+        this.seed = seed;
+        this.config = config;
+        long s = seed * 31 + attempt;
+        this.shapeNoise = new ValueNoise(s ^ 0x51ED);
+        this.warpX = new ValueNoise(s ^ 0xA11CE);
+        this.warpZ = new ValueNoise(s ^ 0xB0B);
+        this.climateNoise = new ValueNoise(s ^ 0xC11A);
+        this.attempts = attempt + 1;
+
+        int r = config.regionSizeBlocks();
+        long land = config.regions().stream().filter(x -> x.kind() == RegionSpec.Kind.LAND).count();
+        double landArea = land * (double) r * r;
+        this.continentRadius = Math.sqrt(landArea / Math.PI);
+        this.borderSide = Math.sqrt(landArea / config.landFractionOfBorder());
+        this.islandRadius = 0.45 * r;
+
+        Random rng = new Random(s);
+        this.regions = placeLandRegions(rng, (int) land);
+        this.islands = placeIslands(rng);
+        this.veinChunks = placeVeins(rng);
+    }
+
+    /** Builds the plan, re-rolling until every check passes (at most 20 tries). */
+    public static ContinentPlan create(long seed, PlannerConfig config) {
+        ContinentPlan plan = null;
+        for (int attempt = 0; attempt < 20; attempt++) {
+            plan = new ContinentPlan(seed, config, attempt);
+            if (plan.problems().isEmpty()) {
+                return plan;
+            }
+        }
+        return plan;
+    }
+
+    // ------------------------------------------------------------------ queries
+
+    public long seed() {
+        return seed;
+    }
+
+    public int attempts() {
+        return attempts;
+    }
+
+    public List<Region> regions() {
+        return Collections.unmodifiableList(regions);
+    }
+
+    public List<Region> islands() {
+        return Collections.unmodifiableList(islands);
+    }
+
+    public double continentRadius() {
+        return continentRadius;
+    }
+
+    /** Side of the square world border that holds the continent and its ocean ring. */
+    public double borderSide() {
+        return borderSide;
+    }
+
+    /** Positive on land, negative at sea, roughly in [-1, 1]; 0 at the coastline. */
+    public double landness(double x, double z) {
+        double d = Math.sqrt(x * x + z * z) / continentRadius;
+        double edge = 0.22 * shapeNoise.fbm(x / (0.55 * continentRadius), z / (0.55 * continentRadius), 4);
+        double value = 1.0 - d + edge;
+        for (Region island : islands == null ? List.<Region>of() : islands) {
+            double di = Math.hypot(x - island.x(), z - island.z()) / islandRadius;
+            value = Math.max(value, 0.35 * (1.0 - di));
+        }
+        return Math.max(-1.0, Math.min(1.0, value));
+    }
+
+    /** Value for vanilla's "continents" density input: below about -0.19 is ocean, above -0.11 is land. */
+    public double continents(double x, double z) {
+        double l = landness(x, z);
+        return Math.max(-1.05, Math.min(1.0, -0.15 + 1.4 * l));
+    }
+
+    /** Climate position from 0 (frozen north) to 1 (hot south), with noise so bands aren't stripes. */
+    public double climate(double x, double z) {
+        double t = (z / continentRadius + 1.0) / 2.0 + 0.08 * climateNoise.fbm(x / (0.7 * continentRadius), z / (0.7 * continentRadius), 3);
+        return Math.max(0, Math.min(1, t));
+    }
+
+    public Band bandAt(double x, double z) {
+        Band[] bands = Band.values();
+        return bands[Math.min(bands.length - 1, (int) (climate(x, z) * bands.length))];
+    }
+
+    /** The region whose area contains this point (land and islands); borders are warped so they look natural. */
+    public Region regionAt(double x, double z) {
+        double w = 0.18 * config.regionSizeBlocks();
+        double f = 1.0 / (0.5 * config.regionSizeBlocks());
+        double qx = x + w * warpX.fbm(x * f, z * f, 3);
+        double qz = z + w * warpZ.fbm(x * f, z * f, 3);
+        Region best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Region region : regions) {
+            double d = sq(qx - region.x()) + sq(qz - region.z());
+            if (d < bestD) {
+                bestD = d;
+                best = region;
+            }
+        }
+        for (Region island : islands) {
+            if (Math.hypot(x - island.x(), z - island.z()) < islandRadius * 0.9) {
+                return island;
+            }
+        }
+        return best;
+    }
+
+    /** Biome id at a block position. */
+    public String biomeAt(double x, double z) {
+        double l = landness(x, z);
+        if (l > 0) {
+            return regionAt(x, z).biome();
+        }
+        String[] oceans = OCEANS.get(bandAt(x, z));
+        return l < -0.25 ? oceans[1] : oceans[0];
+    }
+
+    /** Every biome this plan can return, for the biome source's possible-biomes list. */
+    public Set<String> allBiomes() {
+        Set<String> out = new HashSet<>();
+        regions.forEach(r -> out.add(r.biome()));
+        islands.forEach(r -> out.add(r.biome()));
+        OCEANS.values().forEach(o -> Collections.addAll(out, o));
+        return out;
+    }
+
+    /** True if a vein of this type starts in the given chunk. */
+    public boolean isVeinChunk(String vein, int chunkX, int chunkZ) {
+        Set<Long> set = veinChunks.get(vein);
+        return set != null && set.contains(pack(chunkX, chunkZ));
+    }
+
+    public Map<String, Set<Long>> veinChunks() {
+        return Collections.unmodifiableMap(veinChunks);
+    }
+
+    public static long pack(int chunkX, int chunkZ) {
+        return ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
+    }
+
+    public static int unpackX(long packed) {
+        return (int) (packed >> 32);
+    }
+
+    public static int unpackZ(long packed) {
+        return (int) packed;
+    }
+
+    /** Pairs of regions that share a border, found by sampling. */
+    public Set<List<Integer>> adjacency() {
+        Set<List<Integer>> pairs = new HashSet<>();
+        double step = config.regionSizeBlocks() / 12.0;
+        double lim = continentRadius * 1.3;
+        for (double x = -lim; x <= lim; x += step) {
+            for (double z = -lim; z <= lim; z += step) {
+                if (landness(x, z) <= 0) {
+                    continue;
+                }
+                Region a = regionAt(x, z);
+                Region b = regionAt(x + step, z);
+                Region c = regionAt(x, z + step);
+                for (Region o : new Region[] {b, c}) {
+                    if (o != a && landness(x, z) > 0 && regions.contains(a) && regions.contains(o)) {
+                        pairs.add(List.of(Math.min(a.index(), o.index()), Math.max(a.index(), o.index())));
+                    }
+                }
+            }
+        }
+        return pairs;
+    }
+
+    /** Checks the design requires; empty when the plan is good. */
+    public List<String> problems() {
+        List<String> out = new ArrayList<>();
+        Map<String, Integer> counts = new HashMap<>();
+        regions.forEach(r -> counts.merge(r.biome(), 1, Integer::sum));
+        for (RegionSpec spec : config.regions()) {
+            if (spec.kind() == RegionSpec.Kind.LAND && counts.getOrDefault(spec.biome(), 0) != 1) {
+                out.add(spec.biome() + " appears " + counts.getOrDefault(spec.biome(), 0) + " times");
+            }
+        }
+        for (Region r : regions) {
+            if (landness(r.x(), r.z()) <= 0.02 || regionAt(r.x(), r.z()) != r) {
+                out.add(r.biome() + " region centre is not inside its own land");
+            }
+        }
+        for (List<Integer> pair : adjacency()) {
+            Region a = regions.get(pair.get(0)), b = regions.get(pair.get(1));
+            if (!a.band().compatibleWith(b.band())) {
+                out.add(a.biome() + " borders " + b.biome());
+            }
+        }
+        for (VeinSpec vein : config.veins()) {
+            Set<Long> chunks = veinChunks.getOrDefault(vein.name(), Set.of());
+            int expected = (int) vein.homes().stream().filter(this::hasRegion).count() * vein.perHome();
+            if (chunks.size() != expected) {
+                out.add(vein.name() + " has " + chunks.size() + " vein sites, expected " + expected);
+            }
+            for (long c : chunks) {
+                double bx = unpackX(c) * 16 + 8, bz = unpackZ(c) * 16 + 8;
+                if (!vein.homes().contains(biomeAt(bx, bz))) {
+                    out.add(vein.name() + " vein at chunk " + unpackX(c) + "," + unpackZ(c) + " is outside its home biome");
+                }
+            }
+        }
+        return out;
+    }
+
+    private boolean hasRegion(String biome) {
+        return regions.stream().anyMatch(r -> r.biome().equals(biome)) || islands.stream().anyMatch(r -> r.biome().equals(biome));
+    }
+
+    // ------------------------------------------------------------------ construction
+
+    private List<Region> placeLandRegions(Random rng, int count) {
+        // Sample the land, then k-means it into `count` cells of roughly equal area.
+        List<double[]> samples = new ArrayList<>();
+        double lim = continentRadius * 1.35;
+        while (samples.size() < count * 120) {
+            double x = (rng.nextDouble() * 2 - 1) * lim, z = (rng.nextDouble() * 2 - 1) * lim;
+            if (landness(x, z) > 0.04) {
+                samples.add(new double[] {x, z});
+            }
+        }
+        double[][] centres = new double[count][];
+        for (int i = 0; i < count; i++) {
+            centres[i] = samples.get(rng.nextInt(samples.size())).clone();
+        }
+        for (int iter = 0; iter < 25; iter++) {
+            double[][] sum = new double[count][3];
+            for (double[] p : samples) {
+                int best = nearest(centres, p[0], p[1]);
+                sum[best][0] += p[0];
+                sum[best][1] += p[1];
+                sum[best][2]++;
+            }
+            for (int i = 0; i < count; i++) {
+                if (sum[i][2] > 0) {
+                    centres[i] = new double[] {sum[i][0] / sum[i][2], sum[i][1] / sum[i][2]};
+                } else {
+                    centres[i] = samples.get(rng.nextInt(samples.size())).clone();
+                }
+            }
+        }
+
+        // Climate gradient: sort centres cold to hot, then hand out biomes band by band, shuffled within a band.
+        List<double[]> sorted = new ArrayList<>(List.of(centres));
+        sorted.sort((a, b) -> Double.compare(climate(a[0], a[1]), climate(b[0], b[1])));
+        List<RegionSpec> specs = new ArrayList<>(config.regions().stream().filter(x -> x.kind() == RegionSpec.Kind.LAND).toList());
+        Map<Band, List<RegionSpec>> byBand = new LinkedHashMap<>();
+        for (Band band : Band.values()) {
+            byBand.put(band, new ArrayList<>());
+        }
+        specs.forEach(spec -> byBand.get(spec.band()).add(spec));
+        List<RegionSpec> ordered = new ArrayList<>();
+        for (List<RegionSpec> group : byBand.values()) {
+            Collections.shuffle(group, rng);
+            ordered.addAll(group);
+        }
+        List<Region> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            RegionSpec spec = ordered.get(i);
+            out.add(new Region(i, spec.biome(), spec.band(), sorted.get(i)[0], sorted.get(i)[1]));
+        }
+        return out;
+    }
+
+    private List<Region> placeIslands(Random rng) {
+        List<Region> out = new ArrayList<>();
+        int i = 1000;
+        for (RegionSpec spec : config.regions()) {
+            if (spec.kind() != RegionSpec.Kind.ISLAND) {
+                continue;
+            }
+            // Offshore on the side matching its band, in open water past the coast.
+            double angle = rng.nextDouble() * Math.PI * 2;
+            double x = 0, z = 0;
+            for (double dist = 1.15; dist < 1.6; dist += 0.02) {
+                x = Math.cos(angle) * continentRadius * dist;
+                z = Math.sin(angle) * continentRadius * dist;
+                if (landness(x, z) < -0.12) {
+                    break;
+                }
+            }
+            out.add(new Region(i++, spec.biome(), spec.band(), x, z));
+        }
+        return out;
+    }
+
+    private Map<String, Set<Long>> placeVeins(Random rng) {
+        Map<String, Set<Long>> out = new LinkedHashMap<>();
+        double jitter = 0.22 * config.regionSizeBlocks();
+        for (VeinSpec vein : config.veins()) {
+            Set<Long> chunks = new HashSet<>();
+            for (String home : vein.homes()) {
+                List<Region> homes = new ArrayList<>(regions.stream().filter(r -> r.biome().equals(home)).toList());
+                islands.stream().filter(r -> r.biome().equals(home)).forEach(homes::add);
+                for (Region region : homes) {
+                    int placed = 0;
+                    for (int tries = 0; placed < vein.perHome() && tries < 400; tries++) {
+                        double x = region.x() + (rng.nextDouble() * 2 - 1) * jitter;
+                        double z = region.z() + (rng.nextDouble() * 2 - 1) * jitter;
+                        int cx = (int) Math.floor(x / 16), cz = (int) Math.floor(z / 16);
+                        if (!home.equals(biomeAt(cx * 16 + 8, cz * 16 + 8))) {
+                            continue;
+                        }
+                        if (chunks.add(pack(cx, cz))) {
+                            placed++;
+                        }
+                    }
+                }
+            }
+            out.put(vein.name(), chunks);
+        }
+        return out;
+    }
+
+    private static int nearest(double[][] centres, double x, double z) {
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < centres.length; i++) {
+            double d = sq(x - centres[i][0]) + sq(z - centres[i][1]);
+            if (d < bestD) {
+                bestD = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+}

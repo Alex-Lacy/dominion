@@ -1,0 +1,62 @@
+package io.github.alexlacy.dominion.planner;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class ContinentPlanTest {
+    private static final PlannerConfig SMALL = PlannerConfig.defaults().withRegionSize(384);
+
+    @Test
+    void fiftySeedsPassEveryCheck() {
+        for (long seed = 1; seed <= 50; seed++) {
+            ContinentPlan plan = ContinentPlan.create(seed, SMALL);
+            List<String> problems = plan.problems();
+            assertTrue(problems.isEmpty(), "seed " + seed + " after " + plan.attempts() + " tries: " + problems);
+        }
+    }
+
+    @Test
+    void everyLandBiomeExactlyOnce() {
+        ContinentPlan plan = ContinentPlan.create(42, PlannerConfig.defaults());
+        long land = DefaultPreset.REGIONS.stream().filter(r -> r.kind() == RegionSpec.Kind.LAND).count();
+        assertEquals(land, plan.regions().size());
+        assertEquals(land, plan.regions().stream().map(Region::biome).distinct().count());
+        assertEquals(1, plan.islands().size());
+    }
+
+    @Test
+    void coldNorthHotSouthOceanOutside() {
+        ContinentPlan plan = ContinentPlan.create(7, PlannerConfig.defaults());
+        double r = plan.continentRadius();
+        assertTrue(plan.biomeAt(0, 3 * r).contains("ocean"));
+        assertTrue(plan.biomeAt(3 * r, 0).contains("ocean"));
+        double northClimate = plan.regions().stream().filter(x -> x.band() == Band.FROZEN).mapToDouble(Region::z).average().orElseThrow();
+        double southClimate = plan.regions().stream().filter(x -> x.band() == Band.ARID).mapToDouble(Region::z).average().orElseThrow();
+        assertTrue(northClimate < southClimate, "frozen regions should be north of arid ones");
+    }
+
+    @Test
+    void sameSeedSamePlan() {
+        ContinentPlan a = ContinentPlan.create(99, SMALL), b = ContinentPlan.create(99, SMALL);
+        for (int x = -2000; x <= 2000; x += 250) {
+            for (int z = -2000; z <= 2000; z += 250) {
+                assertEquals(a.biomeAt(x, z), b.biomeAt(x, z));
+            }
+        }
+        assertEquals(a.veinChunks(), b.veinChunks());
+    }
+
+    @Test
+    void writesMapPng() throws Exception {
+        File dir = new File("build/maps");
+        dir.mkdirs();
+        for (long seed : new long[] {1, 2, 3}) {
+            MapRenderer.write(ContinentPlan.create(seed, PlannerConfig.defaults()), 16, new File(dir, "seed-" + seed + ".png"));
+        }
+        assertTrue(new File(dir, "seed-1.png").length() > 0);
+    }
+}

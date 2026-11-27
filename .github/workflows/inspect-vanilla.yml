@@ -7,6 +7,7 @@ on:
     paths:
       - 'gradle.properties'
       - 'tools/inspect-*.sh'
+      - 'tools/api-queries.txt'
       - '.github/workflows/inspect-vanilla.yml'
 jobs:
   inspect:
@@ -28,6 +29,9 @@ jobs:
           echo '=====WORLDGEN-REPORT-START====='
           cat build/worldgen-report.md
           echo '=====WORLDGEN-REPORT-END====='
+          echo '=====API-REPORT-START====='
+          xargs tools/inspect-api.sh < tools/api-queries.txt
+          echo '=====API-REPORT-END====='
       - uses: actions/upload-artifact@v4
         with:
           name: vanilla-report

@@ -1,0 +1,10 @@
+net/minecraft/world/level/levelgen/densityfunction/
+net/minecraft/world/level/levelgen/densityfunction/DensitySampler
+net/minecraft/world/level/levelgen/densityfunction/DensitySampler$Bound
+net/minecraft/world/level/levelgen/densityfunction/DensityFunction$CompileContext
+net/minecraft/world/level/levelgen/densityfunction/DfRewriteRule
+net/minecraft/world/level/levelgen/densityfunction/Interval
+net/minecraft/world/level/storage/WorldData
+net/minecraft/world/level/levelgen/WorldOptions
+net/minecraft/world/level/biome/Biome
+net/minecraft/core/registries/Registries

@@ -1,0 +1,4 @@
+package io.github.alexlacy.dominion.planner;
+
+/** A placed region: its biome and the centre of its area in block coordinates. */
+public record Region(int index, String biome, Band band, double x, double z) {}
