@@ -39,6 +39,7 @@ public final class ClaimEvents {
             Claims.stop();
             ClaimTable.clear();
             TerritoryOutline.clear();
+            TerritorySync.clear();
         });
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(ClaimEvents::onLogin);
@@ -50,6 +51,7 @@ public final class ClaimEvents {
     private static void onPayloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .playToClient(ClaimMapPayload.TYPE, ClaimMapPayload.CODEC, (msg, ctx) -> io.github.alexlacy.dominion.client.ClaimTableClient.open(msg))
+                .playToClient(TerritoryPayload.TYPE, TerritoryPayload.CODEC, (msg, ctx) -> io.github.alexlacy.dominion.client.ClientTerritories.update(msg))
                 .playToServer(ClaimPayPayload.TYPE, ClaimPayPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onPay(p, msg);
                 });
@@ -58,6 +60,7 @@ public final class ClaimEvents {
     private static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         var server = event.getServer();
         TerritoryOutline.tick(server);
+        TerritorySync.tick(server);
         if (Claims.session() == null || server.getTickCount() % 100 != 0) return;
         var level = server.overworld();
         Wilderness.of(level).decay(level, level.getGameTime());
@@ -68,6 +71,7 @@ public final class ClaimEvents {
             var s = Claims.session();
             if (s != null) s.state().setName(p.getUUID(), p.getName().getString());
             giveStoneIfHomeless(p, true);
+            TerritorySync.onLogin(p);
         }
     }
 

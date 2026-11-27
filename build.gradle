@@ -29,6 +29,9 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    // Optional map integrations, compile-time only: Dominion runs without them.
+    maven { url = 'https://repo.bluecolored.de/releases'; content { includeGroup 'de.bluecolored' } }
+    maven { url = 'https://jm.gserv.me/repository/maven-public/'; content { includeGroup 'info.journeymap' } }
 }
 
 base {
@@ -124,6 +127,10 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Optional: BlueMap web map markers (server) and JourneyMap minimap overlays (client).
+    compileOnly 'de.bluecolored:bluemap-api:2.8.2'
+    compileOnly 'info.journeymap:journeymap-api-neoforge:26.2-2.0.0-SNAPSHOT'
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

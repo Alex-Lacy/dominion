@@ -338,6 +338,19 @@ public final class WorldgenSmoke {
             out.append("outline: motes in the middle of A's land: ").append(middle).append(", at its west edge: ").append(edge).append('\n');
             if (middle != 0 || edge < 4) ok = false;
         }
+        {
+            // Map sync: every claimed cell is covered by the rectangles sent to minimaps and web maps.
+            var t = io.github.alexlacy.dominion.claims.TerritorySync.snapshot();
+            int cells = 0;
+            for (var area : t.areas()) cells += (area.x1() - area.x0() + 1) * (area.z1() - area.z0() + 1);
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            io.github.alexlacy.dominion.claims.TerritoryPayload.CODEC.encode(buf, t);
+            boolean same = io.github.alexlacy.dominion.claims.TerritoryPayload.CODEC.decode(buf).equals(t);
+            int claimed = session.state().map().all().size();
+            out.append("map sync: ").append(t.areas().size()).append(" rectangles cover ").append(cells).append(" of ")
+                    .append(claimed).append(" claimed cells, ").append(buf.writerIndex()).append(" bytes, codec ").append(same ? "ok" : "MISMATCH").append('\n');
+            if (cells != claimed || !same || t.areas().isEmpty()) ok = false;
+        }
 
         // Protection: B can't build in A's land; A can.
         BlockPos inA = new BlockPos(homePos.getX(), 64, homePos.getZ());
