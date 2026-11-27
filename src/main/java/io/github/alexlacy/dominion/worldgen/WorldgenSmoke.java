@@ -233,6 +233,7 @@ public final class WorldgenSmoke {
             if (measured == 0 || share < 0.6 || share > 1.4 || weakest < 0.25 * target) ok = false;
         }
         ok &= checkClaims(level, plan, out);
+        ok &= checkScarcity(level, plan, out);
         return ok;
     }
 
@@ -365,6 +366,70 @@ public final class WorldgenSmoke {
         java.util.Collections.sort(again);
         out.append("claims: saved state has ").append(lines.size()).append(" lines, round trip ").append(lines.equals(again) ? "ok" : "DIFFERS").append('\n');
         if (!lines.equals(again)) ok = false;
+        return ok;
+    }
+
+    /** Growth, breeding, loot and trade gates at a few region centres, against the preset. */
+    private static boolean checkScarcity(ServerLevel level, ContinentPlan plan, StringBuilder out) {
+        boolean ok = true;
+        var loc = io.github.alexlacy.dominion.scarcity.GrowthRules.locator(level);
+        if (loc == null) {
+            out.append("scarcity: rules not active in a Dominion world\n");
+            return false;
+        }
+        var scarcity = io.github.alexlacy.dominion.scarcity.GrowthRules.scarcity();
+        java.util.Map<String, net.minecraft.world.level.block.state.BlockState> plants = new java.util.LinkedHashMap<>();
+        plants.put("wheat", net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState());
+        plants.put("melon", net.minecraft.world.level.block.Blocks.MELON_STEM.defaultBlockState());
+        plants.put("potato", net.minecraft.world.level.block.Blocks.POTATOES.defaultBlockState());
+        plants.put("cactus", net.minecraft.world.level.block.Blocks.CACTUS.defaultBlockState());
+        plants.put("jungle tree", net.minecraft.world.level.block.Blocks.JUNGLE_SAPLING.defaultBlockState());
+        plants.put("spruce tree", net.minecraft.world.level.block.Blocks.SPRUCE_SAPLING.defaultBlockState());
+        int checked = 0, wrong = 0;
+        for (String biome : new String[] {"minecraft:jungle", "minecraft:desert", "minecraft:snowy_plains", "minecraft:plains", "minecraft:taiga"}) {
+            var region = plan.regions().stream().filter(r -> r.biome().equals(biome)).findFirst().orElse(null);
+            if (region == null) continue;
+            BlockPos pos = new BlockPos((int) region.x(), 64, (int) region.z());
+            var place = loc.at(region.x(), region.z());
+            StringBuilder grows = new StringBuilder();
+            for (var e : plants.entrySet()) {
+                boolean may = io.github.alexlacy.dominion.scarcity.GrowthRules.mayGrow(level, pos, e.getValue());
+                boolean expect = io.github.alexlacy.dominion.core.Scarcity.isHome(
+                        scarcity.growHomes(io.github.alexlacy.dominion.scarcity.GrowthRules.id(e.getValue())), place.biome(), place.band());
+                checked++;
+                if (may != expect) wrong++;
+                if (may) grows.append(grows.isEmpty() ? "" : ", ").append(e.getKey());
+            }
+            boolean cows = io.github.alexlacy.dominion.scarcity.GrowthRules.mayBreed(level, pos, net.minecraft.world.entity.EntityTypes.COW);
+            var loot = new java.util.ArrayList<>(java.util.List.of(
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CACTUS),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH)));
+            io.github.alexlacy.dominion.scarcity.HomeOnlyLoot.filter(loot, loc, region.x(), region.z());
+            boolean fleshKept = loot.stream().anyMatch(st -> st.getItem() == net.minecraft.world.item.Items.ROTTEN_FLESH);
+            boolean cactusKept = loot.stream().anyMatch(st -> st.getItem() == net.minecraft.world.item.Items.CACTUS);
+            if (!fleshKept || cactusKept != place.band().equals("arid")) wrong++;
+            out.append(String.format("scarcity: %s (%s band): grows %s; cows breed: %s; loot kept: %s%n",
+                    io.github.alexlacy.dominion.claims.Claims.shortName(biome), place.band(), grows, cows,
+                    loot.stream().map(st -> st.getItem().toString()).toList()));
+        }
+        if (checked == 0 || wrong > 0) {
+            out.append("scarcity: ").append(wrong).append(" of ").append(checked).append(" growth and loot answers were wrong\n");
+            ok = false;
+        }
+
+        // A wandering trader keeps none of the homed items it would sell.
+        var region = plan.regions().get(0);
+        var trader = new net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader(net.minecraft.world.entity.EntityTypes.WANDERING_TRADER, level);
+        trader.setPos(region.x(), 80, region.z());
+        int offered = trader.getOffers().size();
+        int removed = io.github.alexlacy.dominion.scarcity.TradeRules.filter(trader);
+        long homedLeft = trader.getOffers().stream()
+                .filter(o -> scarcity.itemHomes(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(o.getResult().getItem()).toString()) != null).count();
+        out.append("scarcity: wandering trader offered ").append(offered).append(" trades, ").append(removed)
+                .append(" removed as homed goods, ").append(homedLeft).append(" homed left\n");
+        if (offered == 0 || homedLeft > 0) ok = false;
         return ok;
     }
 

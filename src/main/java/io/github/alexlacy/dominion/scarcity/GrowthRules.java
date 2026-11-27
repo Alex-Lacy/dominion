@@ -1,32 +1,93 @@
 package io.github.alexlacy.dominion.scarcity;
 
+import io.github.alexlacy.dominion.claims.Claims;
+import io.github.alexlacy.dominion.core.Scarcity;
+import io.github.alexlacy.dominion.planner.ContinentPlan;
+import io.github.alexlacy.dominion.planner.HomeLocator;
+import io.github.alexlacy.dominion.worldgen.ActivePlan;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Reads each block's and animal's home from the scarcity preset (milestone 3).
- * Placeholder: everything may grow and breed.
+ * The growth and breeding lock from the scarcity preset: crops, saplings and plants grow, and animals breed,
+ * only in their home biomes or bands. Applies in the overworld of Dominion worlds; the Nether is a commons.
  */
 public final class GrowthRules {
+    private static @Nullable Scarcity scarcity;
+    private static @Nullable HomeLocator locator;
+    private static @Nullable ContinentPlan locatorPlan;
+
     private GrowthRules() {}
 
-    public static boolean mayGrow(LevelAccessor level, BlockPos pos, BlockState state) {
-        return true;
+    public static Scarcity scarcity() {
+        if (scarcity == null) {
+            try (InputStream in = GrowthRules.class.getResourceAsStream("/data/dominion/economy/scarcity.txt")) {
+                if (in == null) throw new IllegalStateException("scarcity.txt missing from the mod jar");
+                scarcity = Scarcity.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return scarcity;
     }
 
+    /** The home locator for the running Dominion world, or null when rules don't apply here. */
+    public static @Nullable HomeLocator locator(LevelAccessor level) {
+        ContinentPlan plan = ActivePlan.get();
+        if (plan == null || !(level instanceof Level l) || l.dimension() != Level.OVERWORLD) return null;
+        if (locatorPlan != plan) {
+            locator = new HomeLocator(plan, Claims.economy());
+            locatorPlan = plan;
+        }
+        return locator;
+    }
+
+    public static String id(BlockState state) {
+        return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+    }
+
+    /** Homes of a growing block, or null if it grows anywhere. */
+    public static @Nullable List<String> growHomes(BlockState state) {
+        return scarcity().growHomes(id(state));
+    }
+
+    public static boolean mayGrow(LevelAccessor level, BlockPos pos, BlockState state) {
+        HomeLocator loc = locator(level);
+        return loc == null || loc.isHome(growHomes(state), pos.getX(), pos.getZ());
+    }
+
+    /** Saplings and azaleas: the block at pos is still the sapling when the tree is about to grow. */
     public static boolean mayGrowFeature(LevelAccessor level, BlockPos pos) {
-        return true;
+        return mayGrow(level, pos, level.getBlockState(pos));
     }
 
     public static boolean mayBreed(LevelAccessor level, BlockPos pos, EntityType<?> type) {
-        return true;
+        HomeLocator loc = locator(level);
+        return loc == null || loc.isHome(scarcity().breedHomes(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString()), pos.getX(), pos.getZ());
     }
 
-    /** Babies that hatch from eggs or spawn rather than from Animal breeding: turtles, tadpoles, sniffers. */
+    /** Babies that hatch from eggs or spawn rather than from Animal breeding: turtles, tadpoles, sniffers. Open for now. */
     public static boolean isEggHatchling(Entity entity) {
         return false;
+    }
+
+    /** A plain-words list of homes, for messages: "temperate lands, savanna". */
+    public static String describe(List<String> homes) {
+        StringBuilder sb = new StringBuilder();
+        for (String h : homes) {
+            if (!sb.isEmpty()) sb.append(", ");
+            sb.append(h.startsWith("band:") ? h.substring(5) + " lands" : Claims.shortName(h));
+        }
+        return sb.toString();
     }
 }

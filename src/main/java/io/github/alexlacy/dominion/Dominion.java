@@ -32,6 +32,8 @@ public class Dominion {
         DominionGameTests.register(modBus);
         DominionWorldgen.register(modBus, NeoForge.EVENT_BUS);
         ClaimEvents.register(modBus, NeoForge.EVENT_BUS);
+        io.github.alexlacy.dominion.scarcity.HomeOnlyLoot.register(modBus);
+        io.github.alexlacy.dominion.scarcity.TradeRules.register(NeoForge.EVENT_BUS);
         if (WorldgenSmoke.enabled()) {
             NeoForge.EVENT_BUS.addListener(WorldgenSmoke::onServerStarted);
         }

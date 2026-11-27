@@ -10,8 +10,8 @@ import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
 import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 
 /**
- * Growth and breeding lock. Rules come from the scarcity preset (milestone 3); until then
- * {@link GrowthRules} allows everything, so these listeners only prove the hooks.
+ * Growth and breeding lock from the scarcity preset (see {@link GrowthRules}). Players who plant something
+ * outside its home, or try to breed an animal there, are told where it does grow.
  *
  * Coverage found in NeoForge 26.3 source:
  * - CropGrowEvent.Pre: crops, stems, sweet berries, cactus, sugar cane, bamboo, cocoa, chorus, nether wart,
@@ -30,6 +30,18 @@ public final class GrowthLockEvents {
         bus.addListener(GrowthLockEvents::onBonemeal);
         bus.addListener(GrowthLockEvents::onBreed);
         bus.addListener(GrowthLockEvents::onEntityJoin);
+        bus.addListener(GrowthLockEvents::onPlant);
+    }
+
+    /** A hint when a player plants something that won't grow here. */
+    static void onPlant(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return;
+        var state = event.getPlacedBlock();
+        var homes = GrowthRules.growHomes(state);
+        if (homes != null && !GrowthRules.mayGrow(event.getLevel(), event.getPos(), state)) {
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                    state.getBlock().getName().getString() + " won't grow here. It grows in: " + GrowthRules.describe(homes) + "."));
+        }
     }
 
     static void onCropGrow(CropGrowEvent.Pre event) {
@@ -55,6 +67,11 @@ public final class GrowthLockEvents {
         BlockPos pos = event.getParentA().blockPosition();
         if (!GrowthRules.mayBreed(event.getParentA().level(), pos, event.getParentA().getType())) {
             event.setCanceled(true);
+            var homes = GrowthRules.scarcity().breedHomes(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(event.getParentA().getType()).toString());
+            if (event.getCausedByPlayer() instanceof net.minecraft.server.level.ServerPlayer p && homes != null) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                        event.getParentA().getType().getDescription().getString() + "s won't breed here. They breed in: " + GrowthRules.describe(homes) + "."));
+            }
         }
     }
 
