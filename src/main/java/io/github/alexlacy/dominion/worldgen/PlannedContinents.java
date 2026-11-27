@@ -2,6 +2,7 @@ package io.github.alexlacy.dominion.worldgen;
 
 import com.mojang.serialization.MapCodec;
 import io.github.alexlacy.dominion.planner.ContinentPlan;
+import net.minecraft.util.Interval;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
@@ -40,8 +41,8 @@ public record PlannedContinents(DensityFunction fallback) implements DensityFunc
     }
 
     @Override
-    public net.minecraft.util.Interval range() {
-        return new net.minecraft.util.Interval(-1.05f, 1.0f);
+    public Interval range() {
+        return Interval.encapsulating(fallback.range(), Interval.of(-1.05f, 1.0f));
     }
 
     @Override
