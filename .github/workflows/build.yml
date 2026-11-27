@@ -1,5 +1,12 @@
 name: Build
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,10 +20,28 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v4
+
       - name: Build and run unit tests
         run: ./gradlew build
+
+      - name: Run in-game tests (headless game test server)
+        run: ./gradlew runGameTestServer
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: dominion-jar
           path: build/libs/*.jar
+
+      - name: Publish a downloadable build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls build/libs/dominion-*.jar | grep -v -e sources -e javadoc | head -1)
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" \
+            --title "Dominion dev build ${GITHUB_RUN_NUMBER}" \
+            --notes "Built from ${GITHUB_SHA::7}. Unit tests and in-game tests passed.
+
+          Install: in the Modrinth App or Prism Launcher, create a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), then drop this jar into the profile's mods folder."

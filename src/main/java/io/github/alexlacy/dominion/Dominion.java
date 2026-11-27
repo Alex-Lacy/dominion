@@ -3,6 +3,7 @@ package io.github.alexlacy.dominion;
 import com.mojang.logging.LogUtils;
 import io.github.alexlacy.dominion.event.GrowthLockEvents;
 import io.github.alexlacy.dominion.event.ProtectionEvents;
+import io.github.alexlacy.dominion.gametest.DominionGameTests;
 import io.github.alexlacy.dominion.probe.HookProbe;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -23,6 +24,7 @@ public class Dominion {
 
         ProtectionEvents.register(NeoForge.EVENT_BUS);
         GrowthLockEvents.register(NeoForge.EVENT_BUS);
+        DominionGameTests.register(modBus);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

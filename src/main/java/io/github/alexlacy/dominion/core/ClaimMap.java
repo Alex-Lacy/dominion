@@ -85,6 +85,23 @@ public final class ClaimMap {
         return n >= 3;
     }
 
+    /** Claims a cell with no rules checked. For tests and admin commands only. */
+    public void forceClaim(UUID player, CellPos cell) {
+        UUID old = owners.get(cell);
+        if (old != null) {
+            byOwner.getOrDefault(old, new HashSet<>()).remove(cell);
+        }
+        put(cell, player);
+    }
+
+    /** Removes every cell the player owns. */
+    public void releaseAll(UUID player) {
+        Set<CellPos> mine = byOwner.remove(player);
+        if (mine != null) {
+            mine.forEach(owners::remove);
+        }
+    }
+
     private void put(CellPos cell, UUID player) {
         owners.put(cell, player);
         byOwner.computeIfAbsent(player, k -> new HashSet<>()).add(cell);

@@ -14,7 +14,8 @@ tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-version = mod_version
+// CI builds get a build number so every published jar has a distinct name.
+version = System.getenv('GITHUB_RUN_NUMBER') ? "${mod_version}-build.${System.getenv('GITHUB_RUN_NUMBER')}" : mod_version
 group = mod_group_id
 
 sourceSets.main.resources {
