@@ -45,7 +45,7 @@ What's here:
 2. In the Modrinth App or Prism Launcher, create a profile for Minecraft 26.3 with NeoForge 26.3.0.118 or a newer 26.3.0.x.
 3. Put the jar in that profile's `mods` folder and start the game.
 
-Every push to `main` builds the jar, runs the unit tests and the in-game tests on a headless server, generates a Dominion world (seed 20261127) on a headless server and checks it, and publishes a release only if all of them pass. Each release includes the map of that generated world.
+Every push to `main` builds the jar, runs the unit tests and the in-game tests on a headless server, generates a Dominion world (seed 20261127) on a headless server and checks it, and publishes a release only if all of them pass.
 
 The generated-world check also confirms that terrain follows the biomes (in the last run, peaks averaged y 142, mountains 123 and flat regions 67), that beaches, stony shores, rivers, lush caves, dripstone caves and deep dark all appear, and that the regions and veins the commands jump to exist. Scattered ore is removed only in Dominion worlds.
 

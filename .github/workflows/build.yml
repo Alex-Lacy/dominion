@@ -57,8 +57,8 @@ jobs:
         run: |
           JAR=$(ls build/libs/dominion-*.jar | grep -v -e sources -e javadoc | head -1)
           TAG="build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "$JAR" dominion-*-seed-20261127.png --prerelease --target "$GITHUB_SHA" \
+          gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" \
             --title "Dominion dev build ${GITHUB_RUN_NUMBER}" \
-            --notes "Built from ${GITHUB_SHA::7}. Unit tests, in-game tests and the generated-world check passed. The PNGs are maps for seed 20261127, north up: "generated" is what the game actually built (one pixel = 32 blocks), "plan" is the planner's map with ore veins as black dots, for both the full-size and the small test world types.
+            --notes "Built from ${GITHUB_SHA::7}. Unit tests, in-game tests and the generated-world check passed.
 
           Install: in the Modrinth App or Prism Launcher, create a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), then drop this jar into the profile's mods folder."
