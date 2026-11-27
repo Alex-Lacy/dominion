@@ -35,7 +35,8 @@ find_class() { unzip -l "${SRC_JAR:-$BIN_JAR}" | grep -E "/$1\.(java|class)$" | 
 {
 section "Where key types live now"; for t in DensityFunction DensityFunctions StructurePlacementType StructurePlacement BiomeSource PortalForcer Raids SnifferEggBlock FrogspawnBlock; do echo "$t: $(find_class $t | tr '\n' ' ')"; done; endsec
 section "ChunkGenerator.createReferences (structure start search radius)"; show world.level.chunk.ChunkGenerator 'createReferences' 30 80; endsec
-section "NoiseGeneratorSettings"; show world.level.levelgen.NoiseGeneratorSettings 'oreVeinsEnabled|ore_veins_enabled' 2 20; endsec
+section "NoiseGeneratorSettings"; show world.level.levelgen.NoiseGeneratorSettings; show world.level.levelgen.NoiseGeneratorSettings 'ore_veins|oreVeins|OreVein' 2 20; endsec
+section "Worldgen registries"; javap -p -cp "$BIN_JAR" net/minecraft/core/registries/Registries 2>&1 | grep -iE "STRUCTURE_PLACEMENT|DENSITY_FUNCTION|BIOME_SOURCE|STRUCTURE_TYPE|CHUNK_GENERATOR" | sed "s/net\.minecraft\.[a-z.]*\.//g"; endsec
 section "BiomeSource"; show world.level.biome.BiomeSource; endsec
 section "StructurePlacement"; show world.level.levelgen.structure.placement.StructurePlacement; endsec
 section "Structure"; show world.level.levelgen.structure.Structure; endsec

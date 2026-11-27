@@ -7,6 +7,9 @@ import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.portal.PortalForcer;
+import net.minecraft.world.entity.raid.Raids;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -25,6 +28,7 @@ public final class HookProbe {
             // Worldgen (milestone 1)
             BiomeSource.class,
             NoiseBasedChunkGenerator.class,
+            DensityFunction.class,
             NoiseGeneratorSettings.class,
             Structure.class,
             StructureType.class,
@@ -37,6 +41,8 @@ public final class HookProbe {
             FireBlock.class,
             HopperBlockEntity.class,
             Raid.class,
+            Raids.class,
+            PortalForcer.class,
             TreeGrower.class);
 
     private HookProbe() {}
