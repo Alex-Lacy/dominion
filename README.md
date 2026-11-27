@@ -31,6 +31,16 @@ Each region is rich in some things and short of others, from the design's scarci
 - Wandering traders never sell homed goods; villagers sell them only where they're at home.
 - The Nether stays a commons.
 
+### The way to the End
+
+- Strongholds sit under the continent (one per 8 players, at least one), away from where players found, instead of under the sea where vanilla's rings would put them. Eyes of ender lead there.
+- No one can claim land over any part of a stronghold, and inside its footprint anyone may dig down through the wilderness. A Nether fortress for blaze rods is checked in CI too.
+
+### Token mobs
+
+- Each biome that spawns monsters has its own rare variant of a common one: a Snow Creeper in snowy taiga (tougher and faster), a Swamp Zombie (hits harder, more armour), an invisible Jungle Spider, a Frost Zombie that slows you, and so on, 42 in all. They're the vanilla mob recoloured, with a few stats or an effect changed (`data/dominion/token_mobs/token_mobs.txt`; run `tools/gen-token-mobs.py` after editing).
+- About 1 in 50 natural spawns of the base mob in that biome is the token (`tokenMobChance`, or `tokenMobs = false` to turn them off). Killed by a player, they drop their base mob's loot, a 50% chance of an emerald, and triple xp.
+
 ### Looking around a Dominion world (operators)
 
 | Command | What it does |
