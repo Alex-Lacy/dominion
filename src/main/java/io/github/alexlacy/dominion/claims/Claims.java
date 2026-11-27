@@ -106,7 +106,10 @@ public final class Claims {
         if (player.level().dimension() != Level.OVERWORLD) return "Found your territory in the overworld.";
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
-        if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
+        if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea or over a stronghold.";
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (overStronghold(player.level(), new CellPos(cell.x() + dx, cell.z() + dz))) return STRONGHOLD;
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, s.layout().foundingGapCells());
         return switch (r) {
             case OK -> {
@@ -140,6 +143,7 @@ public final class Claims {
         Session s = requireSession();
         ClaimQuote.Quote q = quote(player, cell);
         if (!q.ok()) return why(q.check());
+        if (overStronghold(player.level(), cell)) return STRONGHOLD;
         Inventory inv = player.getInventory();
         List<String> missing = missing(inv, q);
         if (!missing.isEmpty()) return "Still needed: " + String.join(", ", missing) + ".";
@@ -149,13 +153,28 @@ public final class Claims {
         return null;
     }
 
+    static final String STRONGHOLD = "That land is over a stronghold, the way to the End, and stays open to everyone.";
+
+    /** Does the cell lie over any part of a stronghold? Its ground stays a commons so everyone can reach the End. */
+    public static boolean overStronghold(net.minecraft.world.level.Level level, CellPos cell) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return false;
+        int cb = requireSession().layout().cellBlocks();
+        int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;
+        for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(sl)) {
+            var box = io.github.alexlacy.dominion.worldgen.StrongholdSites.box(sl, site);
+            if (box.maxX() == box.minX()) continue; // not generated
+            if (box.minX() <= maxX && box.maxX() >= minX && box.minZ() <= maxZ && box.maxZ() >= minZ) return true;
+        }
+        return false;
+    }
+
     public static String why(ClaimMap.Result r) {
         return switch (r) {
             case OK -> "OK";
             case ALREADY_CLAIMED -> "That cell is already claimed.";
             case NOT_CONTIGUOUS -> "New land must share an edge with land you own.";
             case NOT_FOUNDED -> "Place your Founding Stone first.";
-            case NOT_CLAIMABLE -> "That cell is open sea and can't be claimed.";
+            case NOT_CLAIMABLE -> "That cell is open sea or over a stronghold, and can't be claimed.";
             case TOO_CLOSE -> "Too close to another territory.";
             case ALREADY_FOUNDED -> "You already have a territory.";
         };

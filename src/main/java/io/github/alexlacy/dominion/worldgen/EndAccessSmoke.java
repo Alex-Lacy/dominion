@@ -65,6 +65,14 @@ public final class EndAccessSmoke {
                     && !io.github.alexlacy.dominion.Territory.isClaimed(away);
             boolean land = plan.landness(s.x(), s.z()) > 0;
             boolean unclaimable = session != null && !session.survey().cell(session.layout().grid().cellOfBlock(s.x(), s.z())).claimable();
+            // Every cell under any part of it is refused too (the portal room can be 100 blocks from the site).
+            if (session != null && box.maxX() > box.minX()) {
+                var g = session.layout().grid();
+                for (var c : java.util.List.of(g.cellOfBlock(box.minX(), box.minZ()), g.cellOfBlock(box.maxX(), box.maxZ()),
+                        g.cellOfBlock(box.minX(), box.maxZ()), g.cellOfBlock(box.maxX(), box.minZ()))) {
+                    if (!io.github.alexlacy.dominion.claims.Claims.overStronghold(overworld, c)) unclaimable = false;
+                }
+            }
             var eye = overworld.getChunkSource().getGenerator().findNearestMapStructure(overworld,
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
