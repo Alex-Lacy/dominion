@@ -1,0 +1,76 @@
+package io.github.alexlacy.dominion.planner;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.alexlacy.dominion.core.Economy;
+import io.github.alexlacy.dominion.core.Scarcity;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/** The scarcity preset on real planned worlds: every band can feed itself, and each region is short of something. */
+class ScarcityTest {
+    static Scarcity scarcity() throws Exception {
+        return Scarcity.parse(Files.readString(Path.of("src/main/resources/data/dominion/economy/scarcity.txt")));
+    }
+
+    @Test
+    void presetParsesAndCoversTheGrowthTable() throws Exception {
+        Scarcity s = scarcity();
+        assertNotNull(s.growHomes("minecraft:wheat"));
+        assertNotNull(s.growHomes("minecraft:jungle_sapling"));
+        assertNotNull(s.breedHomes("minecraft:cow"));
+        assertNotNull(s.breedHomes("minecraft:bee"));
+        assertNull(s.growHomes("minecraft:kelp"), "kelp is open");
+        assertNull(s.breedHomes("minecraft:horse"), "horses are open");
+        assertNotNull(s.itemHomes("minecraft:diamond"), "diamonds only from their vein homes");
+        for (String block : Scarcity.GROWS_AS.keySet()) {
+            String item = Scarcity.GROWS_AS.get(block);
+            assertTrue(s.items().containsKey(item) || s.crops().containsKey(item), block + " grows as " + item + ", which the preset doesn't home");
+        }
+    }
+
+    @Test
+    void everyRegionCanFeedItselfAndLacksSomething() throws Exception {
+        Scarcity s = scarcity();
+        Economy eco = ClaimSurveyTest.economy();
+        for (long seed : new long[] {1, 2, 3}) {
+            ContinentPlan plan = ContinentPlan.create(seed, PlannerConfig.defaults());
+            HomeLocator homes = new HomeLocator(plan, eco);
+            for (Region r : plan.regions()) {
+                int food = 0, missing = 0;
+                for (var e : s.crops().entrySet()) {
+                    if (homes.isHome(e.getValue(), r.x(), r.z())) food++; else missing++;
+                }
+                for (var e : s.animals().entrySet()) {
+                    if (homes.isHome(e.getValue(), r.x(), r.z())) food++; else missing++;
+                }
+                assertTrue(food >= 2, r.biome() + " can only raise " + food + " staple foods");
+                assertTrue(missing >= 3, r.biome() + " lacks only " + missing + " staples, nothing to trade for");
+            }
+        }
+    }
+
+    @Test
+    void cropsFollowTheirBands() throws Exception {
+        Scarcity s = scarcity();
+        ContinentPlan plan = ContinentPlan.create(4, PlannerConfig.defaults());
+        HomeLocator homes = new HomeLocator(plan, ClaimSurveyTest.economy());
+        Map<String, Region> by = new HashMap<>();
+        plan.regions().forEach(r -> by.put(r.biome(), r));
+        Region jungle = by.get("minecraft:jungle"), snowy = by.get("minecraft:snowy_plains"), desert = by.get("minecraft:desert");
+        assertTrue(homes.isHome(s.growHomes("minecraft:melon_stem"), jungle.x(), jungle.z()));
+        assertFalse(homes.isHome(s.growHomes("minecraft:wheat"), jungle.x(), jungle.z()));
+        assertTrue(homes.isHome(s.growHomes("minecraft:potatoes"), snowy.x(), snowy.z()));
+        assertFalse(homes.isHome(s.growHomes("minecraft:melon_stem"), snowy.x(), snowy.z()));
+        assertTrue(homes.isHome(s.growHomes("minecraft:cactus"), desert.x(), desert.z()));
+        assertFalse(homes.isHome(s.growHomes("minecraft:cactus"), snowy.x(), snowy.z()));
+        assertEquals("frozen", homes.at(snowy.x(), snowy.z()).band());
+    }
+}

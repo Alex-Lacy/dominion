@@ -1,0 +1,118 @@
+package io.github.alexlacy.dominion.core;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The scarcity preset: where each item, ore, crop and animal comes from. Copied from the design audit's
+ * preset.json by tools/sync-economy.py into data/dominion/economy/scarcity.txt.
+ * A home is a biome id or "band:&lt;name&gt;". Items with no homes are open (obtainable anywhere).
+ */
+public final class Scarcity {
+    private final Map<String, List<String>> items = new LinkedHashMap<>();
+    private final Map<String, List<String>> crops = new LinkedHashMap<>();
+    private final Map<String, List<String>> animals = new LinkedHashMap<>();
+
+    /**
+     * Blocks that grow, and the item whose home they follow. Saplings follow their log, azalea grows oak.
+     * Pumpkins, melons, cocoa, cane, cactus and bamboo follow their own item.
+     */
+    public static final Map<String, String> GROWS_AS = Map.ofEntries(
+            Map.entry("minecraft:wheat", "minecraft:wheat"),
+            Map.entry("minecraft:carrots", "minecraft:carrot"),
+            Map.entry("minecraft:potatoes", "minecraft:potato"),
+            Map.entry("minecraft:beetroots", "minecraft:beetroot"),
+            Map.entry("minecraft:pumpkin_stem", "minecraft:pumpkin"),
+            Map.entry("minecraft:attached_pumpkin_stem", "minecraft:pumpkin"),
+            Map.entry("minecraft:melon_stem", "minecraft:melon"),
+            Map.entry("minecraft:attached_melon_stem", "minecraft:melon"),
+            Map.entry("minecraft:sugar_cane", "minecraft:sugar_cane"),
+            Map.entry("minecraft:cactus", "minecraft:cactus"),
+            Map.entry("minecraft:bamboo", "minecraft:bamboo_block"),
+            Map.entry("minecraft:bamboo_sapling", "minecraft:bamboo_block"),
+            Map.entry("minecraft:cocoa", "minecraft:cocoa_beans"),
+            Map.entry("minecraft:sweet_berry_bush", "minecraft:sweet_berries"),
+            Map.entry("minecraft:cave_vines", "minecraft:glow_berries"),
+            Map.entry("minecraft:cave_vines_plant", "minecraft:glow_berries"),
+            Map.entry("minecraft:sea_pickle", "minecraft:sea_pickle"),
+            Map.entry("minecraft:oak_sapling", "minecraft:oak_log"),
+            Map.entry("minecraft:birch_sapling", "minecraft:birch_log"),
+            Map.entry("minecraft:spruce_sapling", "minecraft:spruce_log"),
+            Map.entry("minecraft:jungle_sapling", "minecraft:jungle_log"),
+            Map.entry("minecraft:acacia_sapling", "minecraft:acacia_log"),
+            Map.entry("minecraft:dark_oak_sapling", "minecraft:dark_oak_log"),
+            Map.entry("minecraft:mangrove_propagule", "minecraft:mangrove_log"),
+            Map.entry("minecraft:cherry_sapling", "minecraft:cherry_log"),
+            Map.entry("minecraft:pale_oak_sapling", "minecraft:pale_oak_log"),
+            Map.entry("minecraft:azalea", "minecraft:oak_log"),
+            Map.entry("minecraft:flowering_azalea", "minecraft:oak_log"));
+
+    /** Animals whose breeding follows an item they produce. */
+    public static final Map<String, String> BREEDS_AS = Map.of(
+            "minecraft:bee", "minecraft:honeycomb",
+            "minecraft:armadillo", "minecraft:armadillo_scute",
+            "minecraft:goat", "minecraft:goat_milk_bucket");
+
+    public static Scarcity parse(String text) {
+        Scarcity s = new Scarcity();
+        int n = 0;
+        for (String raw : text.split("\n")) {
+            n++;
+            String line = raw.strip();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            String[] f = line.split("\\s+");
+            List<String> homes = List.of(f).subList(2, f.length);
+            switch (f[0]) {
+                case "item", "ore" -> s.items.put(f[1], homes);
+                case "crop" -> s.crops.put(f[1], homes);
+                case "animal" -> s.animals.put(f[1], homes);
+                default -> throw new IllegalArgumentException("scarcity line " + n + ": " + line);
+            }
+        }
+        return s;
+    }
+
+    /** Homes of an item for drops, loot and trades; null if it's open. */
+    public List<String> itemHomes(String item) {
+        return items.get(item);
+    }
+
+    /** Homes of a growing block (crop, plant or sapling id); null if it may grow anywhere. */
+    public List<String> growHomes(String block) {
+        String item = GROWS_AS.get(block);
+        if (item == null) return null;
+        List<String> h = crops.get(item);
+        return h != null ? h : items.get(item);
+    }
+
+    /** Homes of an animal for breeding; null if it may breed anywhere. */
+    public List<String> breedHomes(String entityType) {
+        List<String> h = animals.get(entityType);
+        if (h != null) return h;
+        String item = BREEDS_AS.get(entityType);
+        return item == null ? null : items.get(item);
+    }
+
+    public Map<String, List<String>> items() {
+        return Collections.unmodifiableMap(items);
+    }
+
+    public Map<String, List<String>> crops() {
+        return Collections.unmodifiableMap(crops);
+    }
+
+    public Map<String, List<String>> animals() {
+        return Collections.unmodifiableMap(animals);
+    }
+
+    /** True if a place with this biome and band is one of the homes (null homes: open, so always true). */
+    public static boolean isHome(List<String> homes, String biome, String band) {
+        if (homes == null) return true;
+        for (String h : homes) {
+            if (h.equals(biome) || (band != null && h.equals("band:" + band))) return true;
+        }
+        return false;
+    }
+}
