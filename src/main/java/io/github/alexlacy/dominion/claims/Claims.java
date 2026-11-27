@@ -115,6 +115,8 @@ public final class Claims {
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, s.layout().foundingGapCells());
         return switch (r) {
             case OK -> {
+                s.state().colour(player.getUUID());
+                s.state().setName(player.getUUID(), player.getName().getString());
                 s.state().setDirty();
                 io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "found", cell.x(), cell.z(), 0, 0, "Founding Stone");
                 yield null;
@@ -226,6 +228,16 @@ public final class Claims {
         Session s = session;
         if (s == null) throw new IllegalStateException("not a Dominion world");
         return s;
+    }
+
+    /** A player's name for maps and messages, even when they're offline. */
+    public static String nameOf(UUID id) {
+        Session s = session;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        ServerPlayer online = server == null ? null : server.getPlayerList().getPlayer(id);
+        if (online != null) return online.getName().getString();
+        String known = s == null ? null : s.state().name(id);
+        return known != null ? known : "another player";
     }
 
     public static UUID owner(CellPos cell) {

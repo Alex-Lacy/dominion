@@ -57,7 +57,11 @@ public final class ClaimEvents {
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) giveStoneIfHomeless(p, true);
+        if (event.getEntity() instanceof ServerPlayer p) {
+            var s = Claims.session();
+            if (s != null) s.state().setName(p.getUUID(), p.getName().getString());
+            giveStoneIfHomeless(p, true);
+        }
     }
 
     private static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {

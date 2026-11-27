@@ -102,8 +102,9 @@ class ClaimSurveyTest {
         quotes.setScale(() -> 2.0);
         ClaimQuote.Quote doubled = quotes.quote(map, me, next);
         assertEquals(2 * base.vp(), doubled.vp(), 1e-9);
-        int before = base.slots().stream().mapToInt(TributePicker.Slot::qty).sum(), after = doubled.slots().stream().mapToInt(TributePicker.Slot::qty).sum();
-        assertTrue(after > 1.5 * before, "items " + before + " -> " + after);
+        // The picker may switch to dearer goods, so compare what the items are worth, not how many there are.
+        double before = base.slots().stream().mapToDouble(TributePicker.Slot::vpPaid).sum(), after = doubled.slots().stream().mapToDouble(TributePicker.Slot::vpPaid).sum();
+        assertTrue(after > 1.7 * before, "items worth " + before + " -> " + after);
     }
 
     @Test

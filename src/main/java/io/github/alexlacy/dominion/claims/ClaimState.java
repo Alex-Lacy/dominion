@@ -29,6 +29,8 @@ public final class ClaimState extends SavedData {
     private @Nullable ClaimLayout layout;
     private final ClaimMap map = new ClaimMap();
     private final Set<UUID> givenStone = new HashSet<>();
+    private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
+    private final Map<UUID, String> names = new java.util.HashMap<>();
 
     public ClaimState() {}
 
@@ -53,12 +55,45 @@ public final class ClaimState extends SavedData {
         if (givenStone.add(player)) setDirty();
     }
 
+    /** The player's territory colour (see PlayerColours), handed out the first time it's asked for. */
+    public int colour(UUID player) {
+        Integer c = colours.get(player);
+        if (c == null) {
+            c = io.github.alexlacy.dominion.core.PlayerColours.nextFree(colours.values());
+            colours.put(player, c);
+            setDirty();
+        }
+        return c;
+    }
+
+    /** Is this colour taken by someone other than player? */
+    public boolean colourTaken(int colour, UUID player) {
+        for (var e : colours.entrySet()) if (e.getValue() == colour && !e.getKey().equals(player)) return true;
+        return false;
+    }
+
+    public void setColour(UUID player, int colour) {
+        colours.put(player, colour);
+        setDirty();
+    }
+
+    /** The name the player last joined with, or null if they never have. */
+    public @Nullable String name(UUID player) {
+        return names.get(player);
+    }
+
+    public void setName(UUID player, String name) {
+        if (!name.equals(names.put(player, name))) setDirty();
+    }
+
     /**
      * Text form, one entry per line:
      * <pre>
      * layout &lt;cellChunks&gt; &lt;claimableCells&gt; &lt;players&gt; &lt;foundingGapCells&gt;
      * cell &lt;x&gt; &lt;z&gt; &lt;owner uuid&gt;
      * stone &lt;player uuid&gt;
+     * colour &lt;player uuid&gt; &lt;index&gt;
+     * name &lt;player uuid&gt; &lt;name&gt;
      * </pre>
      */
     public String format() {
@@ -68,6 +103,8 @@ public final class ClaimState extends SavedData {
             sb.append("cell ").append(e.getKey().x()).append(' ').append(e.getKey().z()).append(' ').append(e.getValue()).append('\n');
         }
         for (UUID u : givenStone) sb.append("stone ").append(u).append('\n');
+        colours.forEach((u, c) -> sb.append("colour ").append(u).append(' ').append(c).append('\n'));
+        names.forEach((u, n) -> sb.append("name ").append(u).append(' ').append(n).append('\n'));
         return sb.toString();
     }
 
@@ -79,6 +116,8 @@ public final class ClaimState extends SavedData {
                 case "layout" -> s.layout = ClaimLayout.parse(line.strip().substring("layout".length()));
                 case "cell" -> s.map.forceClaim(UUID.fromString(f[3]), new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])));
                 case "stone" -> s.givenStone.add(UUID.fromString(f[1]));
+                case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
+                case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
                 default -> { }
             }
         }

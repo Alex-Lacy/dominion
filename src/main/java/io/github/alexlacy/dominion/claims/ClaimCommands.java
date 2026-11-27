@@ -33,7 +33,14 @@ public final class ClaimCommands {
                 .executes(ClaimCommands::show)
                 .then(Commands.literal("pay").executes(ClaimCommands::pay))
                 .then(Commands.literal("info").executes(ClaimCommands::info))
-                .then(Commands.literal("map").executes(ClaimCommands::map)));
+                .then(Commands.literal("map").executes(ClaimCommands::map))
+                .then(Commands.literal("colour")
+                        .executes(ClaimCommands::colour)
+                        .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        java.util.stream.IntStream.range(0, io.github.alexlacy.dominion.core.PlayerColours.count())
+                                                .mapToObj(io.github.alexlacy.dominion.core.PlayerColours::name), b))
+                                .executes(ClaimCommands::setColour))));
     }
 
     private static boolean ready(CommandSourceStack s) {
@@ -55,7 +62,7 @@ public final class ClaimCommands {
         ClaimSurvey.CellInfo info = Claims.session().survey().cell(cell);
         String where = "Cell " + cell.x() + ", " + cell.z() + " (" + Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "") + ")";
         if (owner != null) {
-            String who = owner.equals(p.getUUID()) ? "yours" : "owned by " + name(s, owner);
+            String who = owner.equals(p.getUUID()) ? "yours" : "owned by " + Claims.nameOf(owner);
             s.sendSuccess(() -> Component.literal(where + " is " + who + "."), false);
             return 1;
         }
@@ -105,6 +112,36 @@ public final class ClaimCommands {
         return 1;
     }
 
+    private static int colour(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ServerPlayer p = s.getPlayerOrException();
+        String mine = io.github.alexlacy.dominion.core.PlayerColours.name(Claims.session().state().colour(p.getUUID()));
+        s.sendSuccess(() -> Component.literal("Your territory colour is " + mine + ". Change it with /claim colour <name>: "
+                + io.github.alexlacy.dominion.core.PlayerColours.names() + "."), false);
+        return 1;
+    }
+
+    private static int setColour(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ServerPlayer p = s.getPlayerOrException();
+        String want = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name");
+        int idx = io.github.alexlacy.dominion.core.PlayerColours.byName(want);
+        var state = Claims.session().state();
+        if (idx < 0) {
+            s.sendFailure(Component.literal("No colour called " + want + ". Pick one of: " + io.github.alexlacy.dominion.core.PlayerColours.names() + "."));
+            return 0;
+        }
+        if (state.colourTaken(idx, p.getUUID())) {
+            s.sendFailure(Component.literal(io.github.alexlacy.dominion.core.PlayerColours.name(idx) + " is someone else's colour."));
+            return 0;
+        }
+        state.setColour(p.getUUID(), idx);
+        s.sendSuccess(() -> Component.literal("Your territory colour is now " + io.github.alexlacy.dominion.core.PlayerColours.name(idx) + "."), false);
+        return 1;
+    }
+
     private static int info(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         CommandSourceStack s = c.getSource();
         if (!ready(s)) return 0;
@@ -119,8 +156,4 @@ public final class ClaimCommands {
         return 1;
     }
 
-    private static String name(CommandSourceStack s, UUID id) {
-        ServerPlayer other = s.getServer().getPlayerList().getPlayer(id);
-        return other != null ? other.getName().getString() : "another player";
-    }
 }

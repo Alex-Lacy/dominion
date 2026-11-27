@@ -1,18 +1,14 @@
-grep:net/neoforged/neoforge/network/event/RegisterPayloadHandlersEvent:public
-grep:net/neoforged/neoforge/network/registration/PayloadRegistrar:public
-grep:net/minecraft/network/protocol/common/custom/CustomPacketPayload$Type:public
-grep:net/minecraft/network/codec/StreamCodec:static .* of[(]|ofMember
-grep:net/neoforged/neoforge/network/PacketDistributor:public static
-find:ClientPacketDistributor
-grep:net/neoforged/neoforge/client/network/ClientPacketDistributor:public static
-grep:net/neoforged/neoforge/network/handling/IPayloadContext:public|enqueueWork|player
-grep:net/minecraft/world/level/block/Block:useWithoutItem
-grep:net/minecraft/world/level/block/state/BlockBehaviour:useWithoutItem
-grep:net/neoforged/neoforge/registries/DeferredRegister$Blocks:public
-grep:net/neoforged/neoforge/registries/DeferredRegister$Items:registerSimpleBlockItem|registerItem
-grep:net/minecraft/world/level/block/state/BlockBehaviour$Properties:ofFullCopy|public static
-grep:net/minecraft/network/FriendlyByteBuf:writeUtf|readUtf|writeVarInt|readVarInt
-data:data/minecraft/recipe/cartography_table.json
-data:assets/minecraft/blockstates/cartography_table.json
-data:assets/minecraft/models/block/cartography_table.json
-data:assets/minecraft/items/cartography_table.json
+grep:net/minecraft/client/Minecraft:Screen
+grep:net/minecraft/client/gui/screens/Screen:onClose|Minecraft|minecraft
+grep:net/minecraft/server/level/ServerLevel:sendParticles
+grep:net/minecraft/core/particles/DustParticleOptions:public
+grep:net/minecraft/core/particles/ParticleTypes:DUST|END_ROD|HAPPY
+grep:net/minecraft/network/chat/Component:public static
+grep:net/minecraft/server/level/ServerPlayer:sendSystemMessage|displayClientMessage|sendOverlay
+grep:net/minecraft/world/entity/player/Player:displayClientMessage
+grep:net/minecraft/world/level/block/Block:setPlacedBy|playerWillDestroy|getExplosionResistance|canSurvive
+grep:net/minecraft/world/level/block/state/BlockBehaviour:canSurvive|getShape|useWithoutItem|onExplosionHit|wasExploded
+grep:net/minecraft/world/item/BlockItem:place|canPlace
+grep:net/neoforged/neoforge/event/level/BlockEvent$EntityPlaceEvent:public
+grep:net/neoforged/neoforge/event/level/ExplosionEvent$Detonate:public
+grep:net/neoforged/neoforge/common/extensions/IBlockExtension:Explosion|explosion

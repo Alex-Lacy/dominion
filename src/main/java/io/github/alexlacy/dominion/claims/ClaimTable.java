@@ -89,7 +89,7 @@ public final class ClaimTable {
                 String detail;
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
-                    detail = owner.equals(me) ? "Yours." : "Owned by " + name(p, owner) + ".";
+                    detail = owner.equals(me) ? "Yours." : "Owned by " + Claims.nameOf(owner) + " (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
                 } else if (overRoom(rooms, c, cb)) {
                     kind = ClaimMapPayload.STRONGHOLD;
                     detail = Claims.STRONGHOLD;
@@ -152,8 +152,4 @@ public final class ClaimTable {
         return false;
     }
 
-    private static String name(ServerPlayer p, UUID id) {
-        ServerPlayer other = p.level().getServer().getPlayerList().getPlayer(id);
-        return other != null ? other.getName().getString() : "another player";
-    }
 }
