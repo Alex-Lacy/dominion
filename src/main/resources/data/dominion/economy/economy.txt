@@ -68,6 +68,7 @@ item minecraft:blue_orchid 0.1
 item minecraft:sunflower 0.1
 item minecraft:pink_petals 0.05
 item minecraft:goat_milk_bucket 0.2
+item minecraft:snowball 0.03
 item minecraft:coal 0.06
 item minecraft:coal_block 0.54
 item minecraft:raw_iron 0.12
@@ -91,8 +92,8 @@ item minecraft:goat_horn 5.0 finite
 biome minecraft:snowy_plains frozen land 0.9 minecraft:snow_block,minecraft:potato,minecraft:beetroot,minecraft:white_wool,minecraft:rabbit_hide
 biome minecraft:ice_spikes frozen land 0.8 minecraft:packed_ice,minecraft:blue_ice,minecraft:snow_block
 biome minecraft:snowy_taiga frozen land 1.0 minecraft:spruce_log,minecraft:potato,minecraft:beetroot,minecraft:white_wool
-biome minecraft:grove frozen land 0.9 minecraft:spruce_log,minecraft:powder_snow_bucket,minecraft:snow_block,minecraft:goat_milk_bucket
-biome minecraft:snowy_slopes frozen land 0.9 minecraft:powder_snow_bucket,minecraft:snow_block,minecraft:lapis_lazuli,minecraft:lapis_block,minecraft:goat_milk_bucket
+biome minecraft:grove frozen land 0.9 minecraft:spruce_log,minecraft:packed_ice,minecraft:snow_block,minecraft:snowball
+biome minecraft:snowy_slopes frozen land 0.9 minecraft:packed_ice,minecraft:snow_block,minecraft:lapis_lazuli,minecraft:lapis_block,minecraft:snowball
 biome minecraft:frozen_peaks frozen land 1.0 minecraft:packed_ice,minecraft:blue_ice,minecraft:diamond,minecraft:diamond_block,minecraft:emerald
 biome minecraft:jagged_peaks frozen land 1.0 minecraft:snow_block,minecraft:raw_gold,minecraft:gold_ingot,minecraft:gold_block,minecraft:emerald
 biome minecraft:taiga boreal land 1.0 minecraft:spruce_log,minecraft:sweet_berries,minecraft:potato,minecraft:beetroot,minecraft:leather

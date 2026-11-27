@@ -252,6 +252,18 @@ public final class WorldgenSmoke {
                 l.cellChunks(), l.cellChunks(), l.claimableCells(), l.fairShare(), l.foundingGapCells(), session.quotes().p0()));
         if (l.fairShare() < 50 || l.fairShare() > 200) ok = false;
 
+        // Every tribute item is a real item that stacks (a price of 9 unstackable buckets would be miserable).
+        java.util.List<String> badItems = new java.util.ArrayList<>();
+        for (var biome : io.github.alexlacy.dominion.claims.Claims.economy().biomes().values()) {
+            for (String id : biome.tribute()) {
+                var item = io.github.alexlacy.dominion.claims.Claims.item(id);
+                if (item == net.minecraft.world.item.Items.AIR) badItems.add(id + " (no such item)");
+                else if (new net.minecraft.world.item.ItemStack(item).getMaxStackSize() < 16) badItems.add(id + " (stacks to " + new net.minecraft.world.item.ItemStack(item).getMaxStackSize() + ")");
+            }
+        }
+        out.append("claims: tribute items that don't exist or barely stack: ").append(badItems.isEmpty() ? "none" : String.join(", ", new java.util.TreeSet<>(badItems))).append('\n');
+        if (!badItems.isEmpty()) ok = false;
+
         // Two founders: A at the first good region centre, B too close (refused), then B far enough away.
         var grid = l.grid();
         java.util.List<io.github.alexlacy.dominion.planner.Region> spots = new java.util.ArrayList<>();
@@ -292,7 +304,11 @@ public final class WorldgenSmoke {
         var q = io.github.alexlacy.dominion.claims.Claims.quote(a, next);
         String before = io.github.alexlacy.dominion.claims.Claims.pay(a, next);
         for (var slot : q.slots()) {
-            a.getInventory().add(new net.minecraft.world.item.ItemStack(io.github.alexlacy.dominion.claims.Claims.item(slot.item()), slot.qty()));
+            var item = io.github.alexlacy.dominion.claims.Claims.item(slot.item());
+            int max = new net.minecraft.world.item.ItemStack(item).getMaxStackSize();
+            for (int left = slot.qty(); left > 0; left -= max) {
+                a.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(max, left)));
+            }
         }
         java.util.List<String> missing = io.github.alexlacy.dominion.claims.Claims.missing(a.getInventory(), q);
         String paid = io.github.alexlacy.dominion.claims.Claims.pay(a, next);
