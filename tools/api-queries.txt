@@ -1,19 +1,18 @@
-method:net/minecraft/world/level/block/entity/HopperBlockEntity:ejectItems
-method:net/minecraft/world/level/block/entity/HopperBlockEntity:suckInItems
-grep:net/minecraft/world/level/block/entity/HopperBlockEntity:pushItemsTick|setCooldown|static
-method:net/minecraft/world/entity/raid/Raids:createOrExtendRaid
-grep:net/minecraft/world/level/block/NetherPortalBlock:getPortalDestination|getExitPortal|ServerLevel
-method:net/minecraft/world/level/block/NetherPortalBlock:getExitPortal
-method:net/minecraft/world/level/portal/PortalForcer:createPortal
-grep:net/minecraft/world/item/BucketItem:emptyContents|use[(]|checkExtraContent
-find:Bucket
-grep:net/neoforged/neoforge/event/level/BlockEvent$FluidPlaceBlockEvent:FluidPlaceBlockEvent|get
-method:net/minecraft/world/level/material/LavaFluid:randomTick
-grep:net/minecraft/world/level/material/FluidState:tick
-grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase: tick|triggerEvent|randomTick
-method:net/minecraft/world/level/block/FireBlock:tick
-grep:net/minecraft/world/level/block/DropperBlock:dispenseFrom
-grep:net/minecraft/server/level/ServerLevel:getPortalForcer|getRaids
-method:net/minecraft/world/level/block/piston/PistonBaseBlock:triggerEvent
-grep:net/minecraft/world/level/block/piston/PistonBaseBlock:EXTENDED|getNeighborSignal
-method:net/minecraft/world/item/FlintAndSteelItem:useOn
+jars:
+org/spongepowered/asm/mixin/MixinEnvironment$CompatibilityLevel
+grep:net/minecraft/world/level/portal/PortalForcer:private|ServerLevel
+grep:net/minecraft/world/entity/raid/Raid:stop|isStopped
+grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:void tick|triggerEvent|randomTick
+grep:net/neoforged/neoforge/common/util/BlockSnapshot:create
+grep:net/neoforged/neoforge/event/level/BlockEvent$EntityPlaceEvent:EntityPlaceEvent[(]|getPlacedBlock|getBlockSnapshot
+grep:net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickItem:RightClickItem[(]|getItemStack
+grep:net/minecraft/world/level/block/ChestBlock:getConnectedDirection|TYPE|FACING
+grep:net/minecraft/world/entity/Entity: pick[(]|setYRot|setXRot|snapTo|moveTo|setPos[(]
+grep:net/minecraft/world/entity/player/Player:blockInteractionRange
+grep:net/neoforged/neoforge/event/EventHooks:fireFluidPlaceBlockEvent|onPistonMovePre
+grep:net/minecraft/world/level/block/entity/HopperBlockEntity:HopperBlockEntity[(]|setItem|getItem[(]
+grep:net/minecraft/world/level/block/HopperBlock:FACING
+grep:net/minecraft/world/level/block/DispenserBlock:FACING
+grep:net/minecraft/world/level/block/piston/PistonBaseBlock:FACING|EXTENDED
+grep:net/minecraft/util/BlockUtil$FoundRectangle:minCorner|axis1Size|axis2Size
+grep:net/minecraft/world/level/material/FlowingFluid:FALLING|getAmount

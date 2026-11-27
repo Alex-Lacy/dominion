@@ -9,7 +9,8 @@
 set -uo pipefail
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
 NEO=$(find "$HOME/.gradle" build -name 'neoforge-*-universal.jar' 2>/dev/null | head -1)
-CP="$JAR:$NEO"
+MIX=$(find "$HOME/.gradle" -name '*mixin*.jar' 2>/dev/null | grep -v sources | tr '\n' ':')
+CP="$JAR:$NEO:$MIX"
 for a in "$@"; do
   case "$a" in
     find:*) n=${a#find:}; echo "### find $n"; { unzip -Z1 "$JAR"; unzip -Z1 "$NEO"; } | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
@@ -19,6 +20,7 @@ for a in "$@"; do
     grep:*) r=${a#grep:}; c=${r%%:*}; pat=${r#*:}; echo "### grep $c $pat"; javap -p -cp "$CP" "$c" 2>&1 | grep -E "$pat" | head -60 ;;
     data:*) f=${a#data:}; echo "### data $f"; unzip -p "$JAR" "$f" 2>&1 | head -c 4000; echo ;;
     method:*) r=${a#method:}; c=${r%%:*}; m=${r#*:}; echo "### method $c $m"; javap -c -p -cp "$CP" "$c" 2>&1 | awk -v m="$m" '/^  [a-z].*\(/{p=index($0," " m "(")>0} p' | grep -E 'invoke|Method|areturn|aconst_null|^  [a-z]' | head -120 ;;
+    jars:*) echo "### mixin jars"; echo "$MIX" | tr ':' '\n' ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
     *) echo "### $a"; javap -p -cp "$CP" "$a" 2>&1 | grep -v 'lambda\$' | head -120 ;;
