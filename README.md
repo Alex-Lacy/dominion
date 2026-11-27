@@ -18,7 +18,7 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 - `/claim` shows the cell you stand in: who owns it, or what it costs. Prices come from the design audit's formula: they rise as you grow, are paid in goods from your own biomes, and from your third claim part of the price comes from a biome you don't own. A price never rerolls.
 - `/claim pay` takes the items and the cell. `/claim info` sums up your territory.
 - Founding gives settler's supplies: a crafting table, wooden pickaxe and axe, sticks, bread, seed for a crop that grows there and a pair of animals that breed there. Before founding, `/claim` tells you what grows, breeds and lies underground where you stand.
-- Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; explosions and mobs spare it; trees don't grow across borders. In your land, outsiders can't hurt you, but you can hurt trespassers.
+- Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; explosions and mobs spare it; trees don't grow across borders. Nothing crosses a border on its own either: water and lava stop at it, fire won't burn or spread over it, pistons won't push or pull anything over it, hoppers and dispensers won't feed or fire into a neighbour's land, double chests can't join across it, a Nether portal never opens its exit in someone else's land, and a bad omen can't start a raid there. In your land, outsiders can't hurt you, but you can hurt trespassers.
 - Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
 
 ### Scarcity
@@ -61,7 +61,8 @@ What's here:
 | --- | --- |
 | `core/` | Minecraft-free logic: claim price formula and item picker (ported from the design audit), item values and tribute lists (`tools/sync-economy.py` copies them from the audit), cell grid, claim layout, claim map with founding and edge contiguity |
 | `claims/` | Claims in game: saved claim state, Founding Stone, `/claim`, wilderness decay |
-| `event/ProtectionEvents` | Break, place, explosion, piston, mob-griefing listeners against the real 26.3 events |
+| `event/ProtectionEvents` | Break, place, explosion, piston (whole structure), fluid-placed blocks, chest joins, buckets, mob-griefing listeners against the real 26.3 events |
+| `border/BorderRules`, `mixin/` | The one border rule, and the seven small code patches that use it where no event exists (fluid spread, fire, portal exits, hoppers, dispensers, raids). `BorderSmoke` tests each in CI with a control |
 | `event/GrowthLockEvents` | Crop, tree, bone meal and breeding locks |
 | `scarcity/` | Growth rules, home-only loot modifier, trade gates |
 | `probe/HookProbe` | Compile-time check that the worldgen and code-patch target classes exist in 26.3 |
