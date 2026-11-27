@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * What a new territory starts with, so no start is a dead end (a desert or ice start has no trees to make a
- * crafting table from): a crafting table, wooden tools, sticks, bread, seed for a crop that grows here and a pair
+ * crafting table from): a crafting table, a claim table, wooden tools, sticks, bread, seed for a crop that grows here and a pair
  * of animals that breed here. Same size for everyone; what's in it follows the land.
  */
 public final class SettlerKit {
@@ -39,6 +39,7 @@ public final class SettlerKit {
     public static List<ItemStack> forPlace(HomeLocator loc, double x, double z) {
         List<ItemStack> kit = new ArrayList<>();
         kit.add(new ItemStack(Items.CRAFTING_TABLE));
+        kit.add(new ItemStack(ClaimEvents.CLAIM_TABLE_ITEM.get()));
         kit.add(new ItemStack(Items.WOODEN_PICKAXE));
         kit.add(new ItemStack(Items.WOODEN_AXE));
         kit.add(new ItemStack(Items.STICK, 16));

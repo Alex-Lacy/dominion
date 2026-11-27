@@ -18,7 +18,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * /claim: what the cell you stand in costs and why. /claim pay: pay and take it. /claim info: your territory.
- * Open to every player. (A claim table block with a price screen comes later; this is the same logic.)
+ * /claim map: the claim table's map around you. Open to every player. The claim table block shows the same map and
+ * lets you pay for any open cell on it while you stand at the table.
  */
 public final class ClaimCommands {
     private ClaimCommands() {}
@@ -31,7 +32,8 @@ public final class ClaimCommands {
         d.register(Commands.literal("claim")
                 .executes(ClaimCommands::show)
                 .then(Commands.literal("pay").executes(ClaimCommands::pay))
-                .then(Commands.literal("info").executes(ClaimCommands::info)));
+                .then(Commands.literal("info").executes(ClaimCommands::info))
+                .then(Commands.literal("map").executes(ClaimCommands::map)));
     }
 
     private static boolean ready(CommandSourceStack s) {
@@ -93,6 +95,13 @@ public final class ClaimCommands {
         }
         int owned = Claims.session().state().map().cellsOf(p.getUUID()).size();
         s.sendSuccess(() -> Component.literal("Claimed cell " + cell.x() + ", " + cell.z() + ". You own " + owned + " cells."), false);
+        return 1;
+    }
+
+    private static int map(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        ClaimTable.openHere(s.getPlayerOrException());
         return 1;
     }
 

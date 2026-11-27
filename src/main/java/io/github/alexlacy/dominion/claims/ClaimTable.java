@@ -1,0 +1,159 @@
+package io.github.alexlacy.dominion.claims;
+
+import io.github.alexlacy.dominion.core.CellPos;
+import io.github.alexlacy.dominion.core.ClaimMap;
+import io.github.alexlacy.dominion.planner.ClaimQuote;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Server side of the claim table: builds the map of cells around a table and pays for a cell chosen on it.
+ * A player may pay for any open cell on the map while standing within {@link #REACH} blocks of the table,
+ * or for the cell they stand in from anywhere (as /claim pay does).
+ */
+public final class ClaimTable {
+    /** Cells shown each way from the table's cell: a 15 x 15 map. */
+    public static final int RADIUS = 7;
+    public static final double REACH = 8;
+    /** The table each player last opened. */
+    private static final Map<UUID, BlockPos> OPENED = new HashMap<>();
+
+    private ClaimTable() {}
+
+    /** Right-click on a table: remember it and send the map. */
+    public static void open(ServerPlayer p, BlockPos table) {
+        if (Claims.session() == null) {
+            p.sendSystemMessage(Component.literal("Claim tables only work in a Dominion world."));
+            return;
+        }
+        if (p.level().dimension() != Level.OVERWORLD) {
+            p.sendSystemMessage(Component.literal("Claim tables only work in the overworld."));
+            return;
+        }
+        OPENED.put(p.getUUID(), table.immutable());
+        CellPos here = Claims.cellAt(p.blockPosition());
+        send(p, view(p, Claims.cellAt(table), table, here, ""));
+    }
+
+    /** /claim map: the map around the player, paying only for the cell they stand in. */
+    public static void openHere(ServerPlayer p) {
+        OPENED.remove(p.getUUID());
+        CellPos here = Claims.cellAt(p.blockPosition());
+        send(p, view(p, here, null, here, ""));
+    }
+
+    static void send(ServerPlayer p, ClaimMapPayload map) {
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
+        PacketDistributor.sendToPlayer(p, map);
+    }
+
+    public static void clear() {
+        OPENED.clear();
+    }
+
+    /** Is the player close enough to the table to pay from it, and is it still there? */
+    public static boolean atTable(ServerPlayer p, @Nullable BlockPos table) {
+        return table != null && p.level().getBlockState(table).is(ClaimEvents.CLAIM_TABLE.get())
+                && p.distanceToSqr(Vec3.atCenterOf(table)) <= REACH * REACH;
+    }
+
+    /** The map centred on a cell. table is the table it was opened from, or null. */
+    public static ClaimMapPayload view(ServerPlayer p, CellPos centre, @Nullable BlockPos table, CellPos selected, String note) {
+        var s = Claims.session();
+        if (s == null) throw new IllegalStateException("not a Dominion world");
+        ClaimMap map = s.state().map();
+        UUID me = p.getUUID();
+        List<BoundingBox> rooms = Claims.strongholdRooms(p.level());
+        int cb = s.layout().cellBlocks();
+        CellPos here = Claims.cellAt(p.blockPosition());
+        List<ClaimMapPayload.Cell> cells = new ArrayList<>();
+        for (int dz = -RADIUS; dz <= RADIUS; dz++) {
+            for (int dx = -RADIUS; dx <= RADIUS; dx++) {
+                CellPos c = new CellPos(centre.x() + dx, centre.z() + dz);
+                var info = s.survey().cell(c);
+                String biome = Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "");
+                UUID owner = map.owner(c).orElse(null);
+                byte kind;
+                String detail;
+                if (owner != null) {
+                    kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
+                    detail = owner.equals(me) ? "Yours." : "Owned by " + name(p, owner) + ".";
+                } else if (overRoom(rooms, c, cb)) {
+                    kind = ClaimMapPayload.STRONGHOLD;
+                    detail = Claims.STRONGHOLD;
+                } else if (!info.claimable()) {
+                    kind = ClaimMapPayload.SEA;
+                    detail = "Open sea or the commons around a stronghold: it can't be claimed.";
+                } else {
+                    ClaimMap.Result r = map.check(me, c);
+                    ClaimQuote.Quote q = r == ClaimMap.Result.OK ? s.quotes().quote(map, me, c) : null;
+                    if (q == null || !q.ok()) {
+                        kind = ClaimMapPayload.WILD;
+                        detail = "Wilderness. " + Claims.why(q == null ? r : q.check());
+                    } else {
+                        kind = ClaimMapPayload.OPEN;
+                        List<String> missing = Claims.missing(p.getInventory(), q);
+                        detail = "Claim " + q.claimNumber() + ": " + String.format("%.1f", q.vp()) + " VP"
+                                + (q.infill() ? " (infill discount)" : "") + ".\nPrice: " + ClaimCommands.items(q) + "."
+                                + (missing.isEmpty() ? "\nYou have everything." : "\nStill needed: " + String.join(", ", missing) + ".");
+                    }
+                }
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail));
+            }
+        }
+        return new ClaimMapPayload(centre.x(), centre.z(), RADIUS, here.x(), here.z(), selected.x(), selected.z(),
+                atTable(p, table), note, List.copyOf(cells));
+    }
+
+    /** Pays for a cell chosen on the map. Returns null on success, or why not. */
+    public static @Nullable String pay(ServerPlayer p, CellPos cell) {
+        if (Claims.session() == null) return "Claims only work in a Dominion world.";
+        BlockPos table = OPENED.get(p.getUUID());
+        boolean here = cell.equals(Claims.cellAt(p.blockPosition()));
+        boolean near = atTable(p, table) && Claims.cellAt(table).chebyshevDistance(cell) <= RADIUS;
+        if (!here && !near) return "Stand at a claim table to pay for land on its map, or stand in the cell itself.";
+        return Claims.pay(p, cell);
+    }
+
+    /** The screen's Pay button: pay, tell the player, and send a fresh map. */
+    static void onPay(ServerPlayer p, ClaimPayPayload msg) {
+        CellPos cell = new CellPos(msg.cellX(), msg.cellZ());
+        String problem = pay(p, cell);
+        String note;
+        if (problem == null) {
+            int owned = Claims.session().state().map().cellsOf(p.getUUID()).size();
+            note = "Claimed cell " + cell.x() + ", " + cell.z() + ". You own " + owned + " cells.";
+        } else {
+            note = problem;
+        }
+        p.sendSystemMessage(Component.literal(note));
+        BlockPos table = OPENED.get(p.getUUID());
+        CellPos centre = atTable(p, table) ? Claims.cellAt(table) : Claims.cellAt(p.blockPosition());
+        send(p, view(p, centre, table, cell, note));
+    }
+
+    private static boolean overRoom(List<BoundingBox> rooms, CellPos cell, int cb) {
+        int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;
+        for (BoundingBox box : rooms) {
+            if (box.minX() <= maxX && box.maxX() >= minX && box.minZ() <= maxZ && box.maxZ() >= minZ) return true;
+        }
+        return false;
+    }
+
+    private static String name(ServerPlayer p, UUID id) {
+        ServerPlayer other = p.level().getServer().getPlayerList().getPlayer(id);
+        return other != null ? other.getName().getString() : "another player";
+    }
+}

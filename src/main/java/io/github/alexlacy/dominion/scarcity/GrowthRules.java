@@ -76,7 +76,6 @@ public final class GrowthRules {
         return loc == null || loc.isHome(scarcity().breedHomes(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString()), pos.getX(), pos.getZ());
     }
 
-    /** Babies that hatch from eggs or spawn rather than from Animal breeding: turtles, tadpoles, sniffers. Open for now. */
     /**
      * A baby animal of a homed kind that didn't come from breeding: a chick from a thrown egg, a turtle,
      * frog (tadpole growing up is separate) or sniffer hatching, or a spawn egg used on an adult. Breeding is

@@ -1,0 +1,13 @@
+package io.github.alexlacy.dominion.client;
+
+import io.github.alexlacy.dominion.claims.ClaimMapPayload;
+import net.minecraft.client.Minecraft;
+
+/** Client-only: opens the claim table screen when the server sends a map. */
+public final class ClaimTableClient {
+    private ClaimTableClient() {}
+
+    public static void open(ClaimMapPayload map) {
+        Minecraft.getInstance().setScreen(new ClaimTableScreen(map));
+    }
+}

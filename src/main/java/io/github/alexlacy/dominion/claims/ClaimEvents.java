@@ -17,17 +17,36 @@ public final class ClaimEvents {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Dominion.MODID);
     public static final DeferredItem<FoundingStoneItem> FOUNDING_STONE =
             ITEMS.registerItem("founding_stone", FoundingStoneItem::new, p -> p.stacksTo(1));
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<ClaimTableBlock> CLAIM_TABLE =
+            BLOCKS.registerBlock("claim_table", ClaimTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
+                    .strength(2.5f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CLAIM_TABLE_ITEM = ITEMS.registerSimpleBlockItem("claim_table", CLAIM_TABLE);
 
     private ClaimEvents() {}
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
+        BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        modBus.addListener(ClaimEvents::onPayloads);
         gameBus.addListener((ServerStartedEvent e) -> Claims.start(e.getServer()));
-        gameBus.addListener((ServerStoppedEvent e) -> Claims.stop());
+        gameBus.addListener((ServerStoppedEvent e) -> {
+            Claims.stop();
+            ClaimTable.clear();
+        });
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(ClaimEvents::onLogin);
         gameBus.addListener(ClaimEvents::onRespawn);
         gameBus.addListener(ClaimEvents::onServerTick);
+    }
+
+    /** Claim table messages. Clients without Dominion can't join anyway: its blocks, items and mobs must match. */
+    private static void onPayloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
+        event.registrar("1")
+                .playToClient(ClaimMapPayload.TYPE, ClaimMapPayload.CODEC, (msg, ctx) -> io.github.alexlacy.dominion.client.ClaimTableClient.open(msg))
+                .playToServer(ClaimPayPayload.TYPE, ClaimPayPayload.CODEC, (msg, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer p) ClaimTable.onPay(p, msg);
+                });
     }
 
     private static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {

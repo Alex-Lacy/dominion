@@ -324,6 +324,7 @@ public final class WorldgenSmoke {
                 paid == null ? "paid" : paid + " (missing " + missing + ")", map.cellsOf(a.getUUID()).size(), left));
         if (!q.ok() || before == null || paid != null || map.cellsOf(a.getUUID()).size() != 10 || left != 0) ok = false;
         if (q.vp() < 1 || q.vp() > 12) ok = false;
+        if (!checkClaimTable(level, a, homePos, centre, out)) ok = false;
 
         // Protection: B can't build in A's land; A can.
         BlockPos inA = new BlockPos(homePos.getX(), 64, homePos.getZ());
@@ -397,6 +398,67 @@ public final class WorldgenSmoke {
     }
 
     /** The founding and paid claims above must be in claims.csv. */
+    /**
+     * The claim table around A's home: the map shows A's cells and open cells with prices, survives the network
+     * codec, pays for an open cell from the table, and refuses to pay from far away.
+     */
+    private static boolean checkClaimTable(ServerLevel level, net.minecraft.server.level.ServerPlayer a, BlockPos homePos,
+                                           io.github.alexlacy.dominion.core.CellPos centre, StringBuilder out) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, homePos.getX(), homePos.getZ());
+        BlockPos table = new BlockPos(homePos.getX(), y, homePos.getZ());
+        level.setBlockAndUpdate(table, io.github.alexlacy.dominion.claims.ClaimEvents.CLAIM_TABLE.get().defaultBlockState());
+        a.setPos(table.getX() + 2.5, y, table.getZ() + 0.5);
+        io.github.alexlacy.dominion.claims.ClaimTable.open(a, table);
+        var view = io.github.alexlacy.dominion.claims.ClaimTable.view(a, centre, table, centre, "");
+        int[] kinds = new int[6];
+        int openIdx = -1;
+        for (int i = 0; i < view.cells().size(); i++) {
+            var cell = view.cells().get(i);
+            kinds[cell.kind()]++;
+            if (cell.kind() == io.github.alexlacy.dominion.claims.ClaimMapPayload.OPEN && openIdx < 0) openIdx = i;
+        }
+        int mine = io.github.alexlacy.dominion.claims.Claims.session().state().map().cellsOf(a.getUUID()).size();
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        io.github.alexlacy.dominion.claims.ClaimMapPayload.CODEC.encode(buf, view);
+        boolean same = io.github.alexlacy.dominion.claims.ClaimMapPayload.CODEC.decode(buf).equals(view);
+        int bytes = buf.writerIndex();
+        boolean ok = view.cells().size() == 225 && kinds[0] == mine && kinds[1] >= 2 && view.canPay() && same;
+        String detail = openIdx >= 0 ? view.cells().get(openIdx).detail().replace('\n', ' ') : "none";
+        out.append(String.format("claim table: map %d cells (%d bytes, codec %s): %d yours, %d open, %d wild, %d taken, %d stronghold, %d sea; first open: %s%n",
+                view.cells().size(), bytes, same ? "ok" : "MISMATCH", kinds[0], kinds[1], kinds[2], kinds[3], kinds[4], kinds[5], detail));
+        if (openIdx < 0) return false;
+
+        // Pay for that open cell from the table (A stands two blocks from it, not in the cell).
+        var cell = new io.github.alexlacy.dominion.core.CellPos(view.centreX() - view.radius() + openIdx % view.side(),
+                view.centreZ() - view.radius() + openIdx / view.side());
+        var q = io.github.alexlacy.dominion.claims.Claims.quote(a, cell);
+        for (var slot : q.slots()) {
+            var item = io.github.alexlacy.dominion.claims.Claims.item(slot.item());
+            int max = new net.minecraft.world.item.ItemStack(item).getMaxStackSize();
+            for (int left = slot.qty(); left > 0; left -= max) a.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(max, left)));
+        }
+        String paid = io.github.alexlacy.dominion.claims.ClaimTable.pay(a, cell);
+        int after = io.github.alexlacy.dominion.claims.Claims.session().state().map().cellsOf(a.getUUID()).size();
+        // Walk 40 blocks away and try another open cell: refused.
+        var view2 = io.github.alexlacy.dominion.claims.ClaimTable.view(a, centre, table, centre, "");
+        io.github.alexlacy.dominion.core.CellPos other = null;
+        for (int i = 0; i < view2.cells().size() && other == null; i++) {
+            if (view2.cells().get(i).kind() == io.github.alexlacy.dominion.claims.ClaimMapPayload.OPEN) {
+                other = new io.github.alexlacy.dominion.core.CellPos(view2.centreX() - view2.radius() + i % view2.side(),
+                        view2.centreZ() - view2.radius() + i / view2.side());
+            }
+        }
+        a.setPos(table.getX() + 0.5, y, table.getZ() + 40.5);
+        if (other != null && other.equals(io.github.alexlacy.dominion.claims.Claims.cellAt(a.blockPosition()))) a.setPos(table.getX() + 40.5, y, table.getZ() + 0.5);
+        String far = other == null ? "no other open cell" : io.github.alexlacy.dominion.claims.ClaimTable.pay(a, other);
+        boolean atFar = io.github.alexlacy.dominion.claims.ClaimTable.atTable(a, table);
+        out.append("claim table: pay from the table: ").append(paid == null ? "paid, " + after + " cells" : paid)
+                .append("; from 40 blocks away: ").append(far == null ? "PAID" : far).append('\n');
+        if (paid != null || after != mine + 1 || far == null || atFar || other == null) ok = false;
+        level.removeBlock(table, false);
+        return ok;
+    }
+
     private static boolean checkPlaytestLog(StringBuilder out) {
         var dir = io.github.alexlacy.dominion.log.PlaytestLog.dir();
         try {

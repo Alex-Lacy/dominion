@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:cartography_table", "minecraft:compass"],
+  "result": {"id": "dominion:claim_table"}
+}

@@ -162,15 +162,23 @@ public final class Claims {
 
     /** Does the cell lie over a stronghold's End portal room? That ground stays a commons so everyone can reach the End. */
     public static boolean overStronghold(net.minecraft.world.level.Level level, CellPos cell) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return false;
         int cb = requireSession().layout().cellBlocks();
         int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;
-        for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(sl)) {
-            var box = io.github.alexlacy.dominion.worldgen.StrongholdSites.portalRoom(sl, site);
-            if (io.github.alexlacy.dominion.worldgen.StrongholdSites.isNone(box)) continue;
+        for (var box : strongholdRooms(level)) {
             if (box.minX() <= maxX && box.maxX() >= minX && box.minZ() <= maxZ && box.maxZ() >= minZ) return true;
         }
         return false;
+    }
+
+    /** The End portal rooms of the world's strongholds (each inflated a little), or none outside the overworld. */
+    public static List<net.minecraft.world.level.levelgen.structure.BoundingBox> strongholdRooms(net.minecraft.world.level.Level level) {
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> out = new ArrayList<>();
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return out;
+        for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(sl)) {
+            var box = io.github.alexlacy.dominion.worldgen.StrongholdSites.portalRoom(sl, site);
+            if (!io.github.alexlacy.dominion.worldgen.StrongholdSites.isNone(box)) out.add(box);
+        }
+        return out;
     }
 
     public static String why(ClaimMap.Result r) {
