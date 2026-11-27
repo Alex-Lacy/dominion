@@ -1,9 +1,3 @@
-grep:net/minecraft/world/level/gamerules/GameRules:FIRE|RAID|set[(]|get[(]
-method:net/minecraft/server/level/ServerLevel:canSpreadFireAround
-grep:net/minecraft/world/level/gamerules/GameRule:id|getId|public
-grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:boolean triggerEvent
-grep:net/minecraft/world/entity/Entity:void setYRot|void setXRot|void setPos[(]|getEyePosition|getViewVector|snapTo
-grep:net/minecraft/world/level/ClipContext:ClipContext[(]
-grep:net/minecraft/world/item/BucketItem:content|getContent|getFluid
-grep:net/neoforged/neoforge/event/level/PistonEvent$PistonMoveType:EXTEND|RETRACT|isExtend
-grep:net/minecraft/server/level/ServerLevel:setWeatherParameters|resetWeatherCycle
+method:net/neoforged/neoforge/event/EventHooks:fireFluidPlaceBlockEvent
+grep:net/neoforged/neoforge/event/level/BlockEvent$FluidPlaceBlockEvent:.
+find:LootModifier
