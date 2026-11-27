@@ -17,6 +17,8 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 - Cells are sized when the world is first opened so an equal share is about 100 cells per player (4 x 4 chunks in a default world).
 - `/claim` shows the cell you stand in: who owns it, or what it costs. Prices come from the design audit's formula: they rise as you grow, are paid in goods from your own biomes, and from your third claim part of the price comes from a biome you don't own. A price never rerolls.
 - `/claim pay` takes the items and the cell. `/claim info` sums up your territory.
+- The **claim table** (in settler's supplies, or craft a cartography table with a compass) shows a map of the 15 x 15 cells around it: yours, other players', open cells with their price, wilderness, sea and stronghold commons. Click a cell for details, and pay for any open cell on the map while you stand at the table. `/claim map` shows the same map anywhere, paying only for the cell you stand in.
+- Each player has a territory colour, used on maps and the territory outline. `/claim colour` shows yours, and `/claim colour <name>` picks another free one.
 - Founding gives settler's supplies: a crafting table, wooden pickaxe and axe, sticks, bread, seed for a crop that grows there and a pair of animals that breed there. Before founding, `/claim` tells you what grows, breeds and lies underground where you stand.
 - Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; explosions and mobs spare it; trees don't grow across borders. Nothing crosses a border on its own either: water and lava stop at it, fire won't burn or spread over it, pistons won't push or pull anything over it, hoppers and dispensers won't feed or fire into a neighbour's land, double chests can't join across it, a Nether portal never opens its exit in someone else's land, and a bad omen can't start a raid there. In your land, outsiders can't hurt you, but you can hurt trespassers.
 - Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
@@ -70,7 +72,7 @@ What's here:
 | Path | What |
 | --- | --- |
 | `core/` | Minecraft-free logic: claim price formula and item picker (ported from the design audit), item values and tribute lists (`tools/sync-economy.py` copies them from the audit), cell grid, claim layout, claim map with founding and edge contiguity |
-| `claims/` | Claims in game: saved claim state, Founding Stone, `/claim`, wilderness decay |
+| `claims/` | Claims in game: saved claim state, Founding Stone, claim table and its map, `/claim`, wilderness decay |
 | `event/ProtectionEvents` | Break, place, explosion, piston (whole structure), fluid-placed blocks, chest joins, buckets, mob-griefing listeners against the real 26.3 events |
 | `border/BorderRules`, `mixin/` | The one border rule, and the seven small code patches that use it where no event exists (fluid spread, fire, portal exits, hoppers, dispensers, raids). `BorderSmoke` tests each in CI with a control |
 | `event/GrowthLockEvents` | Crop, tree, bone meal and breeding locks |
@@ -97,6 +99,23 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `settlerSupplies` | true | Founding gives starting tools, food, seed and animals |
 | `tokenMobs`, `tokenMobChance` | true, 0.02 | Biome token mobs and how often they replace a natural spawn |
 | `playtestLogs` | true | The CSV logs above |
+
+## Run a server for your group
+
+Dominion is one jar. The server and every player use the same file: there is no separate server version.
+
+1. **Install the server.** Download the NeoForge 26.3.0.118 installer from neoforged.net and run `java -jar neoforge-26.3.0.118-installer.jar --install-server` in an empty folder. Put `dominion-*.jar` in its `mods` folder. Start it once with `run.sh` (or `run.bat`) and accept the EULA in `eula.txt`.
+2. **Pick the world type.** Before the world exists, set this in `server.properties` (the backslash is needed):
+
+       level-type=dominion\:supercontinent
+
+3. **Size the world.** Edit `config/dominion-worldgen.toml` before the first start: `players` (1 to 16 is the tested range), and optionally `worldSize`, `landFraction`, `oreAmount` and `veinSize`. These do the same job as the Customize screen. Delete the `world` folder if a world was already made with other settings, because a world keeps the settings it was created with.
+4. **Start it.** The log line `Dominion world for 4 players: ... continent 1318 blocks across` confirms it, and `world/dominion-map.png` shows the map. Rule settings (protection, wilderness, prices, token mobs, logs) are in the other Dominion config file in `config/` (see Server settings above) and can be changed between restarts.
+5. **Players.** Everyone installs the same jar in a NeoForge 26.3 profile (see Install below). A player without Dominion, or with plain vanilla, is turned away at login: NeoForge's mod check says Dominion is missing. Its blocks, items, mobs and claim table messages have to match on both ends. Optional extras: JourneyMap on the client shows territories on its minimap, and BlueMap on the server shows them on its web map.
+
+Pre-generating the map (for example with Chunky) works as usual and is a good idea for a smooth first session.
+
+CI starts a real NeoForge dedicated server with the released jar and these exact steps on every build, and checks that it builds and tests a 4-player Dominion world.
 
 ## Install (no Java or Git needed)
 

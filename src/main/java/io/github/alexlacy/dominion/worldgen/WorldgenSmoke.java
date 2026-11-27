@@ -325,6 +325,7 @@ public final class WorldgenSmoke {
         if (!q.ok() || before == null || paid != null || map.cellsOf(a.getUUID()).size() != 10 || left != 0) ok = false;
         if (q.vp() < 1 || q.vp() > 12) ok = false;
         if (!checkClaimTable(level, a, homePos, centre, out)) ok = false;
+        if (!checkAltar(level, a, homePos, l.cellBlocks(), out)) ok = false;
 
         // Protection: B can't build in A's land; A can.
         BlockPos inA = new BlockPos(homePos.getX(), 64, homePos.getZ());
@@ -456,6 +457,28 @@ public final class WorldgenSmoke {
                 .append("; from 40 blocks away: ").append(far == null ? "PAID" : far).append('\n');
         if (paid != null || after != mine + 1 || far == null || atFar || other == null) ok = false;
         level.removeBlock(table, false);
+        return ok;
+    }
+
+    /** The Founding Altar: set down in A's own land, refused outside it, and explosion-proof. */
+    private static boolean checkAltar(ServerLevel level, net.minecraft.server.level.ServerPlayer a, BlockPos homePos, int cb, StringBuilder out) {
+        var altar = io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_ALTAR.get();
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, homePos.getX() + 3, homePos.getZ() + 3);
+        BlockPos ground = new BlockPos(homePos.getX() + 3, y - 1, homePos.getZ() + 3);
+        String home = io.github.alexlacy.dominion.claims.FoundingStoneItem.moveAltar(a, ground, net.minecraft.core.Direction.UP);
+        BlockPos placed = level.getBlockState(ground).is(altar) ? ground : ground.above();
+        boolean there = level.getBlockState(placed).is(altar);
+        BlockPos away = homePos.offset(cb * 6, 0, 0);
+        int ay = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, away.getX(), away.getZ());
+        BlockPos awayGround = new BlockPos(away.getX(), ay - 1, away.getZ());
+        boolean awayIsA = a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(io.github.alexlacy.dominion.claims.Claims.cellAt(awayGround)));
+        String outside = io.github.alexlacy.dominion.claims.FoundingStoneItem.moveAltar(a, awayGround, net.minecraft.core.Direction.UP);
+        float resistance = altar.getExplosionResistance();
+        out.append("altar: in A's land: ").append(home == null ? (there ? "placed" : "NOT PLACED") : home)
+                .append("; 6 cells away: ").append(outside == null ? "PLACED" : "refused (" + outside + ")")
+                .append("; explosion resistance ").append(resistance).append('\n');
+        boolean ok = home == null && there && outside != null && !awayIsA && resistance >= 1200;
+        level.removeBlock(placed, false);
         return ok;
     }
 
