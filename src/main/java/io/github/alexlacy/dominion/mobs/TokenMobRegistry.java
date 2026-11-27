@@ -61,28 +61,28 @@ public final class TokenMobRegistry {
     /** The vanilla base type a token stands in for. */
     public static EntityType<?> baseType(String base) {
         return switch (base) {
-            case "zombie" -> EntityType.ZOMBIE;
-            case "husk" -> EntityType.HUSK;
-            case "drowned" -> EntityType.DROWNED;
-            case "skeleton" -> EntityType.SKELETON;
-            case "stray" -> EntityType.STRAY;
-            case "bogged" -> EntityType.BOGGED;
-            case "spider" -> EntityType.SPIDER;
-            case "creeper" -> EntityType.CREEPER;
+            case "zombie" -> net.minecraft.world.entity.EntityTypes.ZOMBIE;
+            case "husk" -> net.minecraft.world.entity.EntityTypes.HUSK;
+            case "drowned" -> net.minecraft.world.entity.EntityTypes.DROWNED;
+            case "skeleton" -> net.minecraft.world.entity.EntityTypes.SKELETON;
+            case "stray" -> net.minecraft.world.entity.EntityTypes.STRAY;
+            case "bogged" -> net.minecraft.world.entity.EntityTypes.BOGGED;
+            case "spider" -> net.minecraft.world.entity.EntityTypes.SPIDER;
+            case "creeper" -> net.minecraft.world.entity.EntityTypes.CREEPER;
             default -> throw new IllegalArgumentException(base);
         };
     }
 
     private static EntityType.Builder<?> builder(String base) {
         return switch (base) {
-            case "zombie" -> EntityType.Builder.<Zombie>of(Zombie::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(8);
-            case "husk" -> EntityType.Builder.<Husk>of(Husk::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(8);
-            case "drowned" -> EntityType.Builder.<Drowned>of(Drowned::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(8);
-            case "skeleton" -> EntityType.Builder.<Skeleton>of(Skeleton::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8);
-            case "stray" -> EntityType.Builder.<Stray>of(Stray::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8);
-            case "bogged" -> EntityType.Builder.<Bogged>of(Bogged::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8);
-            case "spider" -> EntityType.Builder.<Spider>of(Spider::new, MobCategory.MONSTER).sized(1.4f, 0.9f).eyeHeight(0.65f).clientTrackingRange(8);
-            case "creeper" -> EntityType.Builder.<Creeper>of(Creeper::new, MobCategory.MONSTER).sized(0.6f, 1.7f).clientTrackingRange(8);
+            case "zombie" -> net.minecraft.world.entity.EntityTypes.Builder.<Zombie>of(Zombie::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(8);
+            case "husk" -> net.minecraft.world.entity.EntityTypes.Builder.<Husk>of(Husk::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(8);
+            case "drowned" -> net.minecraft.world.entity.EntityTypes.Builder.<Drowned>of(Drowned::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(8);
+            case "skeleton" -> net.minecraft.world.entity.EntityTypes.Builder.<Skeleton>of(Skeleton::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8);
+            case "stray" -> net.minecraft.world.entity.EntityTypes.Builder.<Stray>of(Stray::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8);
+            case "bogged" -> net.minecraft.world.entity.EntityTypes.Builder.<Bogged>of(Bogged::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8);
+            case "spider" -> net.minecraft.world.entity.EntityTypes.Builder.<Spider>of(Spider::new, MobCategory.MONSTER).sized(1.4f, 0.9f).eyeHeight(0.65f).clientTrackingRange(8);
+            case "creeper" -> net.minecraft.world.entity.EntityTypes.Builder.<Creeper>of(Creeper::new, MobCategory.MONSTER).sized(0.6f, 1.7f).clientTrackingRange(8);
             default -> throw new IllegalArgumentException(base);
         };
     }

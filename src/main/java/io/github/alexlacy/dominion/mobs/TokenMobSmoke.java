@@ -50,7 +50,7 @@ public final class TokenMobSmoke {
                 if (effect == null || !mob.hasEffect(effect)) bad.add(t.id() + " lacks its lasting " + t.spawn().id());
             }
             if (t.hit() != null) {
-                var cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
+                var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
                 cow.snapTo(rig.getX() + 2.5, rig.getY(), rig.getZ() + 0.5, 0, 0);
                 level.addFreshEntity(cow);
                 cow.hurtServer(level, level.damageSources().mobAttack(mob), 1f);
