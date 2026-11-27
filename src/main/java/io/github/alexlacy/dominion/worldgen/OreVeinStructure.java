@@ -59,8 +59,8 @@ public final class OreVeinStructure extends Structure {
     public static int lowestGround(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.LevelHeightAccessor height,
                                    net.minecraft.world.level.levelgen.RandomState random, int x, int z, int radius) {
         int lowest = Integer.MAX_VALUE;
-        for (int dx = -radius; dx <= radius; dx += Math.max(8, radius / 3)) {
-            for (int dz = -radius; dz <= radius; dz += Math.max(8, radius / 3)) {
+        for (int dx = -radius; dx <= radius; dx += Math.max(6, radius / 8)) {
+            for (int dz = -radius; dz <= radius; dz += Math.max(6, radius / 8)) {
                 int h = generator.getBaseHeight(x + dx, z + dz, Heightmap.Types.OCEAN_FLOOR_WG, height, random);
                 lowest = Math.min(lowest, h);
             }

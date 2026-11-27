@@ -34,6 +34,13 @@ class PlayerScalingTest {
     }
 
     @Test
+    void veinSizeDoesNotGrowWithGroupSize() {
+        for (int i = 0; i < DefaultPreset.VEINS.size(); i++) {
+            assertEquals(players(4).veins().get(i).radius(), players(32).veins().get(i).radius());
+        }
+    }
+
+    @Test
     void fourPlayerWorldIsAboutTheSizeAlTried() {
         ContinentPlan plan = ContinentPlan.create(20261127L, players(4));
         assertEquals(1318, 2 * plan.continentRadius(), 60);
