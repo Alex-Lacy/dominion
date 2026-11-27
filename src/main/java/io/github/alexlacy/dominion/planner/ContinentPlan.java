@@ -355,7 +355,9 @@ public final class ContinentPlan {
         }
         for (VeinSpec vein : config.veins()) {
             Set<Long> chunks = veinChunks.getOrDefault(vein.name(), Set.of());
-            int expected = (int) vein.homes().stream().filter(this::hasRegion).count() * vein.perHome();
+            int expected = 0;
+            int[] share = veinShares(vein);
+            for (int h = 0; h < vein.homes().size(); h++) expected += share[h] * homeRegions(vein.homes().get(h)).size();
             if (chunks.size() != expected) {
                 out.add(vein.name() + " has " + chunks.size() + " vein sites, expected " + expected);
             }
@@ -365,6 +367,43 @@ public final class ContinentPlan {
                     out.add(vein.name() + " vein at chunk " + unpackX(c) + "," + unpackZ(c) + " is not well inside its home biome and inland");
                 }
             }
+        }
+        return out;
+    }
+
+    private List<Region> homeRegions(String biome) {
+        List<Region> out = new ArrayList<>(regions.stream().filter(r -> r.biome().equals(biome)).toList());
+        islands.stream().filter(r -> r.biome().equals(biome)).forEach(out::add);
+        return out;
+    }
+
+    /**
+     * Veins per region of each home: the count shared out evenly over the homes this world has. When it doesn't
+     * divide evenly, the world's seed picks which homes get the extra vein (so with fewer veins than homes,
+     * some homes have none).
+     */
+    int[] veinShares(VeinSpec vein) {
+        List<Integer> present = new ArrayList<>();
+        for (int h = 0; h < vein.homes().size(); h++) if (hasRegion(vein.homes().get(h))) present.add(h);
+        int[] share = new int[vein.homes().size()];
+        if (present.isEmpty()) return share;
+        int base = vein.count() / present.size(), extra = vein.count() % present.size();
+        for (int h : present) share[h] = base;
+        if (extra > 0) {
+            List<Integer> order = new ArrayList<>(present);
+            java.util.Collections.shuffle(order, new Random(seed * 31 + vein.name().hashCode()));
+            for (int i = 0; i < extra; i++) share[order.get(i)]++;
+        }
+        return share;
+    }
+
+    /** Home biomes of an ore that actually have a vein in this world. */
+    public List<String> veinBiomes(String ore) {
+        List<String> out = new ArrayList<>();
+        for (VeinSpec v : config.veins()) {
+            if (!v.name().equals(ore)) continue;
+            int[] share = veinShares(v);
+            for (int h = 0; h < share.length; h++) if (share[h] > 0) out.add(v.homes().get(h));
         }
         return out;
     }
@@ -505,12 +544,12 @@ public final class ContinentPlan {
         for (VeinSpec vein : config.veins()) {
             oreIndex++;
             Set<Long> chunks = new HashSet<>();
-            for (String home : vein.homes()) {
-                List<Region> homes = new ArrayList<>(regions.stream().filter(r -> r.biome().equals(home)).toList());
-                islands.stream().filter(r -> r.biome().equals(home)).forEach(homes::add);
-                for (Region region : homes) {
+            int[] share = veinShares(vein);
+            for (int hi = 0; hi < vein.homes().size(); hi++) {
+                String home = vein.homes().get(hi);
+                for (Region region : homeRegions(home)) {
                     int placed = 0;
-                    for (int tries = 0; placed < vein.perHome() && tries < 2000; tries++) {
+                    for (int tries = 0; placed < share[hi] && tries < 2000; tries++) {
                         double x = region.x() + (rng.nextDouble() * 2 - 1) * jitter;
                         double z = region.z() + (rng.nextDouble() * 2 - 1) * jitter;
                         int cx = (int) Math.floor(x / 16), cz = (int) Math.floor(z / 16);

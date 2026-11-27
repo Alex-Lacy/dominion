@@ -47,13 +47,22 @@ public record PlannerConfig(int regionSizeBlocks, double landFractionOfBorder, L
      * @param sizeScale  multiplies the width (1 = the standard amount of land per player)
      * @param oreAmount  multiplies the number of veins (1 = standard)
      * @param veinSize   multiplies each vein's radius (1 = standard)
-     * @param veins      ore vein types; counts per home are written for {@link #BASE_PLAYERS} players
+     * @param veins      ore vein types; vein counts are written for {@link #BASE_PLAYERS} players
      */
     public static PlannerConfig forPlayers(int players, double sizeScale, double landFraction, double oreAmount, double veinSize,
                                            List<RegionSpec> regions, List<OreVeinType> veins) {
+        return forPlayers(players, sizeScale, landFraction, oreAmount, veinSize, 1.0, OreEconomy.DEFAULT_UPRIGHT, regions, veins);
+    }
+
+    /**
+     * @param veinCount multiplies the number of veins; the same ore is shared over them (below 1: fewer, bigger)
+     * @param upright   vein shape, 0 = flat seams to 1 = upright ore bodies
+     */
+    public static PlannerConfig forPlayers(int players, double sizeScale, double landFraction, double oreAmount, double veinSize,
+                                           double veinCount, double upright, List<RegionSpec> regions, List<OreVeinType> veins) {
         int p = Math.max(1, players);
         int regionSize = Math.max(64, (int) Math.round(BASE_REGION_SIZE * Math.sqrt(p / (double) BASE_PLAYERS) * sizeScale));
-        return new PlannerConfig(regionSize, landFraction, regions, OreEconomy.size(veins, p, oreAmount, veinSize, regionSize));
+        return new PlannerConfig(regionSize, landFraction, regions, OreEconomy.size(veins, p, oreAmount, veinSize, veinCount, upright, regionSize));
     }
 
     public PlannerConfig withRegionSize(int blocks) {

@@ -42,34 +42,47 @@ public final class PresetText {
         return r.biome() + " " + r.band() + " " + r.terrain() + (r.kind() == RegionSpec.Kind.ISLAND ? " island" : "");
     }
 
-    /** A world's sized vein: "<ore> <veins per home> <radius> <ore blocks per vein> <homes>". */
+    /**
+     * A world's sized vein: "<ore> <veins> <radius> <half height> <width> <ore blocks per vein> <homes>".
+     * Worlds made before veins had a shape store "<ore> <veins per home> <radius> <ore blocks per vein> <homes>",
+     * read as the flat seams they were made with.
+     */
     public static VeinSpec parseVein(String line) {
         String[] p = line.trim().split("\\s+");
-        if (p.length != 5) {
-            throw new IllegalArgumentException("vein should be '<ore> <veins per home> <radius> <ore blocks per vein> <biome,biome,...>': " + line);
+        if (p.length == 5) {
+            int perHome = Integer.parseInt(p[1]), radius = Integer.parseInt(p[2]), blocks = Integer.parseInt(p[3]);
+            if (perHome < 0 || radius < 4 || blocks < 1) throw new IllegalArgumentException("vein numbers out of range: " + line);
+            List<String> homes = homes(p[4]);
+            return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes, perHome * homes.size(), radius,
+                    OreEconomy.legacyHalfHeight(radius, blocks), OreEconomy.FLAT_WIDTH, blocks);
         }
-        int perHome = Integer.parseInt(p[1]), radius = Integer.parseInt(p[2]), blocks = Integer.parseInt(p[3]);
-        if (perHome < 0 || radius < 4 || blocks < 1) throw new IllegalArgumentException("vein numbers out of range: " + line);
-        return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes(p[4]), perHome, radius, blocks);
+        if (p.length != 7) {
+            throw new IllegalArgumentException("vein should be '<ore> <veins> <radius> <half height> <width> <ore blocks per vein> <biome,biome,...>': " + line);
+        }
+        int count = Integer.parseInt(p[1]), radius = Integer.parseInt(p[2]), hh = Integer.parseInt(p[3]), blocks = Integer.parseInt(p[5]);
+        double width = Double.parseDouble(p[4]);
+        if (count < 0 || radius < 4 || hh < 2 || width < 0.1 || width > 1 || blocks < 1) throw new IllegalArgumentException("vein numbers out of range: " + line);
+        return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes(p[6]), count, radius, hh, width, blocks);
     }
 
     public static String format(VeinSpec v) {
-        return v.name() + " " + v.perHome() + " " + v.radius() + " " + v.oreBlocks() + " " + String.join(",", v.homes());
+        return v.name() + " " + v.count() + " " + v.radius() + " " + v.halfHeight() + " " + String.format(Locale.ROOT, "%.3f", v.width())
+                + " " + v.oreBlocks() + " " + String.join(",", v.homes());
     }
 
-    /** A configured vein type: "<ore> <veins per home for 4 players> <ore blocks per player> <homes>". */
+    /** A configured vein type: "<ore> <veins for 4 players> <ore blocks per player> <homes>". */
     public static OreVeinType parseVeinType(String line) {
         String[] p = line.trim().split("\\s+");
         if (p.length != 4) {
-            throw new IllegalArgumentException("vein should be '<ore> <veins per home for 4 players> <ore blocks per player> <biome,biome,...>': " + line);
+            throw new IllegalArgumentException("vein should be '<ore> <veins for 4 players> <ore blocks per player> <biome,biome,...>': " + line);
         }
-        int perHome = Integer.parseInt(p[1]), perPlayer = Integer.parseInt(p[2]);
-        if (perHome < 0 || perPlayer < 0) throw new IllegalArgumentException("vein numbers can't be negative: " + line);
-        return new OreVeinType(p[0].toLowerCase(Locale.ROOT), homes(p[3]), perHome, perPlayer);
+        int veins = Integer.parseInt(p[1]), perPlayer = Integer.parseInt(p[2]);
+        if (veins < 0 || perPlayer < 0) throw new IllegalArgumentException("vein numbers can't be negative: " + line);
+        return new OreVeinType(p[0].toLowerCase(Locale.ROOT), homes(p[3]), veins, perPlayer);
     }
 
     public static String format(OreVeinType v) {
-        return v.name() + " " + v.perHomeFor4() + " " + v.blocksPerPlayer() + " " + String.join(",", v.homes());
+        return v.name() + " " + v.veinsFor4() + " " + v.blocksPerPlayer() + " " + String.join(",", v.homes());
     }
 
     public static List<OreVeinType> parseVeinTypes(List<String> lines) {

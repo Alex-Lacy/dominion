@@ -38,6 +38,16 @@ public final class WorldgenConfig {
                     "Veins never grow past about a third of their region, or shrink until they'd be solid ore.")
             .defineInRange("veinSize", 1.0, 0.25, 4.0);
 
+    public static final ModConfigSpec.DoubleValue VEIN_COUNT = BUILDER
+            .comment("Multiplies the number of ore veins; the same ore is shared over them. Below 1: fewer, bigger veins",
+                    "(more to fight and trade over); above 1: more, smaller ones. 1 is standard: for 4 players, 2 diamond veins.")
+            .defineInRange("veinCount", 1.0, 0.25, 4.0);
+
+    public static final ModConfigSpec.DoubleValue VEIN_SHAPE = BUILDER
+            .comment("Vein shape: 1 = upright ore bodies, taller than they are long (dig a quarry down into them); 0 = flat,",
+                    "wide seams (follow them with tunnels). Veins always stay at least 12 blocks under the ground and seabed.")
+            .defineInRange("veinShape", 1.0, 0.0, 1.0);
+
     public static final ModConfigSpec.IntValue REGION_SIZE = BUILDER
             .comment("Advanced: fixed side of each biome region in blocks, ignoring players and worldSize. 0 = work it out from players.",
                     "Only used when nothing else sets the size (a dedicated server's world). The Customize screen always wins.",
@@ -51,11 +61,13 @@ public final class WorldgenConfig {
                     o -> o instanceof String s && validRegion(s));
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VEINS = BUILDER
-            .comment("Ore veins, one per line: '<ore> <veins per home region for 4 players> <ore blocks per player> <home biomes, comma separated>'.",
-                    "Vein counts scale with players. Total ore = players x ore blocks per player x oreAmount, split evenly over the veins.",
+            .comment("Ore veins, one per line: '<ore> <veins in all for 4 players> <ore blocks per player> <home biomes, comma separated>'.",
+                    "Vein counts scale with players and veinCount, and are shared over the homes; with fewer veins than homes, the seed picks which get one.",
+                    "Total ore = players x ore blocks per player x oreAmount, split evenly over the veins.",
+                    "(Replaces the old 'oreVeins' list, which counted veins per home and is ignored.)",
                     "Default ore per player is 2.5x what a player needs in a 16-week season (see OreEconomy in the source).",
                     "Ores: coal, iron, copper, gold, redstone, lapis, diamond. Ore appears nowhere else.")
-            .defineList("oreVeins", PresetText.formatVeinTypes(DefaultPreset.VEINS), () -> "coal 1 1000 minecraft:plains",
+            .defineList("veins", PresetText.formatVeinTypes(DefaultPreset.VEINS), () -> "coal 1 1000 minecraft:plains",
                     o -> o instanceof String s && validVein(s));
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -80,21 +92,22 @@ public final class WorldgenConfig {
     }
 
     /** What a new world starts from: the config file's values, or the defaults if it isn't loaded. */
-    public record Inputs(int players, double worldSize, double landFraction, double oreAmount, double veinSize, int regionSize,
-                         List<RegionSpec> regions, List<OreVeinType> baseVeins) {
+    public record Inputs(int players, double worldSize, double landFraction, double oreAmount, double veinSize, double veinCount,
+                         double veinShape, int regionSize, List<RegionSpec> regions, List<OreVeinType> baseVeins) {
         public static Inputs defaults() {
-            return new Inputs(PlannerConfig.BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, 0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
+            return new Inputs(PlannerConfig.BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
         }
 
         public PlannerConfig toPlanner() {
-            PlannerConfig c = PlannerConfig.forPlayers(players, worldSize, landFraction, oreAmount, veinSize, regions, baseVeins);
+            PlannerConfig c = PlannerConfig.forPlayers(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, regions, baseVeins);
             return regionSize > 0 ? c.withRegionSize(regionSize) : c;
         }
     }
 
     public static Inputs inputs() {
         try {
-            return new Inputs(PLAYERS.get(), WORLD_SIZE.get(), LAND_FRACTION.get(), ORE_AMOUNT.get(), VEIN_SIZE.get(), REGION_SIZE.get(),
+            return new Inputs(PLAYERS.get(), WORLD_SIZE.get(), LAND_FRACTION.get(), ORE_AMOUNT.get(), VEIN_SIZE.get(), VEIN_COUNT.get(),
+                    VEIN_SHAPE.get(), REGION_SIZE.get(),
                     PresetText.parseRegions(List.copyOf(REGIONS.get())), PresetText.parseVeinTypes(List.copyOf(VEINS.get())));
         } catch (RuntimeException e) {
             Dominion.LOGGER.warn("dominion-worldgen.toml not usable yet ({}); using default world settings", e.toString());

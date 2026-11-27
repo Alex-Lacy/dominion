@@ -18,17 +18,20 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /**
- * A flattened, tilted ellipsoid of ore inside the stone. Which blocks become ore depends only on the
+ * A tilted ellipsoid of ore inside the stone: an upright ore body (the default) or a flat seam, by the
+ * world's vein shape setting. Which blocks become ore depends only on the
  * block position and the world seed, so a vein is the same whichever chunk generates first.
  */
 public final class OreVeinPiece extends StructurePiece {
     /** Where a vein sits and how big it is. Pure numbers, so tests can check it without a world. */
-    public record Shape(String vein, int x, int y, int z, int radius, int halfHeight, double angle, long salt, double peak) {
+    public record Shape(String vein, int x, int y, int z, int radius, int halfHeight, double width, double angle, long salt, double peak) {
         static final Map<String, Integer> DEPTH = Map.of(
                 "coal", 48, "copper", 32, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
 
         /** Ground clearance: the top of a vein stays at least this many blocks below the lowest ground over it. */
         public static final int COVER = 12;
+        /** Lowest a vein reaches: just above the bedrock layers. */
+        public static final int FLOOR = -56;
 
         public static Shape of(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed) {
             return of(vein, spec, chunkMiddleX, chunkMiddleZ, seed, Integer.MAX_VALUE);
@@ -38,18 +41,25 @@ public final class OreVeinPiece extends StructurePiece {
         public static Shape of(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed, int lowestGround) {
             Shape s = preferred(vein, spec, chunkMiddleX, chunkMiddleZ, seed);
             if (lowestGround == Integer.MAX_VALUE) return s;
-            int maxY = lowestGround - COVER - s.halfHeight();
-            int y = Math.max(-56 + s.halfHeight(), Math.min(s.y(), maxY));
-            return new Shape(s.vein(), s.x(), y, s.z(), s.radius(), s.halfHeight(), s.angle(), s.salt(), s.peak());
+            // A tall vein under low ground (a coast, a valley) is squashed to fit and made richer to keep its ore.
+            int room = lowestGround - COVER - FLOOR;
+            int hh = s.halfHeight();
+            double peak = s.peak();
+            if (2 * hh > room) {
+                hh = Math.max(3, room / 2);
+                peak = Math.min(OreEconomy.MAX_CORE_DENSITY, OreEconomy.density(spec.oreBlocks(), spec.radius(), hh, spec.width()));
+            }
+            int maxY = lowestGround - COVER - hh;
+            int y = Math.max(FLOOR + hh, Math.min(s.y(), maxY));
+            return new Shape(s.vein(), s.x(), y, s.z(), s.radius(), hh, s.width(), s.angle(), s.salt(), peak);
         }
 
         private static Shape preferred(String vein, VeinSpec spec, int chunkMiddleX, int chunkMiddleZ, long seed) {
             long h = mix(seed ^ mix(chunkMiddleX * 341873128712L + chunkMiddleZ * 132897987541L) ^ vein.hashCode());
             int y = DEPTH.getOrDefault(vein, 0) + (int) Math.floorMod(h, 17) - 8;
             double angle = (Math.floorMod(h >>> 20, 360)) * Math.PI / 180.0;
-            int halfHeight = OreEconomy.halfHeight(spec.radius(), spec.oreBlocks());
-            double peak = Math.min(OreEconomy.MAX_CORE_DENSITY, OreEconomy.coreDensity(spec.oreBlocks(), spec.radius()));
-            return new Shape(vein, chunkMiddleX, y, chunkMiddleZ, spec.radius(), halfHeight, angle, h, peak);
+            double peak = Math.min(OreEconomy.MAX_CORE_DENSITY, OreEconomy.coreDensity(spec));
+            return new Shape(vein, chunkMiddleX, y, chunkMiddleZ, spec.radius(), spec.halfHeight(), spec.width(), angle, h, peak);
         }
 
         public BoundingBox box() {
@@ -61,7 +71,7 @@ public final class OreVeinPiece extends StructurePiece {
             double dx = bx - x, dz = bz - z;
             double along = dx * Math.cos(angle) + dz * Math.sin(angle);
             double across = -dx * Math.sin(angle) + dz * Math.cos(angle);
-            double u = along / radius, w = across / (radius * 0.4), v = (by - y) / (double) halfHeight;
+            double u = along / radius, w = across / (radius * width), v = (by - y) / (double) halfHeight;
             double d = u * u + w * w + v * v;
             return d >= 1 ? 0 : peak * (1 - d);
         }
@@ -103,7 +113,7 @@ public final class OreVeinPiece extends StructurePiece {
     public OreVeinPiece(CompoundTag tag) {
         super(VeinStructures.ORE_VEIN_PIECE.get(), tag);
         this.shape = new Shape(tag.getStringOr("vein", "coal"), tag.getIntOr("cx", 0), tag.getIntOr("cy", 0), tag.getIntOr("cz", 0),
-                tag.getIntOr("radius", 8), tag.getIntOr("half_height", 4), tag.getDoubleOr("angle", 0), tag.getLongOr("salt", 0), tag.getDoubleOr("peak", 0.4));
+                tag.getIntOr("radius", 8), tag.getIntOr("half_height", 4), tag.getDoubleOr("width", OreEconomy.FLAT_WIDTH), tag.getDoubleOr("angle", 0), tag.getLongOr("salt", 0), tag.getDoubleOr("peak", 0.4));
     }
 
     public Shape shape() {
@@ -118,6 +128,7 @@ public final class OreVeinPiece extends StructurePiece {
         tag.putInt("cz", shape.z());
         tag.putInt("radius", shape.radius());
         tag.putInt("half_height", shape.halfHeight());
+        tag.putDouble("width", shape.width());
         tag.putDouble("angle", shape.angle());
         tag.putLong("salt", shape.salt());
         tag.putDouble("peak", shape.peak());

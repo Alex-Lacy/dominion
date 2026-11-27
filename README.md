@@ -9,7 +9,7 @@ Design: *Scarcity & Territory: Minecraft World Design* (Claude doc). Build order
 
 Milestone 1 (worldgen) is done; milestones 2 (claims) and 3 (scarcity) are playable.
 
-Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount and vein size. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore growing in step. Ore follows an economy model (`docs/ORE_ECONOMY.md`): each player's season need times 2.5, the same per player for any group size.
+Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount, vein size, how many veins and their shape. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore growing in step. Ore follows an economy model (`docs/ORE_ECONOMY.md`): each player's season need times 2.5, the same per player for any group size.
 
 ### Claiming land
 
@@ -63,7 +63,7 @@ Every new Dominion world also writes `dominion-map.png` into its world folder wh
 
 ### Settings
 
-`config/dominion-worldgen.toml` (created on first launch) holds the defaults the Customize screen starts from, and the settings a dedicated server uses: `players`, `worldSize`, `landFraction`, `oreAmount`, `veinSize`, the biome list (`regions`, with each biome's climate band and terrain) and `oreVeins` (veins per home biome for 4 players, ore blocks per player, home biomes). `fixedRegionSize` forces a region size and ignores players and world size. A world keeps the settings it was created with, so editing the file never changes an existing map.
+`config/dominion-worldgen.toml` (created on first launch) holds the defaults the Customize screen starts from, and the settings a dedicated server uses: `players`, `worldSize`, `landFraction`, `oreAmount`, `veinSize`, `veinCount` (fewer and bigger, or more and smaller), `veinShape` (upright ore bodies for quarries, or flat seams), the biome list (`regions`, with each biome's climate band and terrain) and `veins` (veins for 4 players, ore blocks per player, home biomes). `fixedRegionSize` forces a region size and ignores players and world size. A world keeps the settings it was created with, so editing the file never changes an existing map.
 
 The other Dominion config file in `config/` (not the worldgen one) has `enforceProtection` and `wildernessRules`.
 
@@ -109,7 +109,7 @@ Dominion is one jar. The server and every player use the same file: there is no 
 
        level-type=dominion\:supercontinent
 
-3. **Size the world.** Edit `config/dominion-worldgen.toml` before the first start: `players` (1 to 16 is the tested range), and optionally `worldSize`, `landFraction`, `oreAmount` and `veinSize`. These do the same job as the Customize screen. Delete the `world` folder if a world was already made with other settings, because a world keeps the settings it was created with.
+3. **Size the world.** Edit `config/dominion-worldgen.toml` before the first start: `players` (1 to 16 is the tested range), and optionally `worldSize`, `landFraction`, `oreAmount`, `veinSize`, `veinCount` and `veinShape`. These do the same job as the Customize screen. Delete the `world` folder if a world was already made with other settings, because a world keeps the settings it was created with.
 4. **Start it.** The log line `Dominion world for 4 players: ... continent 1318 blocks across` confirms it, and `world/dominion-map.png` shows the map. Rule settings (protection, wilderness, prices, token mobs, logs) are in the other Dominion config file in `config/` (see Server settings above) and can be changed between restarts.
 5. **Players.** Everyone installs the same jar in a NeoForge 26.3 profile (see Install below). A player without Dominion, or with plain vanilla, is turned away at login: NeoForge's mod check says Dominion is missing. Its blocks, items, mobs and claim table messages have to match on both ends. Optional extras: JourneyMap on the client shows territories on its minimap, and BlueMap on the server shows them on its web map.
 

@@ -42,9 +42,15 @@ public final class ProtectionEvents {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                         Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Wilderness: only blocks players placed can be broken. Claim land to mine it."));
             }
-        } else if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
-                && !Territory.isClaimed(event.getPos())) {
-            io.github.alexlacy.dominion.claims.Wilderness.of(sl).forget(event.getPos());
+        } else {
+            if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p && p.isCreative()
+                    && !Territory.canBreakAsSurvival(event.getLevel(), event.getPos(), p)) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Creative: protection skipped. In survival this block can't be broken here."));
+            }
+            if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
+                    && !Territory.isClaimed(event.getPos())) {
+                io.github.alexlacy.dominion.claims.Wilderness.of(sl).forget(event.getPos());
+            }
         }
     }
 

@@ -74,7 +74,12 @@ public final class Territory {
 
     /** May the actor break the block at pos? Claims: owner only. Wilderness: only blocks players placed. */
     public static boolean canBreak(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
-        if (!rulesApply(level) || bypass(actor)) return true;
+        return bypass(actor) || canBreakAsSurvival(level, pos, actor);
+    }
+
+    /** canBreak without the creative-mode pass, to tell a creative player when they've skipped protection. */
+    public static boolean canBreakAsSurvival(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
+        if (!rulesApply(level)) return true;
         Optional<UUID> owner = ownerAt(pos);
         if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;

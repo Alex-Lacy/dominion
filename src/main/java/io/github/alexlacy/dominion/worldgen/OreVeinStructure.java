@@ -44,14 +44,14 @@ public final class OreVeinStructure extends Structure {
         int lowest = lowestGround(generator, height, random, mx, mz, spec.radius());
         OreVeinPiece.Shape s = OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
         int hh = s.halfHeight();
-        int lo = -56 + hh, hi = lowest - OreVeinPiece.Shape.COVER - hh;
+        int lo = OreVeinPiece.Shape.FLOOR + hh, hi = lowest - OreVeinPiece.Shape.COVER - hh;
         if (hi < lo) return s;
         // Columns along and across the vein's footprint, as the noise stage leaves them (caves and aquifers included).
         java.util.List<net.minecraft.world.level.NoiseColumn> columns = new java.util.ArrayList<>();
         double c = Math.cos(s.angle()), n = Math.sin(s.angle());
         for (double u : new double[] {-0.6, -0.3, 0, 0.3, 0.6}) {
             for (double w : new double[] {-0.5, 0, 0.5}) {
-                double along = u * s.radius(), across = w * 0.4 * s.radius();
+                double along = u * s.radius(), across = w * s.width() * s.radius();
                 int x = (int) Math.round(s.x() + along * c - across * n), z = (int) Math.round(s.z() + along * n + across * c);
                 columns.add(generator.getBaseColumn(x, z, height, random));
             }
@@ -68,11 +68,11 @@ public final class OreVeinStructure extends Structure {
                     bestY = y;
                 }
                 if (best >= 0.85) {
-                    return new OreVeinPiece.Shape(s.vein(), s.x(), bestY, s.z(), s.radius(), hh, s.angle(), s.salt(), s.peak());
+                    return new OreVeinPiece.Shape(s.vein(), s.x(), bestY, s.z(), s.radius(), hh, s.width(), s.angle(), s.salt(), s.peak());
                 }
             }
         }
-        return new OreVeinPiece.Shape(s.vein(), s.x(), bestY, s.z(), s.radius(), hh, s.angle(), s.salt(), s.peak());
+        return new OreVeinPiece.Shape(s.vein(), s.x(), bestY, s.z(), s.radius(), hh, s.width(), s.angle(), s.salt(), s.peak());
     }
 
     private static double solidShare(java.util.List<net.minecraft.world.level.NoiseColumn> columns, int minY, int maxY) {

@@ -63,69 +63,83 @@ public final class OreEconomy {
         return n == null ? 0 : n.blocksPerPlayer();
     }
 
-    /** Thickest a vein may get (half height), so it stays a seam rather than a block of ore. */
-    public static final int MAX_HALF_HEIGHT = 16;
-
-    /** Volume of a vein's ellipsoid: length r, width 0.4 r, half height h. */
-    public static double volume(int radius, int halfHeight) {
-        return 4.0 / 3.0 * Math.PI * radius * (0.4 * radius) * halfHeight;
-    }
-
-    /** Natural half height for a radius: max(3, r / 6). */
-    public static int halfHeight(int radius) {
-        return Math.max(3, radius / 6);
-    }
+    /** Width of a flat seam, as a share of its length radius. */
+    public static final double FLAT_WIDTH = 0.4;
+    /** The default vein shape: 1 = upright bodies of ore, taller than they are wide, for quarries. */
+    public static final double DEFAULT_UPRIGHT = 1.0;
 
     /**
-     * Half height for a vein: the natural one, or thicker when the radius is capped (small worlds) and the vein
-     * would otherwise need a core density above {@link #MAX_CORE_DENSITY}. Small worlds get deeper seams, not
-     * less ore.
+     * A vein's proportions for a shape setting from 0 (flat seams: wide and thin, the old shape) to 1 (upright:
+     * about 1.6 times as tall as it is long, like a real ore body you dig a quarry into).
+     *
+     * @param width           width across, as a share of the length radius
+     * @param heightPerRadius natural half height as a share of the length radius
+     * @param maxHalfHeight   tallest a vein may get; placement may squash it further to keep it underground
      */
-    public static int halfHeight(int radius, int oreBlocks) {
-        int h = halfHeight(radius);
-        while (h < MAX_HALF_HEIGHT && density(oreBlocks, radius, h) > MAX_CORE_DENSITY) h++;
+    public record Proportions(double width, double heightPerRadius, int maxHalfHeight) {
+        public static Proportions of(double upright) {
+            double u = Math.max(0, Math.min(1, upright));
+            return new Proportions(FLAT_WIDTH + 0.3 * u, 1.0 / 6.0 + (1.6 - 1.0 / 6.0) * u, (int) Math.round(16 + 32 * u));
+        }
+    }
+
+    /** Volume of a vein's ellipsoid: length radius r, width w r, half height h. */
+    public static double volume(int radius, int halfHeight, double width) {
+        return 4.0 / 3.0 * Math.PI * radius * (width * radius) * halfHeight;
+    }
+
+    /** Peak ore chance that puts oreBlocks in this ellipsoid, after caves. */
+    public static double density(int oreBlocks, int radius, int halfHeight, double width) {
+        return oreBlocks / (STONE_SHARE * PROFILE_MEAN * volume(radius, halfHeight, width));
+    }
+
+    public static double coreDensity(VeinSpec v) {
+        return density(v.oreBlocks(), v.radius(), v.halfHeight(), v.width());
+    }
+
+    /** Half height of the flat seams worlds were made with before veins had a shape setting. */
+    public static int legacyHalfHeight(int radius, int oreBlocks) {
+        int h = Math.max(3, radius / 6);
+        while (h < 16 && density(oreBlocks, radius, h, FLAT_WIDTH) > MAX_CORE_DENSITY) h++;
         return h;
     }
 
-    private static double density(int oreBlocks, int radius, int halfHeight) {
-        return oreBlocks / (STONE_SHARE * PROFILE_MEAN * volume(radius, halfHeight));
-    }
-
-    /** Peak ore chance that gives oreBlocks in a vein of this radius (and its thickness), after caves. */
-    public static double coreDensity(int oreBlocks, int radius) {
-        return density(oreBlocks, radius, halfHeight(radius, oreBlocks));
-    }
-
-    /** Radius at which a vein of oreBlocks has the target core density, times the vein-size setting. */
-    public static int radiusFor(int oreBlocks, double veinSize) {
-        double k = STONE_SHARE * PROFILE_MEAN * TARGET_CORE_DENSITY * (4.0 / 3.0 * Math.PI * 0.4 / 6.0);
-        return (int) Math.round(Math.cbrt(oreBlocks / k) * veinSize);
-    }
-
     /**
-     * Sizes one ore type for a world: vein count scales with players, the total ore is
-     * players x blocks per player x ore amount, split evenly over the veins (so ore amount makes veins richer).
+     * Sizes one ore type for a world. Vein count = veins for 4 players x players / 4 x the vein-count setting
+     * (at least 1); total ore = players x blocks per player x ore amount, split evenly over the veins, so fewer
+     * veins means bigger ones and ore amount makes veins richer. Each vein gets the size that puts its core at
+     * the target density, times the vein-size setting; one that can't hold its share grows taller, then longer,
+     * and only splits in two when even that isn't enough.
      */
-    public static VeinSpec size(OreVeinType t, int players, double oreAmount, double veinSize, int regionSize) {
-        int perHome = t.perHomeFor4() == 0 ? 0
-                : Math.max(1, (int) Math.round(t.perHomeFor4() * players / (double) PlannerConfig.BASE_PLAYERS));
+    public static VeinSpec size(OreVeinType t, int players, double oreAmount, double veinSize, double veinCount, double upright, int regionSize) {
+        int count = t.veinsFor4() == 0 ? 0
+                : Math.max(1, (int) Math.round(t.veinsFor4() * players / (double) PlannerConfig.BASE_PLAYERS * veinCount));
         int total = (int) Math.round(t.blocksPerPlayer() * (double) players * oreAmount);
-        int maxRadius = (int) Math.min(128, 0.3 * regionSize);
-        // In small regions a vein can't grow wide enough for its share, so it grows thicker; only if even the
-        // thickest seam can't hold it do we add veins.
-        while (perHome > 0 && perHome < 16 && coreDensity(total / Math.max(1, perHome * t.homes().size()), maxRadius) > MAX_CORE_DENSITY) {
-            perHome++;
+        int maxRadius = (int) Math.max(8, Math.min(128, 0.3 * regionSize));
+        Proportions pr = Proportions.of(upright);
+        while (true) {
+            int perVein = Math.max(1, total / Math.max(1, count));
+            int r = Math.max(8, Math.min(maxRadius, radiusFor(perVein, veinSize, pr)));
+            int h = Math.max(3, Math.min(pr.maxHalfHeight(), (int) Math.round(pr.heightPerRadius() * r)));
+            while (density(perVein, r, h, pr.width()) > MAX_CORE_DENSITY && h < pr.maxHalfHeight()) h++;
+            while (density(perVein, r, h, pr.width()) > MAX_CORE_DENSITY && r < maxRadius) r++;
+            if (density(perVein, r, h, pr.width()) <= MAX_CORE_DENSITY || count == 0 || count >= 256) {
+                return new VeinSpec(t.name(), t.homes(), count, r, h, pr.width(), perVein);
+            }
+            count++;
         }
-        int veins = Math.max(1, perHome * t.homes().size());
-        int perVein = Math.max(1, total / veins);
-        // The vein-size setting can shrink a vein only until it would be packed solid at its natural thickness.
-        int densest = 8;
-        while (densest < 128 && density(perVein, densest, halfHeight(densest)) > MAX_CORE_DENSITY) densest++;
-        int radius = Math.max(8, Math.min(maxRadius, Math.max(densest, radiusFor(perVein, veinSize))));
-        return new VeinSpec(t.name(), t.homes(), perHome, radius, perVein);
     }
 
-    public static List<VeinSpec> size(List<OreVeinType> types, int players, double oreAmount, double veinSize, int regionSize) {
-        return types.stream().map(t -> size(t, players, oreAmount, veinSize, regionSize)).toList();
+    /** Length radius at which a vein of oreBlocks has the target core density, times the vein-size setting. */
+    static int radiusFor(int oreBlocks, double veinSize, Proportions pr) {
+        double v = oreBlocks / (STONE_SHARE * PROFILE_MEAN * TARGET_CORE_DENSITY);
+        double r = Math.cbrt(v / (4.0 / 3.0 * Math.PI * pr.width() * pr.heightPerRadius()));
+        if (pr.heightPerRadius() * r > pr.maxHalfHeight()) r = Math.sqrt(v / (4.0 / 3.0 * Math.PI * pr.width() * pr.maxHalfHeight()));
+        return (int) Math.round(r * veinSize);
+    }
+
+    public static List<VeinSpec> size(List<OreVeinType> types, int players, double oreAmount, double veinSize, double veinCount,
+                                      double upright, int regionSize) {
+        return types.stream().map(t -> size(t, players, oreAmount, veinSize, veinCount, upright, regionSize)).toList();
     }
 }

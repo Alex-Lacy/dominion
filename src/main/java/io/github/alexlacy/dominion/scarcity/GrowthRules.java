@@ -86,12 +86,12 @@ public final class GrowthRules {
                 && scarcity().breedHomes(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()) != null;
     }
 
-    private static final String[][] ORES = {{"minecraft:coal", "coal"}, {"minecraft:raw_iron", "iron"}, {"minecraft:raw_copper", "copper"},
-            {"minecraft:raw_gold", "gold"}, {"minecraft:redstone", "redstone"}, {"minecraft:lapis_lazuli", "lapis"}, {"minecraft:diamond", "diamonds"}};
+    private static final String[][] ORES = {{"coal", "coal"}, {"iron", "iron"}, {"copper", "copper"},
+            {"gold", "gold"}, {"redstone", "redstone"}, {"lapis", "lapis"}, {"diamond", "diamonds"}};
 
     /**
      * What's at home at x, z, for scouting: biome and band, the staple crops that grow and animals that breed,
-     * and the ores whose veins lie in this biome. Null outside Dominion worlds.
+     * and the ores that have a vein in this biome's region. Null outside Dominion worlds.
      */
     public static @Nullable String describePlace(LevelAccessor level, double x, double z) {
         HomeLocator loc = locator(level);
@@ -101,8 +101,10 @@ public final class GrowthRules {
         List<String> grows = new java.util.ArrayList<>(), breeds = new java.util.ArrayList<>(), ores = new java.util.ArrayList<>();
         s.crops().forEach((item, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) grows.add(Claims.shortName(item)); });
         s.animals().forEach((a, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) breeds.add(Claims.shortName(a)); });
+        // Ore from the world's plan: an ore with fewer veins than homes has none in some of its homes.
+        var plan = io.github.alexlacy.dominion.worldgen.ActivePlan.get();
         for (String[] o : ORES) {
-            if (Scarcity.isHome(s.itemHomes(o[0]), place.biome(), place.band())) ores.add(o[1]);
+            if (plan != null && plan.veinBiomes(o[0]).contains(place.biome())) ores.add(o[1]);
         }
         return Claims.shortName(place.biome()) + " (" + place.band() + " lands). Crops: " + (grows.isEmpty() ? "none" : String.join(", ", grows))
                 + ". Animals: " + (breeds.isEmpty() ? "none" : String.join(", ", breeds))

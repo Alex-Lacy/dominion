@@ -22,27 +22,37 @@ Supply is 2.5x need on purpose. Scarcity in Dominion comes from **where** ore is
 
 Fortune adds roughly 1.5 to 2.2x on top, which is a reward for investing in enchanting, not part of the budget.
 
-## Vein shape
+## Vein count and shape
 
-A vein is a tilted, flattened ellipsoid (length r, width 0.4r, half height r/6). Ore chance is highest at the core and falls to zero at the edge. The radius is chosen so the core is about 40% ore, which reads as a deposit rather than scattered dust. The vein-size setting spreads the same ore thinner or packs it tighter, never past solid ore and never wider than about a third of a region. 15% of a vein is assumed lost to caves.
+Rare ores have **fewer veins than players**, so not everyone can own one: for 4 players there are 2 diamond, 2 gold, 2 redstone and 2 lapis veins, against 6 coal, 4 iron and 3 copper. Counts scale with players (16 players get 8 diamond veins). When an ore has fewer veins than home regions, the world's seed picks which homes get one, and `/claim` only lists veins that really exist where you stand.
 
-In small worlds (few players, small size) regions are too narrow for full-width veins, so veins grow thicker instead (up to 32 blocks tall) and only split into more veins if even that isn't enough. Veins of the same ore are kept apart so they don't share stone; in crowded worlds they may touch at their sparse edges.
+Veins are **upright ore bodies** by default: an ellipsoid about 1.6 times as tall as it is long and 0.7 times as wide, the kind of deposit you dig a quarry down into. Ore chance is highest at the core and falls to zero at the edge; the size is chosen so the core is about 40% ore. A vein always stays at least 12 blocks under the lowest ground or seabed above it and above the bedrock layers; under low ground (a coast, a valley) a tall vein is squashed to fit and made richer to keep its ore.
+
+Settings (Customize screen and `config/dominion-worldgen.toml`):
+
+- `veinCount` (Veins): below 1, fewer and bigger veins; above 1, more and smaller. The total ore stays the same.
+- `veinShape` (Vein shape): 1 upright (default), 0 flat wide seams (the old shape), or anything between.
+- `veinSize`: spreads the same ore thinner or packs it tighter.
+- `oreAmount`: more or less ore in every vein.
 
 ## Default 4-player world
 
-| Ore | Veins | Radius | Ore blocks each |
+| Ore | Veins | Size (long x wide x tall) | Ore blocks each |
 | --- | --- | --- | --- |
-| Coal | 9 | 35 | 1,666 |
-| Iron | 6 | 37 | 2,000 |
-| Copper | 6 | 20 | 286 |
-| Gold | 4 | 27 | 750 |
-| Redstone | 4 | 21 | 334 |
-| Lapis | 4 | 16 | 154 |
-| Diamond | 3 | 21 | 333 |
+| Coal | 6 | 32 x 22 x 52 | 2,500 |
+| Iron | 4 | 34 x 24 x 54 | 3,000 |
+| Copper | 3 | 20 x 14 x 32 | 572 |
+| Gold | 2 | 26 x 18 x 42 | 1,500 |
+| Redstone | 2 | 20 x 14 x 32 | 668 |
+| Lapis | 2 | 16 x 11 x 26 | 308 |
+| Diamond | 2 | 18 x 13 x 28 | 500 |
 
 ## Checks
 
-- Every group size from 1 to 64 players gets the target ore per player, within 2%.
+- Every group size from 1 to 64 players gets the target ore per player, within 2%, at every vein count and shape setting.
+- Diamonds, gold, redstone and lapis have fewer veins than players at 2, 4, 8 and 16 players; 4 players get at most 2 diamond veins.
+- Upright veins are taller than they are long, flat ones are not, and none is taller than 96 blocks.
+- Worlds made before the vein rework keep their flat veins exactly where they were.
 - Supply is at least 2.4x need for every ore.
 - No vein needs more than 90% ore at its core, and none is wider than 128 blocks or a third of its region.
 - The ore amount setting doubles total ore when doubled; veins get richer, and only split when they can't hold more.
@@ -50,4 +60,4 @@ In small worlds (few players, small size) regions are too narrow for full-width 
 - Veins of the same ore don't overlap in the default world.
 - In CI's generated worlds (4, 16 and 1 player), up to three veins of each ore average 60% to 140% of target (caves take some), none is under 25%, and no ore is within 4 blocks of the ground or seabed.
 
-The season needs are estimates. Tune them after playtests by editing `oreVeins` in `config/dominion-worldgen.toml` (ore blocks per player), or the ore amount slider.
+The season needs are estimates. Tune them after playtests by editing `veins` in `config/dominion-worldgen.toml` (veins for 4 players and ore blocks per player), or the sliders.

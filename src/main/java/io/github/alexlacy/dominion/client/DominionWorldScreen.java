@@ -21,7 +21,7 @@ public final class DominionWorldScreen extends Screen {
     private final CreateWorldScreen parent;
     private final DominionBiomeSource source;
     private int players;
-    private double worldSize, landFraction, oreAmount, veinSize;
+    private double worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape;
     private StringWidget summary;
 
     public DominionWorldScreen(CreateWorldScreen parent, WorldCreationContext context) {
@@ -36,11 +36,13 @@ public final class DominionWorldScreen extends Screen {
         landFraction = st.landFraction().orElse(in.landFraction());
         oreAmount = st.oreAmount().orElse(in.oreAmount());
         veinSize = st.veinSize().orElse(in.veinSize());
+        veinCount = st.veinCount().orElse(in.veinCount());
+        veinShape = st.veinShape().orElse(in.veinShape());
     }
 
     @Override
     protected void init() {
-        int x = width / 2 - 155, w = 310, y = 32;
+        int x = width / 2 - 155, w = 310, y = 28;
         addRenderableWidget(new StringWidget(x, 12, w, 12, title, font));
         addRenderableWidget(slider(x, y, w, "Players", 1, 64, v -> players, v -> players = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))));
         y += 24;
@@ -51,6 +53,12 @@ public final class DominionWorldScreen extends Screen {
         addRenderableWidget(slider(x, y, w, "Ore amount", 0.25, 4.0, v -> oreAmount, v -> oreAmount = round(v, 0.05), v -> pct(v)));
         y += 24;
         addRenderableWidget(slider(x, y, w, "Vein size", 0.5, 2.0, v -> veinSize, v -> veinSize = round(v, 0.05), v -> pct(v)));
+        y += 24;
+        addRenderableWidget(slider(x, y, w, "Veins", 0.25, 2.0, v -> veinCount, v -> veinCount = round(v, 0.05),
+                v -> pct(v) + (v < 0.95 ? " (fewer, bigger)" : v > 1.05 ? " (more, smaller)" : "")));
+        y += 24;
+        addRenderableWidget(slider(x, y, w, "Vein shape", 0.0, 1.0, v -> veinShape, v -> veinShape = round(v, 0.1),
+                v -> v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between"));
         y += 30;
         summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
         updateSummary();
@@ -69,12 +77,13 @@ public final class DominionWorldScreen extends Screen {
 
     private void updateSummary() {
         if (summary == null) return;
-        PlannerConfig c = new WorldgenConfig.Inputs(players, worldSize, landFraction, oreAmount, veinSize, 0,
+        PlannerConfig c = new WorldgenConfig.Inputs(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, 0,
                 WorldgenConfig.inputs().regions(), WorldgenConfig.inputs().baseVeins()).toPlanner();
         long land = c.regions().stream().filter(r -> r.kind() == RegionSpec.Kind.LAND).count();
         long across = Math.round(2 * Math.sqrt(land * (double) c.regionSizeBlocks() * c.regionSizeBlocks() / Math.PI));
-        int veins = c.veins().stream().mapToInt(v -> v.perHome() * v.homes().size()).sum();
-        summary.setMessage(Component.literal("Continent about " + across + " blocks across, " + veins + " ore veins"));
+        int veins = c.veins().stream().mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
+        int diamonds = c.veins().stream().filter(v -> v.name().equals("diamond")).mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
+        summary.setMessage(Component.literal("Continent about " + across + " blocks across, " + veins + " ore veins (" + diamonds + " diamond)"));
     }
 
     private AbstractSliderButton slider(int x, int y, int w, String label, double min, double max,
@@ -99,7 +108,7 @@ public final class DominionWorldScreen extends Screen {
     }
 
     private void apply() {
-        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize);
+        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape);
         parent.getUiState().updateDimensions((access, dims) -> {
             if (dims.overworld() instanceof NoiseBasedChunkGenerator noise && noise.getBiomeSource() instanceof DominionBiomeSource src) {
                 return dims.replaceOverworldGenerator(access, new NoiseBasedChunkGenerator(src.withSettings(settings), noise.generatorSettings()));
