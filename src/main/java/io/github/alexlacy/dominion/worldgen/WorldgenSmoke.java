@@ -238,6 +238,7 @@ public final class WorldgenSmoke {
         ok &= EndAccessSmoke.run(level, plan, out);
         ok &= ExplosionSmoke.run(level, out);
         ok &= checkPregen(level, plan, out);
+        ok &= checkCrowding(level, out);
         ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
         ok &= checkPlaytestLog(out);
         return ok;
@@ -596,6 +597,53 @@ public final class WorldgenSmoke {
                 n, land, area.length > 0 ? area[0] : 0, area.length > 1 ? area[1] : 0, missing, far, started, status, stopped, saved));
         return n > land && n < 4 * land && area[0] == 0 && area[1] == 0 && missing == 0 && far == 4 && wasRunning
                 && !Pregen.running() && saved.startsWith("paused");
+    }
+
+    /** The animal crowd limit: breeding and hatching stop at the limit, not before, through the real join event. */
+    private static boolean checkCrowding(ServerLevel level, StringBuilder out) {
+        int cap = io.github.alexlacy.dominion.DominionConfig.ANIMAL_CROWD.getAsInt();
+        BlockPos at = new BlockPos(-30 * 16, 230, 30 * 16);
+        level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+        java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
+        boolean before = true, babyBelowLimit = false, babyAtLimit = true, atLimit = false;
+        // Below the limit a hatchling joins exactly when the home rules let chickens breed here.
+        boolean homeAllows = io.github.alexlacy.dominion.scarcity.GrowthRules.mayBreed(level, at, net.minecraft.world.entity.EntityTypes.CHICKEN);
+        try {
+            for (int i = 0; i < cap - 2; i++) {
+                var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                cow.setPos(at.getX() + (i % 6), at.getY(), at.getZ() + (i / 6));
+                cow.setNoGravity(true);
+                level.addFreshEntity(cow);
+                made.add(cow);
+            }
+            before = io.github.alexlacy.dominion.scarcity.Crowding.crowded(level, at);
+            var chick = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            chick.setBaby(true);
+            chick.setNoGravity(true);
+            chick.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            babyBelowLimit = level.addFreshEntity(chick);
+            made.add(chick);
+            for (int extra = 0; extra < 3 && !io.github.alexlacy.dominion.scarcity.Crowding.crowded(level, at); extra++) {
+                var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                cow.setNoGravity(true);
+                cow.setPos(at.getX() + 2.5 + extra, at.getY(), at.getZ() + 2.5);
+                level.addFreshEntity(cow);
+                made.add(cow);
+            }
+            atLimit = io.github.alexlacy.dominion.scarcity.Crowding.crowded(level, at);
+            var chick2 = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            chick2.setBaby(true);
+            chick2.setNoGravity(true);
+            chick2.setPos(at.getX() + 1.5, at.getY(), at.getZ() + 1.5);
+            babyAtLimit = level.addFreshEntity(chick2);
+            made.add(chick2);
+        } finally {
+            for (var e : made) e.discard();
+        }
+        int nearAfter = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
+        out.append(String.format("crowding: limit %d; with %d animals crowded %b; a hatchling joins %b (chickens may breed here %b); at the limit a hatchling joins %b; left after clean-up %d%n",
+                cap, cap - 2, before, babyBelowLimit, homeAllows, babyAtLimit, nearAfter));
+        return cap > 2 && !before && atLimit && babyBelowLimit == homeAllows && !babyAtLimit;
     }
 
     private static long chunkKey(int x, int z) {

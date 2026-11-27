@@ -65,6 +65,14 @@ public final class GrowthLockEvents {
 
     static void onBreed(BabyEntitySpawnEvent event) {
         BlockPos pos = event.getParentA().blockPosition();
+        if (io.github.alexlacy.dominion.scarcity.Crowding.crowded(event.getParentA().level(), pos)) {
+            event.setCanceled(true);
+            if (event.getCausedByPlayer() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Too crowded to breed: " + io.github.alexlacy.dominion.DominionConfig.ANIMAL_CROWD.getAsInt()
+                        + " or more animals within " + io.github.alexlacy.dominion.scarcity.Crowding.RADIUS + " blocks. Spread your herd out."));
+            }
+            return;
+        }
         if (!GrowthRules.mayBreed(event.getParentA().level(), pos, event.getParentA().getType())) {
             event.setCanceled(true);
             var homes = GrowthRules.scarcity().breedHomes(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(event.getParentA().getType()).toString());
@@ -80,6 +88,13 @@ public final class GrowthLockEvents {
             return;
         }
         if (GrowthRules.isEggHatchling(event.getEntity()) && !GrowthRules.mayBreed(event.getLevel(), event.getEntity().blockPosition(), event.getEntity().getType())) {
+            event.setCanceled(true);
+        }
+        // Hatchlings from thrown eggs (chickens) count against the crowd limit too.
+        else if (event.getEntity() instanceof net.minecraft.world.entity.AgeableMob baby && baby.isBaby()
+                && baby.getType().getCategory() == net.minecraft.world.entity.MobCategory.CREATURE
+                && event.getLevel() instanceof net.minecraft.server.level.ServerLevel
+                && io.github.alexlacy.dominion.scarcity.Crowding.crowded(event.getLevel(), baby.blockPosition())) {
             event.setCanceled(true);
         }
     }

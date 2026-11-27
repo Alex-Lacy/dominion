@@ -34,6 +34,10 @@ public final class DominionConfig {
             .comment("Founding a territory gives settler's supplies (tools, bread, a home crop's seed and a pair of home animals).")
             .define("settlerSupplies", true);
 
+    public static final ModConfigSpec.IntValue ANIMAL_CROWD = BUILDER
+            .comment("Animals won't breed or hatch when this many farm animals are already within 16 blocks (0 = no limit). Keeps big farms from lagging the server.")
+            .defineInRange("animalCrowdLimit", 32, 0, 1000);
+
     public static final ModConfigSpec.BooleanValue PLAYTEST_LOGS = BUILDER
             .comment("Write playtest logs as CSV in the world folder (dominion-logs): every claim, every item one player hands another, and server TPS every 10 minutes.")
             .define("playtestLogs", true);

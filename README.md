@@ -96,6 +96,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | --- | --- | --- |
 | `claimProtection` | true | Claim protection and border rules |
 | `wildernessRules` | true | Natural wilderness blocks can't be broken; placed ones decay; no chests |
+| `animalCrowdLimit` | 32 | Animals won't breed or hatch with this many farm animals within 16 blocks (0 = no limit) |
 | `wildernessDecayMinMinutes`, `wildernessDecayMaxMinutes` | 10, 30 | How long a block placed in the wilderness lasts |
 | `claimPriceScale` | 1.0 | Multiplies every claim price |
 | `settlerSupplies` | true | Founding gives starting tools, food, seed and animals |
