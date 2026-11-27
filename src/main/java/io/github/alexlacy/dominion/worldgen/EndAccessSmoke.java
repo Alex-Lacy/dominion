@@ -37,22 +37,41 @@ public final class EndAccessSmoke {
             out.append(String.format("end access: nearest Nether fortress at %d, %d (%.0f blocks from the centre)%n",
                     p.getX(), p.getZ(), Math.sqrt(p.distSqr(centre))));
         }
+        // Strongholds: where the planner put them, on land, generated with a portal room, found by an eye of ender,
+        // unclaimable, and dug down to from the surface even though it's wilderness.
+        var sites = StrongholdSites.sites(overworld);
         var set = overworld.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(BuiltinStructureSets.STRONGHOLDS).value();
-        if (set.placement() instanceof ConcentricRingsStructurePlacement rings) {
-            var positions = overworld.getChunkSource().getGeneratorState().getRingPositionsFor(rings);
-            int onLand = 0, shown = 0;
-            StringBuilder list = new StringBuilder();
-            double r = plan.continentRadius();
-            for (var c : positions == null ? java.util.List.<net.minecraft.world.level.ChunkPos>of() : positions) {
-                int x = c.getMiddleBlockX(), z = c.getMiddleBlockZ();
-                boolean land = plan.landness(x, z) > 0;
-                if (land) onLand++;
-                if (shown++ < 8) list.append(String.format(" %d,%d%s", x, z, land ? "(land)" : "(sea)"));
-            }
-            out.append(String.format("end access: %d strongholds, %d under land; continent radius %.0f; first:%s%n",
-                    positions == null ? 0 : positions.size(), onLand, r, list));
-        } else {
-            out.append("end access: strongholds aren't placed in rings in this version\n");
+        java.util.List<net.minecraft.world.level.ChunkPos> rings = set.placement() instanceof ConcentricRingsStructurePlacement p
+                ? overworld.getChunkSource().getGeneratorState().getRingPositionsFor(p) : null;
+        java.util.List<net.minecraft.world.level.ChunkPos> expected = sites.stream().map(s -> new net.minecraft.world.level.ChunkPos(s.chunkX(), s.chunkZ())).toList();
+        boolean placed = rings != null && new java.util.HashSet<>(rings).equals(new java.util.HashSet<>(expected));
+        out.append("end access: planned strongholds ").append(sites).append(", the game's stronghold chunks ").append(rings == null ? "none" : rings)
+                .append(placed ? " (match)" : " (DIFFERENT)").append('\n');
+        if (sites.isEmpty() || !placed) ok = false;
+        var stronghold = structures.getOrThrow(BuiltinStructures.STRONGHOLD).value();
+        var session = io.github.alexlacy.dominion.claims.Claims.session();
+        for (var s : sites) {
+            var start = overworld.getChunk(s.chunkX(), s.chunkZ()).getStartForStructure(stronghold);
+            boolean valid = start != null && start.isValid();
+            boolean portalRoom = valid && start.getPieces().stream().anyMatch(pc -> pc.getClass().getSimpleName().contains("PortalRoom"));
+            var box = StrongholdSites.box(overworld, s);
+            int top = overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s.x(), s.z());
+            BlockPos surface = new BlockPos(s.x(), top - 1, s.z());
+            BlockPos deep = new BlockPos(s.x(), box.minY(), s.z());
+            BlockPos away = new BlockPos(box.maxX() + 40, top - 1, s.z());
+            boolean digSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, null);
+            boolean digDeep = io.github.alexlacy.dominion.Territory.canBreak(overworld, deep, null);
+            boolean digAway = io.github.alexlacy.dominion.Territory.canBreak(overworld, away, null)
+                    && !io.github.alexlacy.dominion.Territory.isClaimed(away);
+            boolean land = plan.landness(s.x(), s.z()) > 0;
+            boolean unclaimable = session != null && !session.survey().cell(session.layout().grid().cellOfBlock(s.x(), s.z())).claimable();
+            var eye = overworld.getChunkSource().getGenerator().findNearestMapStructure(overworld,
+                    HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
+            boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
+            out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, unclaimable %b, "
+                    + "dig from the surface %b, dig at its floor %b, dig 40 blocks outside it %b, located from 400 blocks away %b%n",
+                    s.x(), s.z(), land, valid, portalRoom, box, unclaimable, digSurface, digDeep, digAway, eyeFinds));
+            if (!land || !valid || !portalRoom || !unclaimable || !digSurface || !digDeep || digAway || !eyeFinds) ok = false;
         }
         return ok;
     }

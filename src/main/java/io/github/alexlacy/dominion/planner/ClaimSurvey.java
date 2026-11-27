@@ -27,9 +27,11 @@ public final class ClaimSurvey {
     private final int half, size;
     private final boolean[] land, claimable;
     private final Map<CellPos, CellInfo> cells = new HashMap<>();
+    private final java.util.List<Strongholds.Site> strongholds;
 
     private ClaimSurvey(ContinentPlan plan, int players, ClaimLayout fixed) {
         this.plan = plan;
+        this.strongholds = Strongholds.sites(plan, players);
         this.half = (int) Math.ceil(plan.borderSide() / 2 / STEP);
         this.size = 2 * half + 1;
         this.land = new boolean[size * size];
@@ -115,7 +117,13 @@ public final class ClaimSurvey {
         return count;
     }
 
+    /** The stronghold sites; cells over their commons can't be claimed. */
+    public java.util.List<Strongholds.Site> strongholds() {
+        return strongholds;
+    }
+
     private double claimableShare(int cx, int cz, int cellBlocks) {
+        if (Strongholds.inCommons(strongholds, cx * cellBlocks, cz * cellBlocks, (cx + 1) * cellBlocks - 1, (cz + 1) * cellBlocks - 1)) return 0;
         int n = 0, yes = 0;
         for (int bx = cx * cellBlocks; bx < (cx + 1) * cellBlocks; bx += STEP) {
             for (int bz = cz * cellBlocks; bz < (cz + 1) * cellBlocks; bz += STEP) {

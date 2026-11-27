@@ -1,0 +1,73 @@
+package io.github.alexlacy.dominion.worldgen;
+
+import io.github.alexlacy.dominion.planner.ContinentPlan;
+import io.github.alexlacy.dominion.planner.Strongholds;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Dominion's strongholds in the running game: their positions (for the structure placement patch) and
+ * the dig rule. In the wilderness only placed blocks can normally be broken, which would seal a
+ * stronghold underground; inside a planned stronghold's footprint, from its lowest room up to the sky,
+ * anyone may dig.
+ */
+public final class StrongholdSites {
+    private StrongholdSites() {}
+
+    private static final Map<Strongholds.Site, BoundingBox> BOXES = new ConcurrentHashMap<>();
+    private static final BoundingBox NONE = new BoundingBox(0, 0, 0, 0, 0, 0);
+
+    /** Planned stronghold chunks for this biome source, or null to leave vanilla's rings alone. */
+    public static @Nullable List<ChunkPos> ringPositions(BiomeSource source, long seed, Holder<StructureSet> set) {
+        if (!(source instanceof DominionBiomeSource dominion) || !set.is(BuiltinStructureSets.STRONGHOLDS)) return null;
+        ContinentPlan plan = ActivePlan.activate(seed, dominion.config());
+        return Strongholds.sites(plan, dominion.players()).stream().map(s -> new ChunkPos(s.chunkX(), s.chunkZ())).toList();
+    }
+
+    /** The planned sites of the running Dominion overworld (empty in other worlds). */
+    public static List<Strongholds.Site> sites(ServerLevel level) {
+        ContinentPlan plan = ActivePlan.get();
+        if (plan == null || level.dimension() != Level.OVERWORLD
+                || !(level.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource dominion)) return List.of();
+        return Strongholds.sites(plan, dominion.players());
+    }
+
+    /** May anyone break the natural block at pos because it's over or in a stronghold? */
+    public static boolean mayDig(ServerLevel level, BlockPos pos) {
+        for (Strongholds.Site s : sites(level)) {
+            if (Math.abs(pos.getX() - s.x()) > 160 || Math.abs(pos.getZ() - s.z()) > 160) continue;
+            BoundingBox box = box(level, s);
+            if (box != NONE && pos.getX() >= box.minX() - 1 && pos.getX() <= box.maxX() + 1
+                    && pos.getZ() >= box.minZ() - 1 && pos.getZ() <= box.maxZ() + 1 && pos.getY() >= box.minY() - 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The stronghold's footprint (loads its start chunk once, then cached). */
+    public static BoundingBox box(ServerLevel level, Strongholds.Site s) {
+        return BOXES.computeIfAbsent(s, k -> {
+            var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.STRONGHOLD).value();
+            var start = level.getChunk(k.chunkX(), k.chunkZ()).getStartForStructure(structure);
+            return start != null && start.isValid() ? start.getBoundingBox() : NONE;
+        });
+    }
+
+    public static void clear() {
+        BOXES.clear();
+    }
+}

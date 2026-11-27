@@ -41,7 +41,10 @@ public final class DominionWorldgen {
         BIOME_MODIFIERS.register(modBus);
         VeinStructures.register(modBus);
         gameBus.addListener(DominionWorldgen::onLevelLoad);
-        gameBus.addListener((ServerStoppedEvent e) -> ActivePlan.clear());
+        gameBus.addListener((ServerStoppedEvent e) -> {
+            ActivePlan.clear();
+            StrongholdSites.clear();
+        });
         gameBus.addListener(DominionCommands::register);
     }
 

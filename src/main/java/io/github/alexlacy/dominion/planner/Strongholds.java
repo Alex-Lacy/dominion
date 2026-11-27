@@ -1,0 +1,99 @@
+package io.github.alexlacy.dominion.planner;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Where a Dominion world's strongholds go. Vanilla rings start about 1,300 blocks out, which puts every
+ * stronghold under the sea around a Dominion continent, out of reach. Instead the planner puts one per
+ * eight players (at least one) under solid, low ground on the continent, as far as possible from every
+ * region centre (where players tend to found) and from each other. The ground over each one is a shared
+ * commons: those cells can't be claimed, and anyone may dig down into the stronghold. Pure Java.
+ */
+public final class Strongholds {
+    private Strongholds() {}
+
+    /** Ground within this many blocks of a stronghold site stays unclaimed. */
+    public static final int COMMONS_RADIUS = 64;
+    private static final int STEP = 32;
+
+    public record Site(int x, int z) {
+        public int chunkX() { return Math.floorDiv(x, 16); }
+        public int chunkZ() { return Math.floorDiv(z, 16); }
+        public double distance(double ox, double oz) { return Math.hypot(x - ox, z - oz); }
+    }
+
+    public static int count(int players) {
+        return 1 + Math.max(0, players - 1) / 8;
+    }
+
+    private static final java.util.Map<ContinentPlan, java.util.Map<Integer, List<Site>>> CACHE = new java.util.WeakHashMap<>();
+
+    /** The sites for a planned world (cached per plan). */
+    public static List<Site> sites(ContinentPlan plan, int players) {
+        synchronized (CACHE) {
+            return CACHE.computeIfAbsent(plan, k -> new java.util.HashMap<>()).computeIfAbsent(players, k -> List.copyOf(compute(plan, k)));
+        }
+    }
+
+    private static List<Site> compute(ContinentPlan plan, int players) {
+        int n = count(players);
+        double r = plan.continentRadius();
+        int span = (int) Math.ceil(r / STEP) * STEP;
+        List<Site> chosen = new ArrayList<>();
+        for (int k = 0; k < n; k++) {
+            Site best = null;
+            for (int strict = 2; strict >= 0 && best == null; strict--) {
+                best = pick(plan, chosen, span, r, strict);
+            }
+            if (best == null) break;
+            chosen.add(best);
+        }
+        return chosen;
+    }
+
+    private static Site pick(ContinentPlan plan, List<Site> chosen, int span, double r, int strict) {
+            Site best = null;
+            double bestScore = Double.NEGATIVE_INFINITY;
+            for (int x = -span; x <= span; x += STEP) {
+                for (int z = -span; z <= span; z += STEP) {
+                    if (Math.hypot(x, z) > 0.75 * r || !solidGround(plan, x, z, strict)) continue; // the mainland, not islands
+                    double fromCentres = Double.MAX_VALUE;
+                    for (Region g : plan.regions()) fromCentres = Math.min(fromCentres, Math.hypot(x - g.x(), z - g.z()));
+                    double fromOthers = Double.MAX_VALUE;
+                    for (Site s : chosen) fromOthers = Math.min(fromOthers, s.distance(x, z));
+                    // Far from founding spots; spread out; and fairly central so it's a shared place.
+                    double score = fromCentres + 0.5 * Math.min(fromOthers, r) - 0.15 * Math.hypot(x, z);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = new Site(x, z);
+                    }
+                }
+            }
+        return best;
+    }
+
+    /** strict 2: land all round (no sea, river or beach within the commons) and not under mountains or peaks; 1: land all round; 0: land at the site.  */
+    private static boolean solidGround(ContinentPlan plan, int x, int z, int strict) {
+        int reach = strict >= 1 ? COMMONS_RADIUS : 0;
+        for (int dx = -reach; dx <= reach; dx += 32) {
+            for (int dz = -reach; dz <= reach; dz += 32) {
+                String b = plan.biomeAt(x + dx, z + dz);
+                if (b.contains("ocean") || b.contains("river") || b.contains("beach")) return false;
+            }
+        }
+        if (strict < 2) return true;
+        Terrain t = plan.regionAt(x, z).terrain();
+        return t != Terrain.MOUNTAINS && t != Terrain.PEAKS;
+    }
+
+    /** Is any part of the block rectangle within the commons of a site? */
+    public static boolean inCommons(List<Site> sites, int minX, int minZ, int maxX, int maxZ) {
+        for (Site s : sites) {
+            double dx = Math.max(Math.max(minX - s.x(), 0), s.x() - maxX);
+            double dz = Math.max(Math.max(minZ - s.z(), 0), s.z() - maxZ);
+            if (dx * dx + dz * dz <= (double) COMMONS_RADIUS * COMMONS_RADIUS) return true;
+        }
+        return false;
+    }
+}

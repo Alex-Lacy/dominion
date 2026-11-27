@@ -78,7 +78,8 @@ public final class Territory {
         Optional<UUID> owner = ownerAt(pos);
         if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
-        return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
+        return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos)
+                || io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(sl, pos); // the way down to the End
     }
 
     /** May the actor place a block at pos? Claims: owner only. Wilderness: yes (it will decay), but no containers. */
