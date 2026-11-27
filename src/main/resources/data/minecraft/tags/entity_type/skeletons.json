@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "dominion:shard_stray",
+    "dominion:drift_skeleton",
+    "dominion:peak_stray",
+    "dominion:bark_skeleton",
+    "dominion:dapple_skeleton",
+    "dominion:birch_skeleton",
+    "dominion:ashen_skeleton",
+    "dominion:bamboo_skeleton",
+    "dominion:mangrove_bogged",
+    "dominion:plateau_skeleton",
+    "dominion:ochre_skeleton"
+  ]
+}

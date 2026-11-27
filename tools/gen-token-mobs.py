@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Writes the files each token mob needs, from data/dominion/token_mobs/token_mobs.txt:
+loot tables (base mob's loot + a 50% emerald when a player kills it), English names, and vanilla
+entity tags (zombies, skeletons, arthropods) so Smite, Bane of Arthropods and mob behaviour treat
+tokens like their base. Run after editing the table."""
+import json, os, re, sys
+root = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources')
+table = os.path.join(root, 'data', 'dominion', 'token_mobs', 'token_mobs.txt')
+tokens = []
+for line in open(table):
+    line = line.strip()
+    if not line or line.startswith('#'): continue
+    f = line.split()
+    tokens.append((f[1], f[3]))
+loot_dir = os.path.join(root, 'data', 'dominion', 'loot_table', 'entities')
+os.makedirs(loot_dir, exist_ok=True)
+for name in os.listdir(loot_dir):
+    os.remove(os.path.join(loot_dir, name))
+for tid, base in tokens:
+    loot = {"type": "minecraft:entity", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "minecraft:entities/" + base}]},
+        {"rolls": 1, "conditions": [{"condition": "minecraft:killed_by_player"}, {"condition": "minecraft:random_chance", "chance": 0.5}],
+         "entries": [{"type": "minecraft:item", "name": "minecraft:emerald"}]}],
+        "random_sequence": "dominion:entities/" + tid}
+    json.dump(loot, open(os.path.join(loot_dir, tid + '.json'), 'w'), indent=2)
+lang_path = os.path.join(root, 'assets', 'dominion', 'lang', 'en_us.json')
+lang = json.load(open(lang_path))
+lang = {k: v for k, v in lang.items() if not k.startswith('entity.dominion.')}
+for tid, _ in tokens:
+    lang['entity.dominion.' + tid] = ' '.join(w.capitalize() for w in tid.split('_'))
+json.dump(dict(sorted(lang.items())), open(lang_path, 'w'), indent=2, ensure_ascii=False)
+open(lang_path, 'a').write('\n')
+groups = {'zombies': {'zombie', 'husk', 'drowned'}, 'skeletons': {'skeleton', 'stray', 'bogged'}, 'arthropod': {'spider'}}
+tag_dir = os.path.join(root, 'data', 'minecraft', 'tags', 'entity_type')
+os.makedirs(tag_dir, exist_ok=True)
+for tag, bases in groups.items():
+    json.dump({"replace": False, "values": ["dominion:" + t for t, b in tokens if b in bases]},
+              open(os.path.join(tag_dir, tag + '.json'), 'w'), indent=2)
+print(len(tokens), 'tokens')

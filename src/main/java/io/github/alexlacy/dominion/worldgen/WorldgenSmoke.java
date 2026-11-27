@@ -236,6 +236,7 @@ public final class WorldgenSmoke {
         ok &= checkScarcity(level, plan, out);
         ok &= io.github.alexlacy.dominion.border.BorderSmoke.run(level, out);
         ok &= EndAccessSmoke.run(level, plan, out);
+        ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
         return ok;
     }
 

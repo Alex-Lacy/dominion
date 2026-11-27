@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "dominion:hoarfrost_spider",
+    "dominion:pine_spider",
+    "dominion:thorn_spider",
+    "dominion:pollen_spider",
+    "dominion:blossom_spider",
+    "dominion:jungle_spider",
+    "dominion:dust_spider"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "dominion:frost_zombie",
+    "dominion:glacier_zombie",
+    "dominion:moss_zombie",
+    "dominion:gravel_zombie",
+    "dominion:field_zombie",
+    "dominion:oakheart_zombie",
+    "dominion:gloom_zombie",
+    "dominion:granite_zombie",
+    "dominion:vine_zombie",
+    "dominion:swamp_zombie",
+    "dominion:dune_husk",
+    "dominion:terracotta_zombie",
+    "dominion:coral_drowned",
+    "dominion:reef_drowned",
+    "dominion:tide_drowned",
+    "dominion:brine_drowned",
+    "dominion:rime_drowned"
+  ]
+}
