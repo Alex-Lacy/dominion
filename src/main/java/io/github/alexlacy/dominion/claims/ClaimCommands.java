@@ -118,6 +118,7 @@ public final class ClaimCommands {
         if (!ready(s)) return 0;
         ServerPlayer p = s.getPlayerOrException();
         boolean shown = Claims.session().state().toggleOutline(p.getUUID());
+        TerritorySync.onLogin(p);
         s.sendSuccess(() -> Component.literal(shown ? "Territory outlines shown." : "Territory outlines hidden. /claim outline shows them again."), false);
         return 1;
     }

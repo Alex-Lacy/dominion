@@ -1,0 +1,119 @@
+package io.github.alexlacy.dominion.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.alexlacy.dominion.Dominion;
+import io.github.alexlacy.dominion.claims.TerritoryPayload;
+import io.github.alexlacy.dominion.core.BorderEdges;
+import io.github.alexlacy.dominion.core.CellPos;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/**
+ * Client-only: draws territory borders near the player as a low glowing wall that fades upward, with a solid
+ * line along the ground, in the owner's colour. Each side of a shared border shows its own owner's colour.
+ */
+@EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
+public final class BorderRenderer {
+    /** Wall height above the ground, in blocks. */
+    private static final float WALL = 1.25f;
+    /** Width of the ground line, in blocks, just inside the owner's land. */
+    private static final float LINE = 0.18f;
+    /** Gap between the wall and the exact border, so two neighbours' walls don't fight. */
+    private static final float INSET = 0.03f;
+
+    private static Map<CellPos, TerritoryPayload.Area> cells = Map.of();
+    private static TerritoryPayload seen;
+
+    private BorderRenderer() {}
+
+    private static void index(TerritoryPayload t) {
+        Map<CellPos, TerritoryPayload.Area> m = new HashMap<>();
+        for (var a : t.areas()) {
+            for (int x = a.x0(); x <= a.x1(); x++) {
+                for (int z = a.z0(); z <= a.z1(); z++) m.put(new CellPos(x, z), a);
+            }
+        }
+        cells = m;
+        seen = t;
+    }
+
+    @SubscribeEvent
+    public static void submit(SubmitCustomGeometryEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        Level level = mc.level;
+        TerritoryPayload t = ClientTerritories.latest();
+        if (level == null || level.dimension() != Level.OVERWORLD || t.outlineRange() <= 0 || t.areas().isEmpty()) return;
+        if (t != seen) index(t);
+        var camState = event.getLevelRenderState().cameraRenderState;
+        if (camState == null || camState.pos == null) return;
+        Vec3 cam = camState.pos;
+        Map<CellPos, TerritoryPayload.Area> lookup = cells;
+        List<BorderEdges.Edge> edges = BorderEdges.near(c -> {
+            var a = lookup.get(c);
+            return a == null ? null : a.owner();
+        }, t.cellBlocks(), (int) Math.floor(cam.x), (int) Math.floor(cam.z), t.outlineRange());
+        if (edges.isEmpty()) return;
+        int[] ground = new int[edges.size()];
+        int[] rgb = new int[edges.size()];
+        for (int i = 0; i < edges.size(); i++) {
+            var e = edges.get(i);
+            ground[i] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.blockX(), e.blockZ());
+            var area = lookup.get(new CellPos(Math.floorDiv(e.blockX(), t.cellBlocks()), Math.floorDiv(e.blockZ(), t.cellBlocks())));
+            rgb[i] = area == null ? 0xFFFFFF : area.rgb();
+        }
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        poses.translate(-cam.x, -cam.y, -cam.z);
+        event.getSubmitNodeCollector().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, vc) -> {
+            for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i]);
+        });
+        poses.popPose();
+    }
+
+    private static void draw(PoseStack.Pose pose, VertexConsumer vc, BorderEdges.Edge e, int groundY, int rgb) {
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        float y0 = groundY + 0.02f, y1 = groundY + WALL;
+        float wall = e.line() + e.inside() * INSET;
+        float inner = e.line() + e.inside() * (INSET + LINE);
+        float a0 = e.along(), a1 = e.along() + 1;
+        // The wall: strong at the ground, fading to nothing at the top. Both windings, so it shows from either side.
+        quad(pose, vc, e.axis(), wall, a0, a1, y0, y1, r, g, b, 150, 0);
+        // The line on the ground, just inside the owner's land.
+        flat(pose, vc, e.axis(), wall, inner, a0, a1, y0, r, g, b, 210);
+    }
+
+    private static void quad(PoseStack.Pose pose, VertexConsumer vc, int axis, float line, float a0, float a1,
+                             float y0, float y1, int r, int g, int b, int alphaLow, int alphaHigh) {
+        float[][] v = {{a0, y0, alphaLow}, {a1, y0, alphaLow}, {a1, y1, alphaHigh}, {a0, y1, alphaHigh}};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                float[] p = v[pass == 0 ? k : 3 - k];
+                float x = axis == 0 ? line : p[0], z = axis == 0 ? p[0] : line;
+                vc.addVertex(pose, x, p[1], z).setColor(r, g, b, (int) p[2]);
+            }
+        }
+    }
+
+    private static void flat(PoseStack.Pose pose, VertexConsumer vc, int axis, float from, float to, float a0, float a1,
+                             float y, int r, int g, int b, int alpha) {
+        float[][] v = {{from, a0}, {from, a1}, {to, a1}, {to, a0}};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                float[] p = v[pass == 0 ? k : 3 - k];
+                float x = axis == 0 ? p[0] : p[1], z = axis == 0 ? p[1] : p[0];
+                vc.addVertex(pose, x, y, z).setColor(r, g, b, alpha);
+            }
+        }
+    }
+}

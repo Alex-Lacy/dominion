@@ -341,7 +341,7 @@ public final class WorldgenSmoke {
             for (int dx = -24; dx <= 24; dx += 16) for (int dz = -24; dz <= 24; dz += 16) level.getChunkAt(new BlockPos(ex + dx, 0, ez + dz));
             a.setPos(ex + 2.5, 70, ez + 0.5);
             int edge = io.github.alexlacy.dominion.claims.TerritoryOutline.motesFor(a);
-            out.append("outline: motes in the middle of A's land: ").append(middle).append(", at its west edge: ").append(edge).append('\n');
+            out.append("outline: border blocks drawn in the middle of A's land: ").append(middle).append(", at its west edge: ").append(edge).append('\n');
             if (middle != 0 || edge < 4) ok = false;
         }
         {

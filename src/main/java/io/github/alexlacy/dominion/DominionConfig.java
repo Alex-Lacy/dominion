@@ -47,8 +47,8 @@ public final class DominionConfig {
             .defineInRange("tokenMobChance", 0.02, 0.0, 1.0);
 
     public static final ModConfigSpec.IntValue OUTLINE_RANGE = BUILDER
-            .comment("Territory borders show as a faint line of dust in the owner's colour within this many blocks of each player (0 = off). Players can hide it for themselves with /claim outline.")
-            .defineInRange("outlineRange", 16, 0, 48);
+            .comment("Territory borders show as a low glowing wall and a line on the ground in the owner's colour within this many blocks of each player (0 = off). Players can hide it for themselves with /claim outline.")
+            .defineInRange("outlineRange", 32, 0, 64);
 
     public static final ModConfigSpec.BooleanValue BORDER_MESSAGES = BUILDER
             .comment("Show 'Entering <name>'s land' above the hotbar when a player crosses a territory border.")

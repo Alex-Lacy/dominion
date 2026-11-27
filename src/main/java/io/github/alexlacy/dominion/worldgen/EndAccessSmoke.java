@@ -61,7 +61,8 @@ public final class EndAccessSmoke {
             boolean hasShaft = !StrongholdSites.isNone(shaft);
             int rx = hasShaft ? (shaft.minX() + shaft.maxX()) / 2 : s.x(), rz = hasShaft ? (shaft.minZ() + shaft.maxZ()) / 2 : s.z();
             int top = overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, rx, rz);
-            BlockPos surface = new BlockPos(rx, top - 1, rz);
+            // Above the room whatever the heightmap says (it can read empty for a chunk not fully generated yet).
+            BlockPos surface = new BlockPos(rx, Math.max(top - 1, hasShaft ? shaft.maxY() + 12 : box.maxY() + 12), rz);
             BlockPos deep = new BlockPos(rx, hasShaft ? shaft.minY() + 8 : box.minY(), rz);
             int ox = hasShaft ? shaft.maxX() + 16 : box.maxX() + 40;
             BlockPos away = new BlockPos(ox, overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ox, rz) - 1, rz);
@@ -90,9 +91,9 @@ public final class EndAccessSmoke {
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
             out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, its land claimable %b; "
-                    + "with the shaft claimed by someone else, a stranger may dig it from the surface %b, at its floor %b, open doors in it %b, "
+                    + "with the shaft claimed by someone else, a stranger may dig it from the surface (y %d) %b, at its floor %b, open doors in it %b, "
                     + "dig 16 blocks off the shaft %b; located from 400 blocks away %b%n",
-                    s.x(), s.z(), land, valid, portalRoom, box, claimable, digSurface, digDeep, useInShaft, digAway, eyeFinds));
+                    s.x(), s.z(), land, valid, portalRoom, box, claimable, surface.getY(), digSurface, digDeep, useInShaft, digAway, eyeFinds));
             if (!land || !valid || !portalRoom || !claimable || !digSurface || !digDeep || !useInShaft || digAway || !eyeFinds) ok = false;
         }
         return ok;

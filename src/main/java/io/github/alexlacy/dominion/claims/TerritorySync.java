@@ -54,7 +54,9 @@ public final class TerritorySync {
 
     private static void send(ServerPlayer p, TerritoryPayload t) {
         if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
-        PacketDistributor.sendToPlayer(p, t);
+        var s = Claims.session();
+        int range = s == null || s.state().hidesOutline(p.getUUID()) ? 0 : io.github.alexlacy.dominion.DominionConfig.OUTLINE_RANGE.getAsInt();
+        PacketDistributor.sendToPlayer(p, t.withOutlineRange(range));
     }
 
     public static TerritoryPayload snapshot() {
