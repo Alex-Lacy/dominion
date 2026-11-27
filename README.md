@@ -17,7 +17,8 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 - Cells are sized when the world is first opened so an equal share is about 100 cells per player (4 x 4 chunks in a default world).
 - `/claim` shows the cell you stand in: who owns it, or what it costs. Prices come from the design audit's formula: they rise as you grow, are paid in goods from your own biomes, and from your third claim part of the price comes from a biome you don't own. A price never rerolls.
 - `/claim pay` takes the items and the cell. `/claim info` sums up your territory.
-- Protection: outsiders can't break or place blocks in your land, explosions and mobs spare it.
+- Founding gives settler's supplies: a crafting table, wooden pickaxe and axe, sticks, bread, seed for a crop that grows there and a pair of animals that breed there. Before founding, `/claim` tells you what grows, breeds and lies underground where you stand.
+- Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; explosions and mobs spare it; trees don't grow across borders. In your land, outsiders can't hurt you, but you can hurt trespassers.
 - Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
 
 ### Scarcity
