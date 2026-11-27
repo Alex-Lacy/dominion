@@ -37,7 +37,7 @@ The design audit stays the source of truth for numbers. The Java tests check the
 
 Six milestones take Dominion from an empty repo to a playable test weekend; M1 to M4 are the design's Phase 1 MVP. Weeks are rough guesses for part-time work, counted from the start of M1.
 
-1. **M0: Skeleton and dev loop (done in this thread, plus about 1 evening).** Repo, CI build, unit tests for the price formula, protection and growth listeners typed against 26.3, vanilla inspection workflow. Left for you: clone it, run `./gradlew runClient` once on your machine, and set up a Phase 0 test server.
+1. **M0: Skeleton and dev loop (done).** Repo, CI build, unit tests for the price formula, protection and growth listeners typed against 26.3, vanilla inspection workflow. Every push to main also runs the in-game tests on a headless server and publishes the jar as a GitHub release. Left for you: drop the jar into a NeoForge 26.3 profile in the Modrinth App or Prism (no Java or Git install needed) and check it loads.
 2. **M1: Worldgen prototype (weeks 1 to 3).**
    - Region planner in `core/`: continent outline from noise, about 38 regions on a climate gradient, compatibility rules, start regions, re-roll check. Pure Java, so it's tested without starting Minecraft.
    - A custom BiomeSource that returns each region's biome, and a DensityFunction type that feeds continentalness from the planner so land and ocean land where planned.
@@ -64,7 +64,7 @@ A milestone is done when its automated checks pass in CI and its manual script w
 
 | Milestone | Automated checks | Manual check |
 | --- | --- | --- |
-| M0 | CI build green; price tests match the audit (P0 4.589 VP, ladder, 45 h); `HookProbe` compiles | `runClient` starts with Dominion in the mod list |
+| M0 | CI build green; price tests match the audit (P0 4.589 VP, ladder, 45 h); `HookProbe` compiles | The released jar loads in a launcher profile with Dominion in the mod list |
 | M1 | Planner tests on 200 seeds: every configured biome exactly once, no frozen next to arid, every resource home exists, starts spread apart. Vein placement test: exact count per home region | Make a 384-size world, pre-generate it, view the PNG map. A block scan finds zero ore outside vein structures, and every vein type at least once |
 | M2 | `ClaimMap` and pricing tests; GameTests: outsider can't break, place, open chests or blow up blocks in a claim; owner can | Found, claim 5 cells, check the price screen against the audit ladder (57 jungle logs, then 69 lapis, ...) |
 | M3 | Preset loader test: generated datapack parses; audit's data checks re-run on the same preset. GameTests: wheat won't grow outside its band, cows won't breed in a swamp, cleric trades follow villager type | Walk a villager and a cow across bands and try to break the rules |
