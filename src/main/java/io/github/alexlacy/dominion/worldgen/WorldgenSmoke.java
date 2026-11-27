@@ -621,6 +621,8 @@ public final class WorldgenSmoke {
         java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
         boolean before = true, babyBelowLimit = false, babyAtLimit = true, atLimit = false;
         int countBefore = -1, countAtLimit = -1;
+        String hotspot = "none";
+        boolean hotOk = false;
         // Below the limit a hatchling joins exactly when the home rules let chickens breed here.
         boolean homeAllows = io.github.alexlacy.dominion.scarcity.GrowthRules.mayBreed(level, at, net.minecraft.world.entity.EntityTypes.CHICKEN);
         try {
@@ -654,6 +656,9 @@ public final class WorldgenSmoke {
             babyAtLimit = level.addFreshEntity(chick2);
             made.add(chick2);
             countAtLimit = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
+            var hot = io.github.alexlacy.dominion.log.LagWatch.hotspots(level, 1);
+            hotspot = hot.isEmpty() ? "none" : hot.get(0).describe();
+            hotOk = !hot.isEmpty() && hot.get(0).mostly().equals("cow") && hot.get(0).mostlyCount() >= 10;
         } finally {
             for (var e : made) e.discard();
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) level.setChunkForced((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz, false);
@@ -661,7 +666,7 @@ public final class WorldgenSmoke {
         int nearAfter = io.github.alexlacy.dominion.scarcity.Crowding.animalsNear(level, at);
         out.append(String.format("crowding: limit %d; with %d animals (counted %d) crowded %b; a hatchling joins %b (chickens may breed here %b); at the limit (counted %d, crowded %b) a hatchling joins %b; left after clean-up %d%n",
                 cap, cap - 2, countBefore, before, babyBelowLimit, homeAllows, countAtLimit, atLimit, babyAtLimit, nearAfter));
-        return cap > 2 && !before && atLimit && babyBelowLimit == homeAllows && !babyAtLimit;
+        return cap > 2 && !before && atLimit && babyBelowLimit == homeAllows && !babyAtLimit && hotOk;
     }
 
     private static long chunkKey(int x, int z) {

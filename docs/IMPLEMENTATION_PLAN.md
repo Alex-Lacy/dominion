@@ -53,7 +53,7 @@ Six milestones take Dominion from an empty repo to a playable test weekend; M1 t
    - Preset loader reads the audit's `preset.json` format and generates biome modifiers, loot gates, type-locked villager trades, trader stock and exact-material recipes as a datapack at world creation.
    - Growth and breeding rules fill in `GrowthRules`. Egg-laying animals are caught when the baby joins the world.
    - Wandering trader timer counted in world time.
-5. **M4: Border edge cases (done).** The code patches: fluids, fire, hoppers, dispensers, raids, portal exits. Falling blocks at borders. Tree growth across borders through the grow event. Entity caps and a lag watchdog.
+5. **M4: Border edge cases (done).** The code patches: fluids, fire, hoppers, dispensers, raids, portal exits. Falling blocks at borders. Tree growth across borders through the grow event. Animal crowd limit and a lag watchdog (`/dominion lag`, lag.csv).
 6. **M5: Test weekend 1 (playtest CSV logs, BlueMap markers and `/dominion pregen` done).** Pre-generated world, BlueMap markers for borders and regions, logging of claims and trades. See the test-weekend plan below.
 
 After the weekend, Phase 2 (deeds, neglect, contests, treaties, ocean claims) and Phase 3 (partitioned Nether, villages as factions) start only if the core loop proved fun.

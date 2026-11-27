@@ -62,11 +62,11 @@ public final class PlaytestLog {
         write("tps.csv", "time,players,mspt,tps", csv(now(), server.getPlayerCount(), String.format("%.1f", mspt), String.format("%.1f", Math.min(20, 1000 / Math.max(1e-3, mspt)))));
     }
 
-    private static String now() {
+    static String now() {
         return Instant.now().toString();
     }
 
-    private static String csv(Object... cells) {
+    static String csv(Object... cells) {
         StringBuilder sb = new StringBuilder();
         for (Object c : cells) {
             String s = String.valueOf(c);
@@ -76,7 +76,7 @@ public final class PlaytestLog {
         return sb.toString();
     }
 
-    private static synchronized void write(String file, String header, String line) {
+    static synchronized void write(String file, String header, String line) {
         Path d = dir();
         if (d == null || !DominionConfig.PLAYTEST_LOGS.getAsBoolean()) return;
         try {

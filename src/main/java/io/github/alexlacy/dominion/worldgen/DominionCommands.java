@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * /dominion where | regions | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | flyspeed <x> | strip <radius> | strip vein <ore> [n].
+ * /dominion where | regions | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | lag | flyspeed <x> | strip <radius> | strip vein <ore> [n].
  * For operators (cheats on), to look around a Dominion world without exploring all of it. strip can't be undone.
  */
 public final class DominionCommands {
@@ -38,6 +38,12 @@ public final class DominionCommands {
                 .then(Commands.literal("where").executes(DominionCommands::where))
                 .then(Commands.literal("regions").executes(DominionCommands::regions))
                 .then(Commands.literal("map").executes(DominionCommands::map))
+                .then(Commands.literal("lag").executes(c -> {
+                    var top = io.github.alexlacy.dominion.log.LagWatch.hotspots(c.getSource().getServer().overworld(), 5);
+                    double mspt = c.getSource().getServer().getAverageTickTimeNanos() / 1e6;
+                    return say(c, String.format("%.1f ms a tick (50 is the limit). Busiest chunks:%n", mspt)
+                            + String.join("\n", top.stream().map(io.github.alexlacy.dominion.log.LagWatch.Hotspot::describe).toList()));
+                }))
                 .then(Commands.literal("pregen")
                         .executes(c -> say(c, Pregen.start(c.getSource().getServer(),
                                 c.getSource().getEntity() == null ? null : c.getSource().getEntity().getUUID())))

@@ -59,6 +59,7 @@ Each region is rich in some things and short of others, from the design's scarci
 | `/dominion strip vein <ore> [n]` | Strips a whole vein's box and puts you above it |
 | `/dominion map` | Write `dominion-map.png` (biomes, ore veins as black dots, north up) into the world folder |
 | `/dominion pregen` | Generate the whole continent plus 96 blocks of sea in the background, centre first. Slows down while people play, carries on after a restart. `/dominion pregen status` and `/dominion pregen stop` |
+| `/dominion lag` | Tick time and the 5 chunks with the most entities, what they mostly are and whose land. When ticks run slow the same list goes to the log and `dominion-logs/lag.csv` once a minute |
 | `/give @s dominion:founding_stone` | Another Founding Stone, for testing |
 
 Every new Dominion world also writes `dominion-map.png` into its world folder when it's created.
