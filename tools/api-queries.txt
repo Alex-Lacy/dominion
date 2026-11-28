@@ -1,14 +1,6 @@
-grep:net/minecraft/world/food/FoodProperties:public
-grep:net/minecraft/world/food/FoodData:public
-grep:net/minecraft/core/component/DataComponents:FOOD|CONSUMABLE
-grep:net/neoforged/neoforge/event/entity/living/LivingEntityUseItemEvent$Finish:public
-grep:net/neoforged/neoforge/event/entity/living/LivingEntityUseItemEvent:public
-grep:net/minecraft/world/entity/ai/attributes/AttributeModifier:public
-grep:net/minecraft/world/entity/ai/attributes/AttributeInstance:public
-grep:net/minecraft/world/entity/ai/attributes/Attributes:MAX_HEALTH|BLOCK_BREAK|MINING
-grep:net/neoforged/neoforge/event/entity/player/ItemTooltipEvent:public
-grep:net/minecraft/world/level/block/CakeBlock:public|protected
-grep:net/minecraft/world/entity/player/Player:canEat|getFoodData
-grep:net/neoforged/neoforge/common/Tags$Items:FOODS
-grep:net/neoforged/neoforge/event/entity/player/PlayerEvent$PlayerRespawnEvent:public
-grep:net/neoforged/neoforge/event/entity/player/PlayerEvent$Clone:public
+find:ConfigurationScreen
+find:IConfigScreenFactory
+grep:net/neoforged/neoforge/client/gui/ConfigurationScreen:public ConfigurationScreen\(
+grep:net/neoforged/neoforge/client/gui/IConfigScreenFactory:public
+grep:net/neoforged/fml/ModContainer:registerExtensionPoint
+grep:net/neoforged/fml/config/ModConfig$Type:public static final
