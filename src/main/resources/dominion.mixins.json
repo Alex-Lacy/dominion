@@ -12,7 +12,8 @@
     "NetherPortalBlockMixin",
     "PortalForcerMixin",
     "RaidsMixin",
-    "RandomSpreadStructurePlacementMixin"
+    "RandomSpreadStructurePlacementMixin",
+    "AbstractSpreadingStructurePlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1
