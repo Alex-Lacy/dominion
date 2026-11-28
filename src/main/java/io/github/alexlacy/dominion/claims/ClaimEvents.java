@@ -30,6 +30,15 @@ public final class ClaimEvents {
             BLOCKS.registerBlock("founding_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.STONE)
                     .strength(3.0f, 3600000f).requiresCorrectToolForDrops().noOcclusion().lightLevel(st -> 7)
                     .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
+    /** An outpost's altar: the Outpost Stone set down. Like the Founding Altar, explosion-proof; mining it gives the stone back. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<FoundingAltarBlock> OUTPOST_ALTAR =
+            BLOCKS.registerBlock("outpost_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE)
+                    .strength(3.0f, 3600000f).requiresCorrectToolForDrops().noOcclusion().lightLevel(st -> 9)
+                    .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Dominion.MODID);
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<ClaimTableBlockEntity>> CLAIM_TABLE_ENTITY =
+            BLOCK_ENTITIES.register("claim_table", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(ClaimTableBlockEntity::new, CLAIM_TABLE.get()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CLAIM_TABLE_ITEM = ITEMS.registerSimpleBlockItem("claim_table", CLAIM_TABLE);
 
     private ClaimEvents() {}
@@ -37,6 +46,7 @@ public final class ClaimEvents {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         modBus.addListener(ClaimEvents::onPayloads);
         gameBus.addListener((ServerStartedEvent e) -> {
             Claims.start(e.getServer());
@@ -51,6 +61,8 @@ public final class ClaimEvents {
         });
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(DeedItem::onDeath);
+        gameBus.addListener(Deeds::onLeave);
+        gameBus.addListener(Deeds::onTick);
         gameBus.addListener(Treaties::register);
         gameBus.addListener(ClaimEvents::onLogin);
         gameBus.addListener(ClaimEvents::onRespawn);
@@ -67,6 +79,9 @@ public final class ClaimEvents {
                 })
                 .playToServer(ClaimViewPayload.TYPE, ClaimViewPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onView(p, msg);
+                })
+                .playToServer(ClaimTrayPayload.TYPE, ClaimTrayPayload.CODEC, (msg, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer p) ClaimTable.onTray(p);
                 });
     }
 

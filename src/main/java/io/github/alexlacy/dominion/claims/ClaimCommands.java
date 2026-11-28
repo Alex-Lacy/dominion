@@ -36,7 +36,6 @@ public final class ClaimCommands {
                 .then(Commands.literal("map").executes(ClaimCommands::map))
                 .then(Commands.literal("outline").executes(ClaimCommands::outline))
                 .then(Commands.literal("score").executes(ClaimCommands::score))
-                .then(Commands.literal("deed").executes(ClaimCommands::deed))
                 .then(Commands.literal("colour")
                         .executes(ClaimCommands::colour)
                         .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -98,6 +97,7 @@ public final class ClaimCommands {
         ServerPlayer p = s.getPlayerOrException();
         CellPos cell = Claims.cellAt(p.blockPosition());
         String problem = Claims.pay(p, cell);
+        if (problem == null) Deeds.give(p, Claims.lastDeed.copy());
         if (problem != null) {
             s.sendFailure(Component.literal(problem));
             return 0;
@@ -122,30 +122,6 @@ public final class ClaimCommands {
         TerritorySync.onLogin(p);
         s.sendSuccess(() -> Component.literal(shown ? "Territory outlines shown." : "Territory outlines hidden. /claim outline shows them again."), false);
         return 1;
-    }
-
-    private static int deed(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        CommandSourceStack s = c.getSource();
-        if (!ready(s)) return 0;
-        ServerPlayer p = s.getPlayerOrException();
-        String msg = writeDeed(p);
-        if (msg.startsWith("Deed written")) s.sendSuccess(() -> Component.literal(msg).withStyle(net.minecraft.ChatFormatting.GREEN), false);
-        else s.sendFailure(Component.literal(msg));
-        return msg.startsWith("Deed written") ? 1 : 0;
-    }
-
-    /** /claim deed: a Land Deed for the cell you stand in, for a sheet of paper. Public for the smoke test. */
-    public static String writeDeed(ServerPlayer p) {
-        var cell = Claims.cellAt(p.blockPosition());
-        var map = Claims.session().state().map();
-        if (!p.getUUID().equals(map.owner(cell).orElse(null))) return "Stand in a cell of your own land to write a deed for it.";
-        if (map.cellsOf(p.getUUID()).size() <= 1) return "That's your last cell; it can't be signed away.";
-        var paper = net.minecraft.world.item.Items.PAPER;
-        if (!p.isCreative() && Claims.count(p.getInventory(), paper) < 1) return "Writing a deed takes a sheet of paper.";
-        if (!p.isCreative()) Claims.take(p.getInventory(), paper, 1);
-        var stack = DeedItem.create(p, cell);
-        if (!p.getInventory().add(stack)) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), stack));
-        return "Deed written for the " + DeedItem.describe(cell) + ". The cell stays yours until someone else uses the deed. Keep it safe: a carried deed drops when you die.";
     }
 
     private static int score(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

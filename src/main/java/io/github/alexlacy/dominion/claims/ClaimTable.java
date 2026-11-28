@@ -122,7 +122,19 @@ public final class ClaimTable {
         boolean here = cell.equals(Claims.cellAt(p.blockPosition()));
         boolean near = atTable(p, table);
         if (!here && !near) return "Stand at a claim table to pay for land on its map, or stand in the cell itself.";
-        return Claims.pay(p, cell, near ? storage(p, table) : List.of());
+        String problem = Claims.pay(p, cell, near ? storage(p, table) : List.of());
+        if (problem == null) deliverDeed(p, near ? table : null, Claims.lastDeed.copy());
+        return problem;
+    }
+
+    /** The new deed goes in the table's deed slot when bought at a table with the slot free, else to the buyer. */
+    static void deliverDeed(ServerPlayer p, @Nullable BlockPos table, net.minecraft.world.item.ItemStack deed) {
+        if (table != null && p.level().getBlockEntity(table) instanceof ClaimTableBlockEntity be && be.offer(deed)) {
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("The deed is in the claim table's deed slot. Take it out and keep it safe: whoever holds and uses it owns the cell.")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+            return;
+        }
+        Deeds.give(p, deed);
     }
 
     /** How far from the table its storage reaches: chests and barrels this close count toward a price. */
@@ -167,6 +179,25 @@ public final class ClaimTable {
     static final int PAN_LIMIT = 256;
 
     /** The screen's arrows: the same map, centred elsewhere. */
+    /** The Deed tray button: open the tray of the table the player has open, if they're still at it. */
+    static void onTray(ServerPlayer p) {
+        openTray(p, OPENED.get(p.getUUID()));
+    }
+
+    /** Opens a table's deed tray for someone who may use it: anyone on unclaimed land, else the owner or a Trust ally. */
+    public static void openTray(ServerPlayer p, @Nullable BlockPos table) {
+        if (!atTable(p, table) || !(p.level().getBlockEntity(table) instanceof ClaimTableBlockEntity be)) {
+            p.sendSystemMessage(Component.literal("Stand at the claim table to open its deed tray.").withStyle(net.minecraft.ChatFormatting.RED));
+            return;
+        }
+        var owner = io.github.alexlacy.dominion.Territory.ownerAt(table);
+        if (owner.isPresent() && !io.github.alexlacy.dominion.Territory.allowed(owner.get(), p, io.github.alexlacy.dominion.core.Treaty.Tier.TRUST)) {
+            p.sendSystemMessage(Component.literal("This table's deed tray belongs to " + Claims.nameOf(owner.get()) + ".").withStyle(net.minecraft.ChatFormatting.RED));
+            return;
+        }
+        be.openTray(p);
+    }
+
     static void onView(ServerPlayer p, ClaimViewPayload msg) {
         if (Claims.session() == null) return;
         CellPos centre = new CellPos(Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreX())), Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreZ())));

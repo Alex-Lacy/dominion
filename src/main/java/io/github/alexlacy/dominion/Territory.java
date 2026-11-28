@@ -80,6 +80,12 @@ public final class Territory {
     /** canBreak without the creative-mode pass, to tell a creative player when they've skipped protection. */
     public static boolean canBreakAsSurvival(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level)) return true;
+        // An altar is its founder's alone to lift, treaty or not (it's the deed to their founding cells).
+        var here = level.getBlockState(pos);
+        if (here.is(io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_ALTAR.get()) || here.is(io.github.alexlacy.dominion.claims.ClaimEvents.OUTPOST_ALTAR.get())) {
+            Optional<UUID> o = ownerAt(pos);
+            return o.isEmpty() || (actor != null && o.get().equals(actor.getUUID()));
+        }
         // Under the wilderness, the shaft down to a stronghold's End portal room is open to everyone. Once
         // someone claims the land, the portal room is theirs to guard (or charge for).
         if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel

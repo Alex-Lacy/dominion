@@ -32,6 +32,28 @@ public final class ClaimState extends SavedData {
     private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
     private final Map<UUID, String> names = new java.util.HashMap<>();
     private final Set<UUID> hideOutline = new HashSet<>();
+    /** The live deed for each bought cell: a deed item counts only if it carries this serial. */
+    private final Map<CellPos, Long> deeds = new java.util.HashMap<>();
+    private long nextSerial = 1;
+    /** Founding (home) and outpost cells, mapped to the centre of their 3x3: never deeded, bought or sold. */
+    private final Map<CellPos, CellPos> core = new java.util.HashMap<>();
+    /** One anchor per founding or outpost: its altar's position (null while unplaced) and its decay clock. */
+    private final Map<CellPos, Anchor> anchors = new java.util.HashMap<>();
+
+    /** A founding ("home") or outpost 3x3, centred on centre, and where its altar stands. Times are real ms. */
+    public static final class Anchor {
+        public final CellPos centre;
+        public final UUID owner;
+        public final boolean home;
+        public net.minecraft.core.@Nullable BlockPos altar;
+        public long lostSince, lastDecay;
+
+        Anchor(CellPos centre, UUID owner, boolean home) {
+            this.centre = centre;
+            this.owner = owner;
+            this.home = home;
+        }
+    }
 
     public ClaimState() {}
 
@@ -99,6 +121,71 @@ public final class ClaimState extends SavedData {
         if (!name.equals(names.put(player, name))) setDirty();
     }
 
+    // ----- deeds -----
+
+    /** A new deed serial for the cell; any older deed for it stops counting. */
+    public long mintDeed(CellPos cell) {
+        long serial = nextSerial++;
+        deeds.put(cell, serial);
+        setDirty();
+        return serial;
+    }
+
+    public long deedSerial(CellPos cell) {
+        return deeds.getOrDefault(cell, 0L);
+    }
+
+    public void voidDeed(CellPos cell) {
+        if (deeds.remove(cell) != null) setDirty();
+    }
+
+    public Map<CellPos, Long> deeds() {
+        return java.util.Collections.unmodifiableMap(deeds);
+    }
+
+    // ----- founding cells and their altars -----
+
+    /** Records a new founding or outpost 3x3 and its altar (null if it couldn't be set down). */
+    public Anchor anchor(CellPos centre, UUID owner, boolean home, net.minecraft.core.@Nullable BlockPos altar, long now) {
+        Anchor a = new Anchor(centre, owner, home);
+        a.altar = altar == null ? null : altar.immutable();
+        a.lostSince = altar == null ? now : 0;
+        anchors.put(centre, a);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) core.put(new CellPos(centre.x() + dx, centre.z() + dz), centre);
+        setDirty();
+        return a;
+    }
+
+    /** The anchor whose 3x3 holds this cell, or null for an ordinary (bought) cell. */
+    public @Nullable Anchor anchorOf(CellPos cell) {
+        CellPos c = core.get(cell);
+        return c == null ? null : anchors.get(c);
+    }
+
+    public java.util.Collection<Anchor> anchors() {
+        return java.util.List.copyOf(anchors.values());
+    }
+
+    public void placeAltar(Anchor a, net.minecraft.core.BlockPos pos) {
+        a.altar = pos.immutable();
+        a.lostSince = 0;
+        a.lastDecay = 0;
+        setDirty();
+    }
+
+    public void altarRemoved(Anchor a, long now) {
+        a.altar = null;
+        if (a.lostSince == 0) a.lostSince = now;
+        setDirty();
+    }
+
+    /** A cell of a 3x3 went back to the wild: it isn't a founding cell any more; the anchor goes with its last cell. */
+    public void forgetCore(CellPos cell) {
+        CellPos c = core.remove(cell);
+        if (c != null && !core.containsValue(c)) anchors.remove(c);
+        setDirty();
+    }
+
     /**
      * Text form, one entry per line:
      * <pre>
@@ -119,6 +206,12 @@ public final class ClaimState extends SavedData {
         colours.forEach((u, c) -> sb.append("colour ").append(u).append(' ').append(c).append('\n'));
         for (UUID u : hideOutline) sb.append("nooutline ").append(u).append('\n');
         names.forEach((u, n) -> sb.append("name ").append(u).append(' ').append(n).append('\n'));
+        sb.append("serial ").append(nextSerial).append('\n');
+        deeds.forEach((c, n) -> sb.append("deed ").append(c.x()).append(' ').append(c.z()).append(' ').append(n).append('\n'));
+        anchors.values().forEach(a -> sb.append("anchor ").append(a.centre.x()).append(' ').append(a.centre.z()).append(' ').append(a.owner)
+                .append(' ').append(a.home ? "home" : "outpost").append(' ').append(a.altar == null ? "-" : a.altar.getX() + "," + a.altar.getY() + "," + a.altar.getZ())
+                .append(' ').append(a.lostSince).append(' ').append(a.lastDecay).append('\n'));
+        core.forEach((c, centre) -> sb.append("core ").append(c.x()).append(' ').append(c.z()).append(' ').append(centre.x()).append(' ').append(centre.z()).append('\n'));
         return sb.toString();
     }
 
@@ -133,6 +226,20 @@ public final class ClaimState extends SavedData {
                 case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
                 case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
                 case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
+                case "serial" -> s.nextSerial = Long.parseLong(f[1]);
+                case "deed" -> s.deeds.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), Long.parseLong(f[3]));
+                case "core" -> s.core.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), new CellPos(Integer.parseInt(f[3]), Integer.parseInt(f[4])));
+                case "anchor" -> {
+                    CellPos c = new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2]));
+                    Anchor a = new Anchor(c, UUID.fromString(f[3]), f[4].equals("home"));
+                    if (!f[5].equals("-")) {
+                        String[] xyz = f[5].split(",");
+                        a.altar = new net.minecraft.core.BlockPos(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
+                    }
+                    a.lostSince = Long.parseLong(f[6]);
+                    a.lastDecay = Long.parseLong(f[7]);
+                    s.anchors.put(c, a);
+                }
                 default -> { }
             }
         }

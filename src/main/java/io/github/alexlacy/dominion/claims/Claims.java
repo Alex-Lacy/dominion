@@ -121,6 +121,7 @@ public final class Claims {
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, foundingGap());
         return switch (r) {
             case OK -> {
+                s.state().anchor(cell, player.getUUID(), true, null, System.currentTimeMillis());
                 s.state().colour(player.getUUID());
                 s.state().setName(player.getUUID(), player.getName().getString());
                 s.state().setDirty();
@@ -156,6 +157,7 @@ public final class Claims {
         Session s = requireSession();
         CellPos cell = cellAt(pos);
         s.state().map().foundOutpost(player.getUUID(), cell, foundingGap());
+        s.state().anchor(cell, player.getUUID(), false, null, System.currentTimeMillis());
         s.state().setDirty();
         io.github.alexlacy.dominion.score.VictoryPoints.award(player, "far_holdings");
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "outpost", cell.x(), cell.z(), s.state().map().cellsOf(player.getUUID()).size(), 0,
@@ -185,6 +187,9 @@ public final class Claims {
         return out;
     }
 
+    /** The deed minted by the last successful pay(), for the caller to hand over (table slot or inventory). */
+    public static net.minecraft.world.item.ItemStack lastDeed = net.minecraft.world.item.ItemStack.EMPTY;
+
     /** Takes the price and claims the cell. Returns null on success, or why not. */
     public static @Nullable String pay(ServerPlayer player, CellPos cell) {
         return pay(player, cell, List.of());
@@ -208,6 +213,7 @@ public final class Claims {
         }
         s.state().map().claim(player.getUUID(), cell);
         s.state().setDirty();
+        lastDeed = Deeds.mint(cell);
         if (q.slots().stream().anyMatch(TributePicker.Slot::foreign)) io.github.alexlacy.dominion.score.VictoryPoints.award(player, "foreign_goods");
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "claim", cell.x(), cell.z(), q.claimNumber(), q.vp(),
                 String.join(" + ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item())).toList()));

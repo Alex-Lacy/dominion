@@ -11,9 +11,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Use on the ground to found your territory: the cell you clicked and the 8 around it become yours, and the
- * Founding Altar is set down there as its heart. Mining the altar gives the stone back; with land of your own,
- * the stone sets the altar down again anywhere in it. A second start far from home needs a crafted Outpost
- * Stone instead.
+ * Founding Altar is set down there as its heart. Those nine cells are tied to the altar: they're never deeded,
+ * bought or sold, and the altar can only stand in them. Mining the altar gives the stone back; if it isn't set
+ * down again within altarGraceHours, the territory starts to decay. A second start needs an Outpost Stone.
  */
 public final class FoundingStoneItem extends Item {
     public FoundingStoneItem(Properties properties) {
@@ -42,10 +42,13 @@ public final class FoundingStoneItem extends Item {
 
     /** First use: found the territory, set down the altar, hand out settler's supplies. Null on success. */
     static @Nullable String found(ServerPlayer player, BlockPos clicked, Direction face) {
-        String problem = Claims.found(player, clicked);
-        if (problem != null) return problem;
         BlockPos at = altarSpot(player, clicked, face);
-        if (at != null) player.level().setBlockAndUpdate(at, ClaimEvents.FOUNDING_ALTAR.get().defaultBlockState());
+        if (at == null) return "There's no room for the Founding Altar there.";
+        String problem = Claims.found(player, at);
+        if (problem != null) return problem;
+        player.level().setBlockAndUpdate(at, ClaimEvents.FOUNDING_ALTAR.get().defaultBlockState());
+        var st = Claims.session().state();
+        st.placeAltar(st.anchorOf(Claims.cellAt(at)), at);
         int side = Claims.session().layout().cellBlocks();
         player.sendSystemMessage(Component.literal("Territory founded: 9 cells of " + side + " x " + side
                 + " blocks around here are yours, and the Founding Altar marks its heart. To see what the cells around you cost, use your claim table or type /claim map.").withStyle(net.minecraft.ChatFormatting.GREEN));
@@ -62,18 +65,32 @@ public final class FoundingStoneItem extends Item {
     public static final String OUTPOST_HINT = "The Founding Stone only works in your own land now. For a second start far from home, craft an Outpost Stone: "
             + "a nether star in the middle, netherite ingots left and right, end stone above and below, and echo shards in the corners.";
 
-    /** Later uses: set the altar down again, only in the player's own land. Null on success. */
+    /** Later uses: set the altar down again, only in the player's own founding cells, and only if it isn't standing. Null on success. */
     public static @Nullable String moveAltar(ServerPlayer player, BlockPos clicked, Direction face) {
         BlockPos at = altarSpot(player, clicked, face);
         if (at == null) return "There's no room for the altar there.";
-        if (!player.getUUID().equals(Claims.owner(Claims.cellAt(at)))) return "The Founding Altar can only stand in your own land.";
-        player.level().setBlockAndUpdate(at, ClaimEvents.FOUNDING_ALTAR.get().defaultBlockState());
-        player.sendSystemMessage(Component.literal("The Founding Altar stands here now.").withStyle(net.minecraft.ChatFormatting.GRAY));
+        return setDown(player, at, true);
+    }
+
+    /** Sets a home (or outpost) altar down at pos, in that 3x3 of the player's. Null on success. */
+    static @Nullable String setDown(ServerPlayer player, BlockPos at, boolean home) {
+        var st = Claims.requireSession().state();
+        var a = st.anchorOf(Claims.cellAt(at));
+        String what = home ? "The Founding Altar" : "An outpost's altar";
+        if (a == null || !a.owner.equals(player.getUUID()) || a.home != home || !player.getUUID().equals(Claims.owner(Claims.cellAt(at)))) {
+            return what + " can only stand in " + (home ? "your founding cells (the 3 x 3 where you started)." : "that outpost's own 9 cells.");
+        }
+        if (a.altar != null && player.level().getBlockState(a.altar).is(home ? ClaimEvents.FOUNDING_ALTAR.get() : ClaimEvents.OUTPOST_ALTAR.get())) {
+            return "That altar already stands at " + a.altar.toShortString() + ".";
+        }
+        player.level().setBlockAndUpdate(at, (home ? ClaimEvents.FOUNDING_ALTAR.get() : ClaimEvents.OUTPOST_ALTAR.get()).defaultBlockState());
+        st.placeAltar(a, at);
+        player.sendSystemMessage(Component.literal((home ? "The Founding Altar" : "The outpost altar") + " stands here now; your land is safe.").withStyle(net.minecraft.ChatFormatting.GREEN));
         return null;
     }
 
     /** Where the altar goes: in the clicked block if it can be replaced (grass, snow), else on the clicked face. */
-    private static @Nullable BlockPos altarSpot(ServerPlayer player, BlockPos clicked, Direction face) {
+    static @Nullable BlockPos altarSpot(ServerPlayer player, BlockPos clicked, Direction face) {
         var level = player.level();
         if (level.getBlockState(clicked).canBeReplaced()) return clicked;
         BlockPos next = clicked.relative(face);

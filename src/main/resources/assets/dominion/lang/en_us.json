@@ -1,6 +1,9 @@
 {
   "block.dominion.claim_table": "Claim Table",
   "block.dominion.founding_altar": "Founding Altar",
+  "block.dominion.outpost_altar": "Outpost Altar",
+  "dominion.configuration.altarDecayHours": "Decay: hours per lost cell",
+  "dominion.configuration.altarGraceHours": "Altar grace time (real hours)",
   "dominion.configuration.animalCrowdLimit": "Animal crowd limit",
   "dominion.configuration.borderMessages": "Border messages",
   "dominion.configuration.cellChunks": "Cell size outside Dominion worlds (chunks)",

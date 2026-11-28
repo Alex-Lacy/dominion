@@ -75,6 +75,14 @@ public final class DominionConfig {
             .comment("Show everyone's victory points on the sidebar.")
             .define("victorySidebar", true);
 
+    public static final ModConfigSpec.IntValue ALTAR_GRACE_HOURS = BUILDER
+            .comment("Real hours a Founding Altar (or an outpost's altar) may be away (mined, not set down again) before its land starts to decay.")
+            .defineInRange("altarGraceHours", 48, 1, 24 * 30);
+
+    public static final ModConfigSpec.IntValue ALTAR_DECAY_HOURS = BUILDER
+            .comment("While an altar is away past its grace time, its land loses one cell every this many real hours (bought cells first).")
+            .defineInRange("altarDecayHours", 24, 1, 24 * 30);
+
     public static final ModConfigSpec.BooleanValue NUTRITION = BUILDER
             .comment("Nutritional variety in Dominion worlds: eating from more of the six food groups (grain, vegetables, fruit, meat, fish, sweets)",
                     "gives up to 3 extra hearts; eating from only one makes meals 25% less filling. See /diet.")

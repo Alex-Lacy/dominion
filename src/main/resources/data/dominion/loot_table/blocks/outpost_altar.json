@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dominion:outpost_stone"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "dominion:blocks/outpost_altar"
+}

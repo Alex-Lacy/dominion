@@ -118,6 +118,11 @@ public final class ClaimTableScreen extends Screen {
         if (open && !pay.active) pay.setTooltip(Tooltip.create(Component.literal("Stand at a claim table, or in the cell, to pay for it.")));
         addRenderableWidget(pay);
         y += 24;
+        if (map.canPay()) {
+            addRenderableWidget(Button.builder(Component.literal("Deed tray"), b -> ClientPacketDistributor.sendToServer(io.github.alexlacy.dominion.claims.ClaimTrayPayload.INSTANCE))
+                    .bounds(px, y, panelW, 20).tooltip(Tooltip.create(Component.literal("Deeds you buy here wait in the tray. Sneak and right-click the table to open it too."))).build());
+            y += 24;
+        }
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("■ yours  ").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("+ open  ").withStyle(ChatFormatting.YELLOW))

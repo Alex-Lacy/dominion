@@ -1,3 +1,6 @@
 {
-  "values": ["dominion:founding_altar"]
+  "values": [
+    "dominion:founding_altar",
+    "dominion:outpost_altar"
+  ]
 }

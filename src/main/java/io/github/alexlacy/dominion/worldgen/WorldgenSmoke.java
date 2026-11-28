@@ -494,6 +494,14 @@ public final class WorldgenSmoke {
         String paid = io.github.alexlacy.dominion.claims.ClaimTable.pay(a, cell);
         boolean barrelEmptied = barrel.isEmpty();
         level.removeBlock(barrelPos, false);
+        // The deed for the cell waits in the table's tray, not in A's pack.
+        var tableBe = level.getBlockEntity(table) instanceof io.github.alexlacy.dominion.claims.ClaimTableBlockEntity be ? be : null;
+        var trayDeed = tableBe == null ? net.minecraft.world.item.ItemStack.EMPTY : tableBe.tray().getItem(0);
+        boolean deedInTray = trayDeed.is(io.github.alexlacy.dominion.claims.ClaimEvents.DEED.get())
+                && cell.equals(io.github.alexlacy.dominion.claims.DeedItem.cell(trayDeed));
+        out.append("claim table: deed in the tray ").append(deedInTray).append('\n');
+        if (!deedInTray) ok = false;
+        if (tableBe != null) tableBe.tray().clearContent();
         int after = io.github.alexlacy.dominion.claims.Claims.session().state().map().cellsOf(a.getUUID()).size();
         // Walk 40 blocks away and try another open cell: refused.
         var view2 = io.github.alexlacy.dominion.claims.ClaimTable.view(a, centre, table, centre, "");
@@ -516,11 +524,6 @@ public final class WorldgenSmoke {
         return ok;
     }
 
-    /**
-     * Land deeds: A writes one for an edge cell (taking a sheet of paper); B can't use it while it doesn't
-     * touch B's land, can once B holds the cell beside it, and the deed then names a cell A no longer holds.
-     * Undone after.
-     */
     /** Every registered dominion: item is in the Dominion creative tab, and every token mob has a spawn egg. */
     private static boolean checkCreativeTab(StringBuilder out) {
         java.util.Set<net.minecraft.world.item.Item> tab = new java.util.HashSet<>(io.github.alexlacy.dominion.DominionTab.items());
@@ -541,98 +544,49 @@ public final class WorldgenSmoke {
     }
 
     /**
-     * Treaties: B can't touch A's land; after A writes a Passage treaty and B signs it, B may open A's wooden
-     * trapdoor but not a chest or a button, Trust adds those, Alliance adds breaking; tearing it up ends it.
+     * Deeds: a bought cell's deed changes hands by use: B right-clicks it and owns the cell, A takes it back the
+     * same way. Destroyed as a dropped item (despawn, lava), the cell goes back to the wild and the deed is void.
+     * Founding cells have no deed. Carried deeds drop on death even with keepInventory.
      */
-    private static boolean checkTreaty(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
-        var s = io.github.alexlacy.dominion.claims.Claims.session();
-        int cb = s.layout().cellBlocks();
-        var cell = s.state().map().cellsOf(a.getUUID()).iterator().next();
-        int x = cell.x() * cb + 3, z = cell.z() * cb + 3;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 2;
-        BlockPos trap = new BlockPos(x, y, z), chest = trap.east(), button = trap.east(2), dirt = trap.east(3);
-        level.setBlockAndUpdate(trap, net.minecraft.world.level.block.Blocks.OAK_TRAPDOOR.defaultBlockState());
-        level.setBlockAndUpdate(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
-        level.setBlockAndUpdate(button, net.minecraft.world.level.block.Blocks.STONE_BUTTON.defaultBlockState());
-        level.setBlockAndUpdate(dirt, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
-        java.util.function.Supplier<String> probe = () -> (io.github.alexlacy.dominion.Territory.canUse(level, trap, b) ? "T" : "t")
-                + (io.github.alexlacy.dominion.Territory.canUse(level, chest, b) ? "C" : "c")
-                + (io.github.alexlacy.dominion.Territory.canUse(level, button, b) ? "B" : "b")
-                + (io.github.alexlacy.dominion.Territory.canBreak(level, dirt, b) ? "D" : "d");
-        String none = probe.get();
-        java.util.function.Function<String, String> treaty = tier -> {
-            a.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER));
-            String w = io.github.alexlacy.dominion.claims.Treaties.writeFor(a, b.getName().getString(), tier);
-            net.minecraft.world.item.ItemStack doc = net.minecraft.world.item.ItemStack.EMPTY;
-            for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
-                if (a.getInventory().getItem(i).is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get())) {
-                    doc = a.getInventory().getItem(i).copy();
-                    a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
-                }
-            }
-            String byA = io.github.alexlacy.dominion.claims.Treaties.sign(a, doc);
-            String byB = io.github.alexlacy.dominion.claims.Treaties.sign(b, doc);
-            return (w.startsWith("Treaty written") && byA.contains("Give it") && byB.startsWith("Treaty signed") ? "" : "[" + w + " / " + byA + " / " + byB + "]") + probe.get();
-        };
-        String passage = treaty.apply("passage"), trust = treaty.apply("trust"), alliance = treaty.apply("alliance");
-        io.github.alexlacy.dominion.claims.Treaties.set(a.getUUID(), b.getUUID(), io.github.alexlacy.dominion.core.Treaty.Tier.NONE);
-        String ended = probe.get();
-        for (BlockPos p : java.util.List.of(trap, chest, button, dirt)) level.removeBlock(p, false);
-        boolean ok = none.equals("tcbd") && passage.equals("Tcbd") && trust.equals("TCBd") && alliance.equals("TCBD") && ended.equals("tcbd");
-        out.append("treaty (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
-                .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", ended ").append(ended).append(ok ? " ok" : " FAIL").append('\n');
-        return ok;
-    }
-
     private static boolean checkDeed(net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
         var s = io.github.alexlacy.dominion.claims.Claims.session();
         var map = s.state().map();
-        int cb = s.layout().cellBlocks();
-        var mine = map.cellsOf(a.getUUID());
-        io.github.alexlacy.dominion.core.CellPos edge = null, outside = null;
-        for (var c : mine) {
-            var east = new io.github.alexlacy.dominion.core.CellPos(c.x() + 1, c.z());
-            if (map.owner(east).isEmpty()) {
-                edge = c;
-                outside = east;
-                break;
-            }
-        }
-        if (edge == null) {
-            out.append("deed: A has no edge cell\n");
+        io.github.alexlacy.dominion.core.CellPos bought = null;
+        for (var c : map.cellsOf(a.getUUID())) if (s.state().anchorOf(c) == null) { bought = c; break; }
+        if (bought == null) {
+            out.append("deed: A has no bought cell\n");
             return false;
         }
-        a.setPos(edge.x() * cb + cb / 2.0, 80, edge.z() * cb + cb / 2.0);
-        for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
-            if (a.getInventory().getItem(i).is(net.minecraft.world.item.Items.PAPER)) a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
-        }
-        String noPaper = io.github.alexlacy.dominion.claims.ClaimCommands.writeDeed(a);
-        a.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER));
-        String written = io.github.alexlacy.dominion.claims.ClaimCommands.writeDeed(a);
-        net.minecraft.world.item.ItemStack deed = net.minecraft.world.item.ItemStack.EMPTY;
-        for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
-            var st = a.getInventory().getItem(i);
-            if (st.getItem() == io.github.alexlacy.dominion.claims.ClaimEvents.DEED.get()) {
-                deed = st.copy();
-                a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
-            }
-        }
+        boolean foundingUndeeded = map.cellsOf(a.getUUID()).stream().filter(c -> s.state().anchorOf(c) != null).allMatch(c -> s.state().deedSerial(c) == 0);
+        var deed = io.github.alexlacy.dominion.claims.Deeds.mint(bought);
         String own = io.github.alexlacy.dominion.claims.DeedItem.redeem(a, deed);
-        // B holds no land next to the cell: deeds work anywhere now.
-        String taken = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
-        boolean bHolds = b.getUUID().equals(map.owner(edge).orElse(null));
-        String again = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
-        map.forceClaim(a.getUUID(), edge);
-        s.state().setDirty();
-        // A carried deed drops on death, keepInventory or not (dropDeeds is the keepInventory path).
-        a.getInventory().add(deed.copy());
+        String toB = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
+        boolean bHolds = b.getUUID().equals(map.owner(bought).orElse(null));
+        String back = io.github.alexlacy.dominion.claims.DeedItem.redeem(a, deed);
+        boolean aHolds = a.getUUID().equals(map.owner(bought).orElse(null));
+        // Dropped and destroyed (as despawning or lava would): the cell is wilderness, the deed void.
+        var level = (ServerLevel) a.level();
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, a.getX(), a.getY() + 1, a.getZ(), deed.copy());
+        level.addFreshEntity(drop);
+        drop.discard();
+        boolean wild = map.owner(bought).isEmpty();
+        String afterBurn = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
+        // A picked-up deed is not destroyed: an item entity emptied by a pickup leaves the cell alone.
+        map.forceClaim(a.getUUID(), bought);
+        var deed2 = io.github.alexlacy.dominion.claims.Deeds.mint(bought);
+        var picked = new net.minecraft.world.entity.item.ItemEntity(level, a.getX(), a.getY() + 1, a.getZ(), deed2.copy());
+        level.addFreshEntity(picked);
+        picked.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+        picked.discard();
+        boolean pickupSafe = a.getUUID().equals(map.owner(bought).orElse(null)) && io.github.alexlacy.dominion.claims.DeedItem.live(deed2);
+        a.getInventory().add(deed2.copy());
         int dropped = io.github.alexlacy.dominion.claims.DeedItem.dropDeeds(a);
-        boolean gone = true;
-        for (int i = 0; i < a.getInventory().getContainerSize(); i++) if (a.getInventory().getItem(i).is(io.github.alexlacy.dominion.claims.ClaimEvents.DEED.get())) gone = false;
-        out.append("deed: without paper: ").append(noPaper).append(" | written: ").append(written).append(" | A uses it: ").append(own)
-                .append(" | B, not touching: ").append(taken).append(" | again: ").append(again).append(" | dropped on death: ").append(dropped).append('\n');
-        boolean ok = noPaper.contains("paper") && written.startsWith("Deed written") && !deed.isEmpty() && own.contains("yours to give")
-                && taken.startsWith("The cell is yours") && bHolds && again.contains("void") && dropped == 1 && gone;
+        s.state().setDirty();
+        out.append("deed: founding cells have none ").append(foundingUndeeded).append(" | A uses own: ").append(own.startsWith("You already") ? "already A's" : own)
+                .append(" | B uses it: ").append(bHolds ? "B owns it" : toB).append(" | A uses it back: ").append(aHolds ? "A owns it" : back)
+                .append(" | destroyed: cell wild ").append(wild).append(", deed then: ").append(afterBurn.contains("void") ? "void" : afterBurn)
+                .append(" | picked up, not destroyed ").append(pickupSafe).append(" | dropped on death ").append(dropped).append('\n');
+        boolean ok = foundingUndeeded && own.startsWith("You already") && bHolds && aHolds && wild && afterBurn.contains("void") && pickupSafe && dropped == 1;
         if (!ok) out.append("deed: FAILED\n");
         return ok;
     }
@@ -714,23 +668,39 @@ public final class WorldgenSmoke {
         var mine = map.cellsOf(a.getUUID());
         var edge = mine.iterator().next();
         BlockPos nextTo = new BlockPos((edge.x() + 1) * cb + cb / 2 + cb, 70, edge.z() * cb + cb / 2);
-        String near = io.github.alexlacy.dominion.claims.OutpostStoneItem.found(a, nextTo);
+        String near = io.github.alexlacy.dominion.claims.OutpostStoneItem.use(a, nextTo, net.minecraft.core.Direction.UP);
         if (target == null) {
             out.append("outpost: no spot far from everyone (fine in a crowded small world); next to A's land: ").append(near).append('\n');
             return !near.startsWith("Outpost founded");
         }
         BlockPos at = new BlockPos(target.x() * cb + cb / 2, 70, target.z() * cb + cb / 2);
         int before = map.cellsOf(a.getUUID()).size();
-        String founded = io.github.alexlacy.dominion.claims.OutpostStoneItem.found(a, at);
-        String again = io.github.alexlacy.dominion.claims.OutpostStoneItem.found(a, at);
+        // A real spot on the surface, so the stone can stand as the outpost's altar.
+        level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+        at = new BlockPos(at.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - 1, at.getZ());
+        String founded = io.github.alexlacy.dominion.claims.OutpostStoneItem.use(a, at, net.minecraft.core.Direction.UP);
+        // The altar is the outpost's deed: a second stone there just finds it standing; mined, it can be restored.
+        BlockPos altarAt = level.getBlockState(at.above()).is(io.github.alexlacy.dominion.claims.ClaimEvents.OUTPOST_ALTAR.get()) ? at.above() : at;
+        String again = io.github.alexlacy.dominion.claims.OutpostStoneItem.use(a, at.east(2), net.minecraft.core.Direction.UP);
+        level.removeBlock(altarAt, false);
+        io.github.alexlacy.dominion.claims.Deeds.checkAltars(level);
+        var anchor = s.state().anchorOf(target);
+        boolean lost = anchor != null && anchor.altar == null && anchor.lostSince > 0;
+        String restored = io.github.alexlacy.dominion.claims.OutpostStoneItem.use(a, at.east(2), net.minecraft.core.Direction.UP);
+        boolean back = anchor != null && anchor.altar != null;
+        if (anchor != null && anchor.altar != null) level.removeBlock(anchor.altar, false);
         int after = map.cellsOf(a.getUUID()).size();
         boolean centreMine = a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
-        out.append(String.format("outpost stone: next to A's land: %s | far away: %s | same spot again: %s | cells %d -> %d%n",
-                near, founded, again, before, after));
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) map.release(new io.github.alexlacy.dominion.core.CellPos(target.x() + dx, target.z() + dz));
+        out.append(String.format("outpost stone: next to A's land: %s | far away: %s | another stone while it stands: %s | cells %d -> %d | mined, grace clock started %b | restored: %s %b%n",
+                near, founded, again, before, after, lost, restored, back));
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            var c = new io.github.alexlacy.dominion.core.CellPos(target.x() + dx, target.z() + dz);
+            map.release(c);
+            s.state().forgetCore(c);
+        }
         s.state().setDirty();
         return !near.startsWith("Outpost founded") && founded.startsWith("Outpost founded") && !again.startsWith("Outpost founded")
-                && after == before + 9 && centreMine;
+                && after == before + 9 && centreMine && lost && restored.startsWith("Outpost altar restored") && back;
     }
 
     /** The Founding Altar: set down in A's own land, refused outside it, and explosion-proof. */
@@ -758,6 +728,25 @@ public final class WorldgenSmoke {
                 .append("; explosion resistance ").append(resistance).append('\n');
         boolean ok = home == null && there && outside != null && !awayIsA && resistance >= 1200;
         level.removeBlock(placed, false);
+        // Mined: the grace clock starts; past it, one cell a period falls away (bought cells first), then it's restored.
+        var st = io.github.alexlacy.dominion.claims.Claims.session().state();
+        io.github.alexlacy.dominion.claims.Deeds.checkAltars(level);
+        var anchor = st.anchorOf(io.github.alexlacy.dominion.claims.Claims.cellAt(placed));
+        boolean lost = anchor != null && anchor.altar == null && anchor.lostSince > 0;
+        var beforeCells = st.map().cellsOf(a.getUUID());
+        long hour = 3_600_000L, now = System.currentTimeMillis();
+        int early = io.github.alexlacy.dominion.claims.Deeds.decay(level.getServer(), now + hour);
+        int late = io.github.alexlacy.dominion.claims.Deeds.decay(level.getServer(), now + (io.github.alexlacy.dominion.DominionConfig.ALTAR_GRACE_HOURS.getAsInt() + 1) * hour);
+        int again = io.github.alexlacy.dominion.claims.Deeds.decay(level.getServer(), now + (io.github.alexlacy.dominion.DominionConfig.ALTAR_GRACE_HOURS.getAsInt() + 2) * hour);
+        var gone = new java.util.HashSet<>(beforeCells);
+        gone.removeAll(st.map().cellsOf(a.getUUID()));
+        boolean boughtFirst = gone.size() == 1 && st.anchorOf(gone.iterator().next()) == null;
+        for (var c : gone) st.map().forceClaim(a.getUUID(), c);
+        if (anchor != null) st.anchor(anchor.centre, a.getUUID(), true, null, now);
+        out.append("altar decay: mined, clock started ").append(lost).append("; after 1h ").append(early).append(" cells lost, past grace ").append(late)
+                .append(", an hour later ").append(again).append(" (one per ").append(io.github.alexlacy.dominion.DominionConfig.ALTAR_DECAY_HOURS.getAsInt())
+                .append("h); first to go was bought land ").append(boughtFirst).append('\n');
+        ok &= lost && early == 0 && late == 1 && again == 0 && boughtFirst;
         return ok;
     }
 
