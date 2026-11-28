@@ -15,6 +15,9 @@
     "RandomSpreadStructurePlacementMixin",
     "AbstractSpreadingStructurePlacementMixin"
   ],
+  "client": [
+    "client.DrownedOuterLayerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

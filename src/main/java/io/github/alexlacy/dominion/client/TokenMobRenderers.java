@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.state.CreeperRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.neoforged.api.distmarker.Dist;
@@ -24,12 +25,26 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
- * Token mobs use their base mob's model and texture, recoloured with a tint (no new art files: the
- * renderer multiplies the vanilla texture by the token's colour).
+ * Token mobs use their base mob's model, with their own texture from TokenTextures (vanilla's recoloured by
+ * token_looks.txt). Until that texture exists, or if it can't be made, the vanilla texture is tinted instead.
  */
 @EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
 public final class TokenMobRenderers {
     private TokenMobRenderers() {}
+
+    /** A drowned token's state carries its id, so its outer layer can be swapped too (mixin.client.DrownedOuterLayerMixin). */
+    public static final class TokenDrownedState extends ZombieRenderState {
+        public String token = "";
+    }
+
+    private static int tint(String id, int argb) {
+        return TokenTextures.body(id) != null ? 0xFFFFFFFF : argb;
+    }
+
+    private static Identifier tex(String id, Identifier vanilla) {
+        Identifier own = TokenTextures.body(id);
+        return own != null ? own : vanilla;
+    }
 
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -37,30 +52,44 @@ public final class TokenMobRenderers {
         for (TokenMobs.Token t : TokenMobRegistry.TABLE.tokens()) {
             EntityType type = TokenMobRegistry.TYPES.get(t.id()).get();
             int argb = 0xFF000000 | t.tint();
+            String id = t.id();
             switch (t.base()) {
                 case "zombie" -> event.registerEntityRenderer(type, ctx -> new ZombieRenderer(ctx) {
-                    @Override protected int getModelTint(ZombieRenderState s) { return argb; }
+                    @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "husk" -> event.registerEntityRenderer(type, ctx -> new HuskRenderer(ctx) {
-                    @Override protected int getModelTint(ZombieRenderState s) { return argb; }
+                    @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "drowned" -> event.registerEntityRenderer(type, ctx -> new DrownedRenderer(ctx) {
-                    @Override protected int getModelTint(ZombieRenderState s) { return argb; }
+                    @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, super.getTextureLocation(s)); }
+                    @Override public ZombieRenderState createRenderState() {
+                        TokenDrownedState s = new TokenDrownedState();
+                        s.token = id;
+                        return s;
+                    }
                 });
                 case "skeleton" -> event.registerEntityRenderer(type, ctx -> new SkeletonRenderer(ctx) {
-                    @Override protected int getModelTint(SkeletonRenderState s) { return argb; }
+                    @Override protected int getModelTint(SkeletonRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(SkeletonRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "stray" -> event.registerEntityRenderer(type, ctx -> new StrayRenderer(ctx) {
-                    @Override protected int getModelTint(SkeletonRenderState s) { return argb; }
+                    @Override protected int getModelTint(SkeletonRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(SkeletonRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "bogged" -> event.registerEntityRenderer(type, ctx -> new BoggedRenderer(ctx) {
-                    @Override protected int getModelTint(BoggedRenderState s) { return argb; }
+                    @Override protected int getModelTint(BoggedRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(BoggedRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "spider" -> event.registerEntityRenderer(type, ctx -> new SpiderRenderer<Spider>(ctx) {
-                    @Override protected int getModelTint(LivingEntityRenderState s) { return argb; }
+                    @Override protected int getModelTint(LivingEntityRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(LivingEntityRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "creeper" -> event.registerEntityRenderer(type, ctx -> new CreeperRenderer(ctx) {
-                    @Override protected int getModelTint(CreeperRenderState s) { return argb; }
+                    @Override protected int getModelTint(CreeperRenderState s) { return tint(id, argb); }
+                    @Override public Identifier getTextureLocation(CreeperRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 default -> Dominion.LOGGER.warn("No renderer for token base {}", t.base());
             }
