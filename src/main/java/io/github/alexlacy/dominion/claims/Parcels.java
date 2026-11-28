@@ -74,7 +74,7 @@ public final class Parcels {
 
     private static void hand(ServerPlayer p, List<ItemStack> goods, String why) {
         for (ItemStack s : goods) {
-            if (!p.getInventory().add(s)) p.drop(s, false);
+            Deeds.give(p, s);
         }
         p.sendSystemMessage(Component.literal("Your goods came back to you: " + why + ".").withStyle(ChatFormatting.YELLOW));
     }

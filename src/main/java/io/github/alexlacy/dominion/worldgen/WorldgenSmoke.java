@@ -525,6 +525,116 @@ public final class WorldgenSmoke {
         return ok;
     }
 
+    /** Every registered dominion: item is in the Dominion creative tab, and every token mob has a spawn egg. */
+    private static boolean checkCreativeTab(StringBuilder out) {
+        java.util.Set<net.minecraft.world.item.Item> tab = new java.util.HashSet<>(io.github.alexlacy.dominion.DominionTab.items());
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        int total = 0;
+        for (var e : net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet()) {
+            if (!e.getKey().identifier().getNamespace().equals(io.github.alexlacy.dominion.Dominion.MODID)) continue;
+            total++;
+            if (!tab.contains(e.getValue())) missing.add(e.getKey().identifier().toString());
+        }
+        int eggs = io.github.alexlacy.dominion.mobs.TokenMobRegistry.EGG_ITEMS.size();
+        int tokens = io.github.alexlacy.dominion.mobs.TokenMobRegistry.TYPES.size();
+        boolean ok = missing.isEmpty() && eggs == tokens && total == tab.size();
+        out.append("creative tab: ").append(tab.size()).append(" items, ").append(total).append(" registered, ")
+                .append(eggs).append(" spawn eggs for ").append(tokens).append(" token mobs")
+                .append(missing.isEmpty() ? "" : ", NOT IN TAB: " + missing).append(ok ? " ok" : " FAIL").append('\n');
+        return ok;
+    }
+
+
+    /**
+     * Trading post on A's border: placement rules, side-only slots, accepts cleared by any change and refused
+     * while an offer is fresh, the swap, the visitor lock, and the visitor's goods going back to them (as a
+     * parcel, since the test players aren't online) when the post comes down.
+     */
+    private static boolean checkTradingPost(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
+        var s = io.github.alexlacy.dominion.claims.Claims.session();
+        var map = s.state().map();
+        int cb = s.layout().cellBlocks();
+        io.github.alexlacy.dominion.core.CellPos edge = null;
+        for (var c : map.cellsOf(a.getUUID())) {
+            if (!a.getUUID().equals(map.owner(new io.github.alexlacy.dominion.core.CellPos(c.x() + 1, c.z())).orElse(null))) {
+                edge = c;
+                break;
+            }
+        }
+        if (edge == null) {
+            out.append("trading post: no border cell FAIL\n");
+            return false;
+        }
+        int x = (edge.x() + 1) * cb - 1, z = edge.z() * cb + cb / 2;
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+        BlockPos at = new BlockPos(x, y, z);
+        BlockPos inner = new BlockPos(edge.x() * cb + cb / 2, y, z);
+        String onBorder = io.github.alexlacy.dominion.claims.TradingPostBlock.whyNot(a, at);
+        String inside = io.github.alexlacy.dominion.claims.TradingPostBlock.whyNot(a, inner);
+        boolean placeOk = onBorder == null && inside != null;
+        level.setBlockAndUpdate(at, io.github.alexlacy.dominion.claims.ClaimEvents.TRADING_POST.get().defaultBlockState());
+        if (!(level.getBlockEntity(at) instanceof io.github.alexlacy.dominion.claims.TradingPostBlockEntity post)) {
+            out.append("trading post: no block entity FAIL\n");
+            return false;
+        }
+        boolean visitorMayOpen = io.github.alexlacy.dominion.Territory.canUse(level, at, b);
+        String joinA = post.join(a, true), joinB = post.join(b, false);
+        var c = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-smoke-trader-c".getBytes()), "smoke_c"));
+        String joinC = post.join(c, false);
+        var ma = new io.github.alexlacy.dominion.claims.TradingPostMenu(901, a.getInventory(), post, true, "smoke_a", "smoke_b");
+        var mb = new io.github.alexlacy.dominion.claims.TradingPostMenu(902, b.getInventory(), post, false, "smoke_a", "smoke_b");
+        int SIDE = io.github.alexlacy.dominion.claims.TradingPostBlockEntity.SIDE;
+        var diamond = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3);
+        boolean slotsOk = ma.slots.get(0).mayPlace(diamond) && !ma.slots.get(SIDE).mayPlace(diamond)
+                && mb.slots.get(SIDE).mayPlace(diamond) && !mb.slots.get(0).mayPlace(diamond)
+                && !mb.slots.get(0).mayPickup(b) && !ma.slots.get(SIDE).mayPickup(a);
+        post.ownerSide().setItem(0, diamond.copy());
+        post.visitorSide().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 5));
+        String fresh = post.accept(a, true);
+        post.settle();
+        String first = post.accept(a, true);
+        boolean aHeld = post.ownerAccepts();
+        post.visitorSide().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 1));
+        boolean cleared = !post.ownerAccepts() && !post.visitorAccepts();
+        post.settle();
+        post.accept(a, true);
+        post.accept(b, false);
+        boolean swapped = post.ownerSide().getItem(0).is(net.minecraft.world.item.Items.EMERALD) && post.ownerSide().getItem(1).is(net.minecraft.world.item.Items.DIRT)
+                && post.visitorSide().getItem(0).is(net.minecraft.world.item.Items.DIAMOND) && post.visitorSide().getItem(0).getCount() == 3
+                && !post.ownerAccepts() && !post.visitorAccepts();
+        boolean openWhile = post.open();
+        ma.removed(a);
+        mb.removed(b);
+        boolean closed = !post.open();
+        // B left the diamonds on the visitor side: the post stays B's to collect from, C still can't use it.
+        String joinC2 = post.join(c, false);
+        // Take it down while B's diamonds are still there: they go to B (by parcel, since B isn't online).
+        post.ownerSide().clearContent();
+        level.removeBlock(at, false);
+        int waiting = io.github.alexlacy.dominion.claims.Parcels.waiting(level.getServer(), b.getUUID());
+        int before = io.github.alexlacy.dominion.claims.Claims.count(b.getInventory(), net.minecraft.world.item.Items.DIAMOND);
+        io.github.alexlacy.dominion.claims.Parcels.onLogin(b);
+        int got = io.github.alexlacy.dominion.claims.Claims.count(b.getInventory(), net.minecraft.world.item.Items.DIAMOND) - before;
+        int after = io.github.alexlacy.dominion.claims.Parcels.waiting(level.getServer(), b.getUUID());
+        // The parcel store survives saving (items need the registries to encode).
+        var data = new io.github.alexlacy.dominion.claims.Parcels.Data();
+        var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        boolean codecOk = io.github.alexlacy.dominion.claims.Parcels.Data.CODEC.encodeStart(ops, data).result().isPresent();
+        b.getInventory().clearContent();
+        boolean ok = placeOk && visitorMayOpen && joinA == null && joinB == null && joinC != null && slotsOk && fresh != null && first == null && aHeld
+                && cleared && swapped && openWhile && closed && joinC2 != null && waiting == 1 && got == 3 && after == 0 && codecOk;
+        out.append("trading post: border ").append(onBorder == null ? "ok" : onBorder).append(", inside refused ").append(inside != null)
+                .append(", visitor may open ").append(visitorMayOpen).append(", third trader refused ").append(joinC != null)
+                .append(", side-only slots ").append(slotsOk).append(", fresh accept refused ").append(fresh != null)
+                .append(", change clears accepts ").append(cleared).append(", swapped ").append(swapped)
+                .append(", open/closed ").append(openWhile).append('/').append(closed).append(", locked to B ").append(joinC2 != null)
+                .append(", parcel ").append(waiting).append(" waiting, ").append(got).append(" diamonds back, codec ").append(codecOk)
+                .append(ok ? " ok" : " FAIL").append('\n');
+        return ok;
+    }
+
     /**
      * Treaties at a treaty table in A's land: B can't touch A's land; signing needs both at the table and paper;
      * a change to the draft takes signatures back; signed Passage lets B open A's wooden trapdoor but not a

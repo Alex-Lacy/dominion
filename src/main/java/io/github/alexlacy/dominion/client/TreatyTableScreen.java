@@ -31,7 +31,7 @@ public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> 
 
     /** The server sent the draft (the owner changed it, or a guest came or went). */
     public static void onDraft(TreatyDraftPayload msg) {
-        if (!(Minecraft.getInstance().screen instanceof TreatyTableScreen s)) return;
+        if (!(Minecraft.getInstance().gui.screen() instanceof TreatyTableScreen s)) return;
         s.menu.terms = msg.terms();
         s.menu.guestName = msg.guestName();
         if (s.termsBox != null && (!s.menu.asHost || !s.termsBox.isFocused()) && !s.termsBox.getValue().equals(msg.terms())) s.termsBox.setValue(msg.terms());
