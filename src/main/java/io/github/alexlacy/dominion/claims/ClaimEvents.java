@@ -35,10 +35,27 @@ public final class ClaimEvents {
             BLOCKS.registerBlock("outpost_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE)
                     .strength(3.0f, 3600000f).requiresCorrectToolForDrops().noOcclusion().lightLevel(st -> 9)
                     .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<TradingPostBlock> TRADING_POST =
+            BLOCKS.registerBlock("trading_post", TradingPostBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
+                    .strength(2.5f, 1200f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TRADING_POST_ITEM = ITEMS.registerSimpleBlockItem("trading_post", TRADING_POST);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<TreatyTableBlock> TREATY_TABLE =
+            BLOCKS.registerBlock("treaty_table", TreatyTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
+                    .strength(2.5f, 1200f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TREATY_TABLE_ITEM = ITEMS.registerSimpleBlockItem("treaty_table", TREATY_TABLE);
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Dominion.MODID);
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<ClaimTableBlockEntity>> CLAIM_TABLE_ENTITY =
             BLOCK_ENTITIES.register("claim_table", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(ClaimTableBlockEntity::new, CLAIM_TABLE.get()));
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<TradingPostBlockEntity>> TRADING_POST_ENTITY =
+            BLOCK_ENTITIES.register("trading_post", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(TradingPostBlockEntity::new, TRADING_POST.get()));
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<TreatyTableBlockEntity>> TREATY_TABLE_ENTITY =
+            BLOCK_ENTITIES.register("treaty_table", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(TreatyTableBlockEntity::new, TREATY_TABLE.get()));
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(net.minecraft.core.registries.Registries.MENU, Dominion.MODID);
+    public static final java.util.function.Supplier<net.minecraft.world.inventory.MenuType<TradingPostMenu>> TRADING_POST_MENU =
+            MENUS.register("trading_post", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(TradingPostMenu::new));
+    public static final java.util.function.Supplier<net.minecraft.world.inventory.MenuType<TreatyTableMenu>> TREATY_TABLE_MENU =
+            MENUS.register("treaty_table", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(TreatyTableMenu::new));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CLAIM_TABLE_ITEM = ITEMS.registerSimpleBlockItem("claim_table", CLAIM_TABLE);
 
     private ClaimEvents() {}
@@ -47,6 +64,7 @@ public final class ClaimEvents {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        MENUS.register(modBus);
         modBus.addListener(ClaimEvents::onPayloads);
         gameBus.addListener((ServerStartedEvent e) -> {
             Claims.start(e.getServer());
@@ -80,6 +98,10 @@ public final class ClaimEvents {
                 .playToServer(ClaimViewPayload.TYPE, ClaimViewPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onView(p, msg);
                 })
+                .playToClient(TreatyDraftPayload.TYPE, TreatyDraftPayload.CODEC, (msg, ctx) -> io.github.alexlacy.dominion.client.TreatyTableScreen.onDraft(msg))
+                .playToServer(TreatyEditPayload.TYPE, TreatyEditPayload.CODEC, (msg, ctx) -> {
+                    if (ctx.player().containerMenu instanceof TreatyTableMenu m) m.draft(ctx.player(), msg.tier(), msg.terms());
+                })
                 .playToServer(ClaimTrayPayload.TYPE, ClaimTrayPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onTray(p);
                 });
@@ -100,6 +122,7 @@ public final class ClaimEvents {
             if (s != null) s.state().setName(p.getUUID(), p.getName().getString());
             giveStoneIfHomeless(p, true);
             TerritorySync.onLogin(p);
+            if (s != null) Parcels.onLogin(p);
         }
     }
 

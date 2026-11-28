@@ -41,6 +41,16 @@ public final class ProtectionEvents {
     private static final java.util.Map<java.util.UUID, Long> CREATIVE_NOTE = new java.util.HashMap<>();
 
     static void onBreak(BreakBlockEvent event) {
+        var be = event.getLevel().getBlockEntity(event.getPos());
+        if ((be instanceof io.github.alexlacy.dominion.claims.TradingPostBlockEntity post && post.open())
+                || (be instanceof io.github.alexlacy.dominion.claims.TreatyTableBlockEntity table && table.open())) {
+            event.setNotifyClient(true);
+            event.setCanceled(true);
+            if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Someone is using this. Wait until they close it.").withStyle(net.minecraft.ChatFormatting.RED));
+            }
+            return;
+        }
         if (!Territory.canBreak(event.getLevel(), event.getPos(), event.getPlayer())) {
             event.setNotifyClient(true);
             event.setCanceled(true);

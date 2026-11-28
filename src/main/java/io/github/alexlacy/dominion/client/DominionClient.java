@@ -19,4 +19,10 @@ public final class DominionClient {
         event.register(ResourceKey.create(Registries.WORLD_PRESET, Identifier.fromNamespaceAndPath(Dominion.MODID, "supercontinent")),
                 DominionWorldScreen::new);
     }
+
+    @SubscribeEvent
+    public static void menuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(io.github.alexlacy.dominion.claims.ClaimEvents.TRADING_POST_MENU.get(), TradingPostScreen::new);
+        event.register(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY_TABLE_MENU.get(), TreatyTableScreen::new);
+    }
 }

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "minecraft:block/dark_oak_planks",
+    "up": "minecraft:block/lectern_top",
+    "north": "minecraft:block/lectern_sides",
+    "south": "minecraft:block/lectern_sides",
+    "east": "minecraft:block/bookshelf",
+    "west": "minecraft:block/bookshelf",
+    "particle": "minecraft:block/dark_oak_planks"
+  }
+}

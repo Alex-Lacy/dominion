@@ -27,10 +27,16 @@ public final class InfoPages {
                 + "and some of the price must come from biomes you don't own, so trade with your neighbours.");
         add(pages, "dominion:outpost_stone", "Founds a second, separate territory away from your own land, like a Founding Stone. Late-game: crafted from echo shards, end stone, "
                 + "netherite and a nether star.");
-        add(pages, "dominion:land_deed", "Hands one of your cells to another player. Write one with /claim deed (costs a sheet of paper) while standing in the cell; "
-                + "whoever uses it takes the cell, anywhere on the map. A carried deed always drops when you die, so deeds can be stolen.");
-        add(pages, "dominion:treaty", "An agreement between two players. Write one with /treaty write <player> <tier> (a sheet of paper); it takes effect when "
-                + "the other player uses it to sign. Passage: wooden doors and gates. Trust: also buttons, levers and chests. Alliance: everything, including building.");
+        add(pages, "dominion:founding_stone", "Your first 9 cells belong to the Founding Altar and can't be bought or sold. Keep the altar standing in them: "
+                + "if it stays down for over 2 days, your land falls away one cell a day.");
+        add(pages, "dominion:land_deed", "Ownership of one bought cell. Every cell you pay for comes with its deed (at a claim table, in its deed tray). "
+                + "Whoever right-clicks with it owns the cell. Destroy it and the cell goes back to the wilderness. A carried deed always drops when you die.");
+        add(pages, "dominion:trading_post", "Set it on the border of your land. You and one visitor each put goods on your own side and press Accept; "
+                + "when both accept, the sides swap. Any change takes both accepts back.");
+        add(pages, "dominion:treaty_table", "Set it in your land. Put in paper, pick the tier and write terms; when you and your guest both sign, "
+                + "you each get a copy and the guest gets those rights in your land only. Destroy either copy and the treaty is void.");
+        add(pages, "dominion:treaty", "A signed treaty: the host grants the guest a tier in the host's land. Passage: wooden doors and gates. "
+                + "Trust: also buttons, levers and chests. Alliance: everything, including building. If either copy is destroyed, it's void.");
         for (var e : scarcity.items().entrySet()) {
             String homes = homes(e.getValue());
             if (homes.isEmpty()) continue;

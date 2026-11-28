@@ -60,13 +60,16 @@ public final class Deeds {
         if (stack.isEmpty()) return;
         List<ItemStack> deeds = new ArrayList<>();
         collect(stack, deeds, 0);
-        for (ItemStack d : deeds) destroyed(d, item.level().getServer());
+        for (ItemStack d : deeds) {
+            if (d.is(ClaimEvents.TREATY.get())) Treaties.destroyed(d, item.level().getServer());
+            else destroyed(d, item.level().getServer());
+        }
     }
 
-    /** Deeds in a stack, including inside bundles and shulker boxes (and those inside them). */
+    /** Deeds and treaty copies in a stack, including inside bundles and shulker boxes (and those inside them). */
     static void collect(ItemStack stack, List<ItemStack> out, int depth) {
         if (stack.isEmpty() || depth > 4) return;
-        if (stack.is(ClaimEvents.DEED.get())) out.add(stack);
+        if (stack.is(ClaimEvents.DEED.get()) || stack.is(ClaimEvents.TREATY.get())) out.add(stack);
         var container = stack.get(DataComponents.CONTAINER);
         if (container != null) container.nonEmptyItemCopyStream().forEach(s -> collect(s, out, depth + 1));
         var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);

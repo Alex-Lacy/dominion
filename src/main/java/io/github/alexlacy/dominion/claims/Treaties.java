@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.alexlacy.dominion.core.Treaty;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -32,9 +33,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Treaties as documents. /treaty write <player> <tier> (a sheet of paper) makes a Treaty signed by you and
- * offered to that player; when they use it, they sign too and it takes effect for both. Either side can tear
- * it up with /treaty end <player>. Saved with the world (data/dominion_treaties.dat).
+ * Treaties, signed at a treaty table (see {@link TreatyTableBlockEntity}). A treaty is one-way: the land's owner
+ * (the host) grants a guest what its tier allows in the host's own land. Signing makes two copies, one for each;
+ * if either copy is destroyed (burnt, despawned, blown up) the treaty is void. /treaty lists yours and
+ * /treaty end &lt;player&gt; ends any between you. Saved with the world (data/dominion_treaties.dat).
  */
 public final class Treaties {
     private Treaties() {}
@@ -67,7 +69,11 @@ public final class Treaties {
         data = null;
     }
 
-    /** The treaty between a land's owner and someone in it (ALLIANCE for the owner themself). */
+    public static boolean active() {
+        return data != null;
+    }
+
+    /** What visitor may do in owner's land (ALLIANCE for the owner themself). */
     public static Treaty.Tier tier(UUID owner, @Nullable UUID visitor) {
         if (visitor == null) return Treaty.Tier.NONE;
         if (owner.equals(visitor)) return Treaty.Tier.ALLIANCE;
@@ -75,14 +81,25 @@ public final class Treaties {
         return d == null ? Treaty.Tier.NONE : d.table.get(owner, visitor);
     }
 
-    public static void set(UUID a, UUID b, Treaty.Tier t) {
+    /** Records a treaty and returns its two copies: [host's, guest's]. */
+    public static ItemStack[] conclude(UUID host, String hostName, UUID guest, String guestName, Treaty.Tier tier, String terms) {
         Data d = data;
-        if (d == null) return;
-        d.table.set(a, b, t);
+        if (d == null) throw new IllegalStateException("not a Dominion world");
+        Treaty.Grant g = d.table.sign(host, guest, tier, terms);
         d.setDirty();
+        return new ItemStack[] {copy(g, hostName, guestName, true), copy(g, hostName, guestName, false)};
     }
 
-    // ----- the document -----
+    /** Ends every treaty between two players, either way. Returns how many. */
+    public static int endBetween(UUID a, UUID b) {
+        Data d = data;
+        if (d == null) return 0;
+        int n = d.table.endBetween(a, b);
+        if (n > 0) d.setDirty();
+        return n;
+    }
+
+    // ----- the documents -----
 
     public static final class TreatyItem extends Item {
         public TreatyItem(Properties p) {
@@ -91,84 +108,107 @@ public final class Treaties {
 
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-            ItemStack stack = p.getItemInHand(hand);
-            String msg = sign(p, stack);
-            p.sendSystemMessage(Component.literal(msg).withStyle(msg.startsWith(SIGNED) ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
-            return msg.startsWith(SIGNED) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+            if (player instanceof ServerPlayer p) {
+                p.sendSystemMessage(Component.literal(read(p.getItemInHand(hand))).withStyle(ChatFormatting.YELLOW));
+            }
+            return InteractionResult.SUCCESS;
         }
     }
 
-    static final String SIGNED = "Treaty signed";
-
-    public static ItemStack write(ServerPlayer from, UUID to, String toName, Treaty.Tier tier) {
+    static ItemStack copy(Treaty.Grant g, String hostName, String guestName, boolean hostCopy) {
         ItemStack stack = new ItemStack(ClaimEvents.TREATY.get());
         CompoundTag tag = new CompoundTag();
-        tag.putString("from", from.getUUID().toString());
-        tag.putString("from_name", from.getName().getString());
-        tag.putString("to", to.toString());
-        tag.putString("to_name", toName);
-        tag.putString("tier", tier.id);
+        tag.putLong("serial", g.serial());
+        tag.putString("host", g.host().toString());
+        tag.putString("host_name", hostName);
+        tag.putString("guest", g.guest().toString());
+        tag.putString("guest_name", guestName);
+        tag.putString("tier", g.tier().id);
+        tag.putString("terms", g.terms());
+        tag.putBoolean("host_copy", hostCopy);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Treaty of " + tier.title() + ": " + from.getName().getString() + " & " + toName));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("Allows: " + tier.allows).withStyle(ChatFormatting.GRAY),
-                Component.literal("Signed by " + from.getName().getString()).withStyle(ChatFormatting.GRAY),
-                Component.literal("Awaiting " + toName + "'s signature: they use it to sign").withStyle(ChatFormatting.YELLOW))));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Treaty of " + g.tier().title() + ": " + guestName + " in " + hostName + "'s land"));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal(hostName + " grants " + guestName + ": " + g.tier().allows).withStyle(ChatFormatting.GRAY));
+        lore.add(Component.literal("Only in " + hostName + "'s land.").withStyle(ChatFormatting.GRAY));
+        if (!g.terms().isEmpty()) {
+            for (String line : wrap("Terms: " + g.terms(), 40)) lore.add(Component.literal(line).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
+        }
+        lore.add(Component.literal("Signed by " + hostName + " and " + guestName + ". " + (hostCopy ? hostName : guestName) + "'s copy, No. " + g.serial()).withStyle(ChatFormatting.GREEN));
+        lore.add(Component.literal("If either copy is destroyed, the treaty is void.").withStyle(ChatFormatting.DARK_GRAY));
+        stack.set(DataComponents.LORE, new ItemLore(lore));
         return stack;
     }
 
-    /** p uses a treaty document: the named partner signs it and it takes effect. */
-    public static String sign(ServerPlayer p, ItemStack stack) {
+    static List<String> wrap(String text, int width) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (line.length() > 0 && line.length() + 1 + word.length() > width) {
+                out.add(line.toString());
+                line.setLength(0);
+            }
+            if (line.length() > 0) line.append(' ');
+            line.append(word);
+        }
+        if (line.length() > 0) out.add(line.toString());
+        return out;
+    }
+
+    /** The serial on a treaty copy, or 0 for a blank or old one. */
+    public static long serial(ItemStack stack) {
         CustomData d = stack.get(DataComponents.CUSTOM_DATA);
-        if (d == null) return "This treaty is blank. Write one with /treaty write <player> <tier>.";
+        return d == null ? 0 : d.copyTag().getLongOr("serial", 0);
+    }
+
+    /** Is this copy's treaty still in force? */
+    public static boolean live(ItemStack stack) {
+        Data d = data;
+        long serial = serial(stack);
+        return d != null && serial > 0 && d.table.bySerial(serial) != null;
+    }
+
+    /** What the document says, and whether it's in force. */
+    public static String read(ItemStack stack) {
+        CustomData d = stack.get(DataComponents.CUSTOM_DATA);
+        if (d == null || serial(stack) == 0) return "An old or blank treaty. Treaties are signed at a treaty table now.";
         CompoundTag t = d.copyTag();
-        String fromName = t.getStringOr("from_name", "?"), toName = t.getStringOr("to_name", "?");
         Treaty.Tier tier = Treaty.Tier.byId(t.getStringOr("tier", ""));
-        UUID from, to;
-        try {
-            from = UUID.fromString(t.getStringOr("from", ""));
-            to = UUID.fromString(t.getStringOr("to", ""));
-        } catch (IllegalArgumentException e) {
-            return "This treaty is blank. Write one with /treaty write <player> <tier>.";
+        String host = t.getStringOr("host_name", "?"), guest = t.getStringOr("guest_name", "?");
+        String terms = t.getStringOr("terms", "");
+        return "Treaty No. " + serial(stack) + ": " + host + " grants " + guest + " " + (tier == null ? "?" : tier.title() + " (" + tier.allows + ")")
+                + " in " + host + "'s land." + (terms.isEmpty() ? "" : " Terms: " + terms)
+                + (live(stack) ? " In force." : " VOID: a copy was destroyed, the treaty was ended, or a newer one replaced it.");
+    }
+
+    /** A treaty copy was destroyed: the treaty is void. Tells both sides. */
+    public static boolean destroyed(ItemStack stack, @Nullable MinecraftServer server) {
+        Data d = data;
+        if (d == null || !live(stack)) return false;
+        Treaty.Grant g = d.table.voidSerial(serial(stack));
+        if (g == null) return false;
+        d.setDirty();
+        if (server != null) {
+            for (UUID id : new UUID[] {g.host(), g.guest()}) {
+                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                if (p != null) p.sendSystemMessage(Component.literal("A copy of the Treaty of " + g.tier().title() + " (" + Claims.nameOf(g.guest())
+                        + " in " + Claims.nameOf(g.host()) + "'s land) was destroyed. The treaty is void.").withStyle(ChatFormatting.RED));
+            }
         }
-        if (tier == null) return "This treaty is damaged.";
-        if (t.getBooleanOr("signed", false)) {
-            Treaty.Tier now = tier(from, to);
-            return "A signed treaty between " + fromName + " and " + toName + ". In force now: " + (now == Treaty.Tier.NONE ? "none (it was ended)" : now.title()) + ".";
-        }
-        if (p.getUUID().equals(from)) return "You've signed this treaty. Give it to " + toName + " to sign.";
-        if (!p.getUUID().equals(to)) return "This treaty is between " + fromName + " and " + toName + "; only " + toName + " can sign it.";
-        if (data == null) return "Treaties only work in a Dominion world.";
-        set(from, to, tier);
-        t.putBoolean("signed", true);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("Allows: " + tier.allows).withStyle(ChatFormatting.GRAY),
-                Component.literal("Signed by " + fromName + " and " + toName).withStyle(ChatFormatting.GREEN))));
-        var server = p.level().getServer();
-        ServerPlayer other = server == null ? null : server.getPlayerList().getPlayer(from);
-        if (other != null) other.sendSystemMessage(Component.literal(toName + " signed your Treaty of " + tier.title() + ". It's in force.").withStyle(ChatFormatting.GREEN));
-        return SIGNED + ": Treaty of " + tier.title() + " with " + fromName + " is in force. Each of you may now use " + tier.allows + " in the other's land.";
+        return true;
     }
 
     // ----- commands -----
 
     public static void register(RegisterCommandsEvent event) {
-        var tiers = List.of("passage", "trust", "alliance");
         event.getDispatcher().register(Commands.literal("treaty")
                 .executes(Treaties::list)
-                .then(Commands.literal("write").then(Commands.argument("player", StringArgumentType.word())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
-                        .then(Commands.argument("tier", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(tiers, b))
-                                .executes(Treaties::writeCommand))))
                 .then(Commands.literal("end").then(Commands.argument("player", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
                         .executes(Treaties::end))));
     }
 
-    private static @Nullable UUID uuidOf(MinecraftServer server, String name) {
+    static @Nullable UUID uuidOf(MinecraftServer server, String name) {
         ServerPlayer online = server.getPlayerList().getPlayerByName(name);
         if (online != null) return online.getUUID();
         var s = Claims.session();
@@ -177,45 +217,19 @@ public final class Treaties {
         return null;
     }
 
-    private static int writeCommand(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        ServerPlayer p = c.getSource().getPlayerOrException();
-        String msg = writeFor(p, StringArgumentType.getString(c, "player"), StringArgumentType.getString(c, "tier"));
-        if (msg.startsWith("Treaty written")) c.getSource().sendSuccess(() -> Component.literal(msg).withStyle(ChatFormatting.GREEN), false);
-        else c.getSource().sendFailure(Component.literal(msg));
-        return msg.startsWith("Treaty written") ? 1 : 0;
-    }
-
-    /** Writes a treaty document for p to hand to the named player. Starts with "Treaty written" on success. */
-    public static String writeFor(ServerPlayer p, String name, String tierId) {
-        if (data == null) return "Treaties only work in a Dominion world.";
-        Treaty.Tier tier = Treaty.Tier.byId(tierId);
-        if (tier == null || tier == Treaty.Tier.NONE) return "Pick a tier: passage, trust or alliance.";
-        var server = p.level().getServer();
-        UUID to = server == null ? null : uuidOf(server, name);
-        if (to == null) return "No player called " + name + " (they need to be online, or hold land).";
-        if (to.equals(p.getUUID())) return "A treaty needs two players.";
-        var paper = net.minecraft.world.item.Items.PAPER;
-        if (!p.isCreative() && Claims.count(p.getInventory(), paper) < 1) return "Writing a treaty takes a sheet of paper.";
-        if (!p.isCreative()) Claims.take(p.getInventory(), paper, 1);
-        String toName = server.getPlayerList().getPlayer(to) != null ? server.getPlayerList().getPlayer(to).getName().getString() : Claims.nameOf(to);
-        ItemStack stack = write(p, to, toName, tier);
-        if (!p.getInventory().add(stack)) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), stack));
-        return "Treaty written: Treaty of " + tier.title() + " with " + toName + ". Give it to them; it takes effect when they sign it.";
-    }
-
     private static int end(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         String name = StringArgumentType.getString(c, "player");
         var server = p.level().getServer();
         UUID other = server == null ? null : uuidOf(server, name);
-        if (other == null || tier(p.getUUID(), other) == Treaty.Tier.NONE) {
+        int n = other == null ? 0 : endBetween(p.getUUID(), other);
+        if (n == 0) {
             c.getSource().sendFailure(Component.literal("You have no treaty with " + name + "."));
             return 0;
         }
-        set(p.getUUID(), other, Treaty.Tier.NONE);
-        c.getSource().sendSuccess(() -> Component.literal("You tore up your treaty with " + name + ".").withStyle(ChatFormatting.YELLOW), false);
+        c.getSource().sendSuccess(() -> Component.literal("You ended " + (n == 1 ? "your treaty" : "both your treaties") + " with " + name + ". The copies are void.").withStyle(ChatFormatting.YELLOW), false);
         ServerPlayer o = server.getPlayerList().getPlayer(other);
-        if (o != null) o.sendSystemMessage(Component.literal(p.getName().getString() + " tore up your treaty.").withStyle(ChatFormatting.RED));
+        if (o != null) o.sendSystemMessage(Component.literal(p.getName().getString() + " ended your treaty. The copies are void.").withStyle(ChatFormatting.RED));
         return 1;
     }
 
@@ -223,11 +237,16 @@ public final class Treaties {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Data d = data;
         StringBuilder sb = new StringBuilder("Treaties:");
-        if (d == null || d.table.of(p.getUUID()).isEmpty()) {
-            sb.append("\nNone. /treaty write <player> <passage|trust|alliance> drafts one (a sheet of paper).");
+        List<Treaty.Grant> mine = d == null ? List.of() : d.table.of(p.getUUID());
+        if (mine.isEmpty()) {
+            sb.append("\nNone. Sign one at a treaty table in the host's land: the owner picks the tier and terms, both sign.");
         } else {
-            d.table.of(p.getUUID()).forEach((u, t) -> sb.append("\n  ").append(Claims.nameOf(u)).append(": ").append(t.title()).append(" (").append(t.allows).append(")"));
-            sb.append("\n/treaty end <player> tears one up.");
+            for (Treaty.Grant g : mine) {
+                boolean host = g.host().equals(p.getUUID());
+                sb.append("\n  ").append(host ? Claims.nameOf(g.guest()) + " in your land" : "You in " + Claims.nameOf(g.host()) + "'s land")
+                        .append(": ").append(g.tier().title()).append(" (").append(g.tier().allows).append(")");
+            }
+            sb.append("\nEach is one-way. /treaty end <player> ends yours with them.");
         }
         String text = sb.toString();
         c.getSource().sendSuccess(() -> Component.literal(io.github.alexlacy.dominion.core.Pretty.report(text)), false);

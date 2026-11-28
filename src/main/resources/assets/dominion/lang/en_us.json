@@ -1,5 +1,7 @@
 {
   "block.dominion.claim_table": "Claim Table",
+  "block.dominion.trading_post": "Trading Post",
+  "block.dominion.treaty_table": "Treaty Table",
   "block.dominion.founding_altar": "Founding Altar",
   "block.dominion.outpost_altar": "Outpost Altar",
   "dominion.configuration.altarDecayHours": "Decay: hours per lost cell",

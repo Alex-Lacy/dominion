@@ -431,6 +431,7 @@ public final class WorldgenSmoke {
         if (!checkDeed(a, b, out)) ok = false;
         if (!checkTreaty(level, a, b, out)) ok = false;
         if (!checkCreativeTab(out)) ok = false;
+        if (!checkTradingPost(level, a, b, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -525,66 +526,90 @@ public final class WorldgenSmoke {
     }
 
     /**
-     * Treaties: B can't touch A's land; after A writes a Passage treaty and B signs it, B may open A's wooden
-     * trapdoor but not a chest or a button, Trust adds those, Alliance adds breaking; tearing it up ends it.
+     * Treaties at a treaty table in A's land: B can't touch A's land; signing needs both at the table and paper;
+     * a change to the draft takes signatures back; signed Passage lets B open A's wooden trapdoor but not a
+     * chest or button, Trust adds those, Alliance adds breaking; it's one-way (A gets nothing in B's land); each
+     * gets a copy; destroying B's copy voids it.
      */
     private static boolean checkTreaty(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
         var s = io.github.alexlacy.dominion.claims.Claims.session();
         int cb = s.layout().cellBlocks();
         var cell = s.state().map().cellsOf(a.getUUID()).iterator().next();
         int x = cell.x() * cb + 3, z = cell.z() * cb + 3;
+        level.getChunk(x >> 4, z >> 4);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 2;
-        BlockPos trap = new BlockPos(x, y, z), chest = trap.east(), button = trap.east(2), dirt = trap.east(3);
+        BlockPos trap = new BlockPos(x, y, z), chest = trap.east(), button = trap.east(2), dirt = trap.east(3), tablePos = trap.east(5);
         level.setBlockAndUpdate(trap, net.minecraft.world.level.block.Blocks.OAK_TRAPDOOR.defaultBlockState());
         level.setBlockAndUpdate(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
         level.setBlockAndUpdate(button, net.minecraft.world.level.block.Blocks.STONE_BUTTON.defaultBlockState());
         level.setBlockAndUpdate(dirt, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(tablePos, io.github.alexlacy.dominion.claims.ClaimEvents.TREATY_TABLE.get().defaultBlockState());
+        var table = (io.github.alexlacy.dominion.claims.TreatyTableBlockEntity) level.getBlockEntity(tablePos);
+        boolean guestMayOpen = io.github.alexlacy.dominion.Territory.canUse(level, tablePos, b);
         java.util.function.Supplier<String> probe = () -> (io.github.alexlacy.dominion.Territory.canUse(level, trap, b) ? "T" : "t")
                 + (io.github.alexlacy.dominion.Territory.canUse(level, chest, b) ? "C" : "c")
                 + (io.github.alexlacy.dominion.Territory.canUse(level, button, b) ? "B" : "b")
                 + (io.github.alexlacy.dominion.Territory.canBreak(level, dirt, b) ? "D" : "d");
         String none = probe.get();
-        java.util.function.Function<String, String> treaty = tier -> {
-            a.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER));
-            String w = io.github.alexlacy.dominion.claims.Treaties.writeFor(a, b.getName().getString(), tier);
-            net.minecraft.world.item.ItemStack doc = net.minecraft.world.item.ItemStack.EMPTY;
-            for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
-                if (a.getInventory().getItem(i).is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get())) {
-                    doc = a.getInventory().getItem(i).copy();
-                    a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
-                }
-            }
-            String byA = io.github.alexlacy.dominion.claims.Treaties.sign(a, doc);
-            String byB = io.github.alexlacy.dominion.claims.Treaties.sign(b, doc);
-            return (w.startsWith("Treaty written") && byA.contains("Give it") && byB.startsWith("Treaty signed") ? "" : "[" + w + " / " + byA + " / " + byB + "]") + probe.get();
+        String joinA = table.join(a, true), joinB = table.join(b, false);
+        var ma = new io.github.alexlacy.dominion.claims.TreatyTableMenu(911, a.getInventory(), table, true, "smoke_a");
+        var mb = new io.github.alexlacy.dominion.claims.TreatyTableMenu(912, b.getInventory(), table, false, "smoke_a");
+        boolean guestCantPaper = !mb.slots.get(0).mayPlace(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER));
+        table.settle();
+        String noPaper = table.sign(a, true);
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        int[] copiesA = {0}, copiesB = {0};
+        java.util.function.Function<io.github.alexlacy.dominion.core.Treaty.Tier, String> treaty = tier -> {
+            table.paperSlot().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER, 2));
+            ma.draft(a, tier.ordinal(), "Smoke terms for " + tier.id);
+            String fresh = table.sign(a, true);
+            table.settle();
+            table.sign(a, true);
+            // B (the guest) can't change the draft; a change by the host takes A's signature back.
+            mb.draft(b, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE.ordinal(), "B's terms");
+            boolean guestNoEdit = table.terms().equals("Smoke terms for " + tier.id);
+            ma.draft(a, tier.ordinal(), "Smoke terms for " + tier.id + ", amended");
+            boolean cleared = !table.hostSigned();
+            table.settle();
+            table.sign(a, true);
+            table.sign(b, false);
+            if (fresh == null) problems.add(tier.id + ": signed straight after a change");
+            if (!guestNoEdit) problems.add(tier.id + ": guest edited the draft");
+            if (!cleared) problems.add(tier.id + ": change didn't clear the signature");
+            if (table.paperSlot().getItem(0).getCount() != 1) problems.add(tier.id + ": paper not used once");
+            copiesA[0] = io.github.alexlacy.dominion.claims.Claims.count(a.getInventory(), io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get());
+            copiesB[0] = io.github.alexlacy.dominion.claims.Claims.count(b.getInventory(), io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get());
+            return probe.get();
         };
-        String passage = treaty.apply("passage"), trust = treaty.apply("trust"), alliance = treaty.apply("alliance");
-        io.github.alexlacy.dominion.claims.Treaties.set(a.getUUID(), b.getUUID(), io.github.alexlacy.dominion.core.Treaty.Tier.NONE);
-        String ended = probe.get();
-        for (BlockPos p : java.util.List.of(trap, chest, button, dirt)) level.removeBlock(p, false);
-        boolean ok = none.equals("tcbd") && passage.equals("Tcbd") && trust.equals("TCBd") && alliance.equals("TCBD") && ended.equals("tcbd");
-        out.append("treaty (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
-                .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", ended ").append(ended).append(ok ? " ok" : " FAIL").append('\n');
-        return ok;
-    }
-
-
-    /** Every registered dominion: item is in the Dominion creative tab, and every token mob has a spawn egg. */
-    private static boolean checkCreativeTab(StringBuilder out) {
-        java.util.Set<net.minecraft.world.item.Item> tab = new java.util.HashSet<>(io.github.alexlacy.dominion.DominionTab.items());
-        java.util.List<String> missing = new java.util.ArrayList<>();
-        int total = 0;
-        for (var e : net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet()) {
-            if (!e.getKey().identifier().getNamespace().equals(io.github.alexlacy.dominion.Dominion.MODID)) continue;
-            total++;
-            if (!tab.contains(e.getValue())) missing.add(e.getKey().identifier().toString());
+        String passage = treaty.apply(io.github.alexlacy.dominion.core.Treaty.Tier.PASSAGE);
+        String trust = treaty.apply(io.github.alexlacy.dominion.core.Treaty.Tier.TRUST);
+        String alliance = treaty.apply(io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
+        boolean oneWay = io.github.alexlacy.dominion.claims.Treaties.tier(b.getUUID(), a.getUUID()) == io.github.alexlacy.dominion.core.Treaty.Tier.NONE;
+        // B's newest copy, burnt: the treaty is void. Older copies (superseded) were already void.
+        net.minecraft.world.item.ItemStack bCopy = net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < b.getInventory().getContainerSize(); i++) {
+            var st = b.getInventory().getItem(i);
+            if (st.is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get()) && io.github.alexlacy.dominion.claims.Treaties.live(st)) bCopy = st;
         }
-        int eggs = io.github.alexlacy.dominion.mobs.TokenMobRegistry.EGG_ITEMS.size();
-        int tokens = io.github.alexlacy.dominion.mobs.TokenMobRegistry.TYPES.size();
-        boolean ok = missing.isEmpty() && eggs == tokens && total == tab.size();
-        out.append("creative tab: ").append(tab.size()).append(" items, ").append(total).append(" registered, ")
-                .append(eggs).append(" spawn eggs for ").append(tokens).append(" token mobs")
-                .append(missing.isEmpty() ? "" : ", NOT IN TAB: " + missing).append(ok ? " ok" : " FAIL").append('\n');
+        int live = bCopy.isEmpty() ? 0 : 1;
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, trap.getX(), trap.getY(), trap.getZ(), bCopy.copy());
+        level.addFreshEntity(drop);
+        drop.discard();
+        String burnt = probe.get();
+        ma.removed(a);
+        mb.removed(b);
+        boolean closed = !table.open();
+        b.getInventory().clearContent();
+        a.getInventory().clearContent();
+        for (BlockPos p : java.util.List.of(trap, chest, button, dirt, tablePos)) level.removeBlock(p, false);
+        boolean ok = guestMayOpen && joinA == null && joinB == null && guestCantPaper && noPaper != null && problems.isEmpty()
+                && none.equals("tcbd") && passage.equals("Tcbd") && trust.equals("TCBd") && alliance.equals("TCBD") && oneWay
+                && copiesA[0] == 3 && copiesB[0] == 3 && live == 1 && burnt.equals("tcbd") && closed;
+        out.append("treaty table (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
+                .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", one-way ").append(oneWay)
+                .append(", copies ").append(copiesA[0]).append('/').append(copiesB[0]).append(", B's copy burnt: ").append(burnt)
+                .append(", guest may open ").append(guestMayOpen).append(", no paper: ").append(noPaper)
+                .append(problems.isEmpty() ? "" : ", problems " + problems).append(ok ? " ok" : " FAIL").append('\n');
         return ok;
     }
 
@@ -779,6 +804,8 @@ public final class WorldgenSmoke {
         var anchor = st.anchorOf(io.github.alexlacy.dominion.claims.Claims.cellAt(placed));
         boolean lost = anchor != null && anchor.altar == null && anchor.lostSince > 0;
         var beforeCells = st.map().cellsOf(a.getUUID());
+        // Only A's altar is down for this test: the other test players founded without one.
+        for (var other : st.anchors()) if (!other.owner.equals(a.getUUID())) other.lostSince = 0;
         long hour = 3_600_000L, now = System.currentTimeMillis();
         int early = io.github.alexlacy.dominion.claims.Deeds.decay(level.getServer(), now + hour);
         int late = io.github.alexlacy.dominion.claims.Deeds.decay(level.getServer(), now + (io.github.alexlacy.dominion.DominionConfig.ALTAR_GRACE_HOURS.getAsInt() + 1) * hour);
