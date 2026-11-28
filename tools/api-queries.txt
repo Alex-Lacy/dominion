@@ -1,8 +1,6 @@
-grep:com/mojang/blaze3d/platform/NativeImage:public
-grep:net/neoforged/neoforge/event/SortedReloadListenerEvent:public
-grep:net/minecraft/client/renderer/entity/AbstractSkeletonRenderer:getTextureLocation
-grep:net/minecraft/client/renderer/entity/SkeletonRenderer:getTextureLocation
-grep:net/minecraft/client/renderer/entity/StrayRenderer:getTextureLocation
-grep:net/minecraft/client/renderer/entity/ZombieRenderer:getTextureLocation
-grep:net/minecraft/client/renderer/entity/MobRenderer:getTextureLocation
-grep:net/minecraft/client/renderer/entity/LivingEntityRenderer:getTextureLocation|layers
+net/minecraft/client/renderer/entity/layers/DrownedOuterLayer
+method:net/minecraft/client/renderer/entity/layers/DrownedOuterLayer:submit
+net/minecraft/client/renderer/entity/layers/RenderLayer
+grep:net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer:public|Identifier
+find:ModifyExpressionValue
+grep:net/minecraft/client/renderer/entity/EntityRenderer:createRenderState|extractRenderState
