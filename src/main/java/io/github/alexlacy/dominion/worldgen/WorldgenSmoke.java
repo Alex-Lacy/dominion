@@ -432,6 +432,7 @@ public final class WorldgenSmoke {
         if (!checkTreaty(level, a, b, out)) ok = false;
         if (!checkCreativeTab(out)) ok = false;
         if (!checkTradingPost(level, a, b, out)) ok = false;
+        if (!checkSiege(level, a, b, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -632,6 +633,95 @@ public final class WorldgenSmoke {
                 .append(", open/closed ").append(openWhile).append('/').append(closed).append(", locked to B ").append(joinC2 != null)
                 .append(", parcel ").append(waiting).append(" waiting, ").append(got).append(" diamonds back, codec ").append(codecOk)
                 .append(ok ? " ok" : " FAIL").append('\n');
+        return ok;
+    }
+
+
+    /**
+     * Siege camp: B pitches one in the wilderness beside one of A's bought cells; a second camp, one inside land
+     * and one by A are refused; fed, it takes the cell after siegeHours (B gets the new deed); then B is on
+     * cooldown. A starving camp collapses, and a broken one ends the siege.
+     */
+    private static boolean checkSiege(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
+        var s = io.github.alexlacy.dominion.claims.Claims.session();
+        var st = s.state();
+        var map = st.map();
+        int cb = s.layout().cellBlocks();
+        var server = level.getServer();
+        io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
+        io.github.alexlacy.dominion.core.CellPos target = null;
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int[] dir = null;
+        for (var c : map.cellsOf(a.getUUID())) {
+            if (st.anchorOf(c) != null || st.deedSerial(c) == 0) continue;
+            for (int[] d : dirs) {
+                if (map.owner(new io.github.alexlacy.dominion.core.CellPos(c.x() + d[0], c.z() + d[1])).isEmpty()) {
+                    target = c;
+                    dir = d;
+                    break;
+                }
+            }
+            if (target != null) break;
+        }
+        if (target == null) {
+            out.append("siege: A has no bought cell beside the wilderness FAIL\n");
+            return false;
+        }
+        // Two blocks outside the target cell's edge, in the wilderness.
+        int cx = target.x() * cb + cb / 2, cz = target.z() * cb + cb / 2;
+        int x = dir[0] == 1 ? (target.x() + 1) * cb + 1 : dir[0] == -1 ? target.x() * cb - 2 : cx;
+        int z = dir[1] == 1 ? (target.z() + 1) * cb + 1 : dir[1] == -1 ? target.z() * cb - 2 : cz;
+        level.getChunk(x >> 4, z >> 4);
+        BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        BlockPos inLand = new BlockPos(cx, at.getY(), cz);
+        String inside = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, inLand);
+        String byOwner = io.github.alexlacy.dominion.siege.Sieges.whyNot(a, at);
+        String okHere = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at);
+        var camp = (java.util.function.Supplier<io.github.alexlacy.dominion.siege.SiegeCampBlockEntity>) () -> {
+            level.setBlockAndUpdate(at, io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get().defaultBlockState());
+            var be = (io.github.alexlacy.dominion.siege.SiegeCampBlockEntity) level.getBlockEntity(at);
+            io.github.alexlacy.dominion.siege.SiegeCampBlock.start(b, be);
+            be.forceOnline = true;
+            return be;
+        };
+        var c1 = camp.get();
+        String second = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at.offset(dir[1], 0, dir[0]));
+        int perHour = io.github.alexlacy.dominion.DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt();
+        int hours = io.github.alexlacy.dominion.DominionConfig.SIEGE_HOURS.getAsInt();
+        c1.supplies().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, Math.min(64, perHour * hours)));
+        c1.supplies().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, Math.max(0, Math.min(64, perHour * hours - 64))));
+        c1.advance(level, 3600);
+        boolean halfway = c1.progress() == 3600 && a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
+        c1.advance(level, (long) hours * 3600);
+        boolean taken = b.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
+        boolean campGone = !level.getBlockState(at).is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get());
+        int deedOwed = io.github.alexlacy.dominion.claims.Parcels.waiting(server, b.getUUID());
+        String cooldown = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at);
+        // Give the cell back to A (with a fresh deed) and try a camp with no food, then one that's broken.
+        map.forceClaim(a.getUUID(), target);
+        io.github.alexlacy.dominion.claims.Deeds.mint(target);
+        io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
+        var c2 = camp.get();
+        c2.advance(level, 1);
+        boolean starved = !level.getBlockState(at).is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())
+                && io.github.alexlacy.dominion.siege.Sieges.campOf(server, b.getUUID()) == null
+                && a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
+        io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
+        camp.get();
+        boolean running = io.github.alexlacy.dominion.siege.Sieges.campOf(server, b.getUUID()) != null;
+        level.removeBlock(at, false);
+        boolean brokenEnds = running && io.github.alexlacy.dominion.siege.Sieges.campOf(server, b.getUUID()) == null;
+        io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
+        io.github.alexlacy.dominion.claims.Parcels.onLogin(b);
+        b.getInventory().clearContent();
+        st.setDirty();
+        boolean ok = inside != null && byOwner != null && okHere == null && second != null && halfway && taken && campGone && deedOwed == 1
+                && cooldown != null && starved && brokenEnds;
+        out.append("siege: in land refused ").append(inside != null).append(", by the owner refused ").append(byOwner != null)
+                .append(", beside A's cell ").append(okHere == null ? "ok" : okHere).append(", second camp refused ").append(second != null)
+                .append(", after 1h still A's ").append(halfway).append(", after ").append(hours).append("h taken ").append(taken)
+                .append(" (camp gone ").append(campGone).append(", deed owed ").append(deedOwed).append("), then cooldown ").append(cooldown != null)
+                .append(", no food collapses ").append(starved).append(", broken ends it ").append(brokenEnds).append(ok ? " ok" : " FAIL").append('\n');
         return ok;
     }
 

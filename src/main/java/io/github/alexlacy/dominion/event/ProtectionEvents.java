@@ -98,7 +98,8 @@ public final class ProtectionEvents {
                         Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Containers can't be placed in the wilderness.").withStyle(net.minecraft.ChatFormatting.RED));
             }
         } else if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
-                && !Territory.isClaimed(event.getPos()) && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player pl && pl.isCreative())) {
+                && !Territory.isClaimed(event.getPos()) && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player pl && pl.isCreative())
+                && !event.getPlacedBlock().is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())) { // a camp stands until broken
             io.github.alexlacy.dominion.claims.Wilderness.of(sl).placed(event.getPos(), sl.getGameTime());
         }
     }

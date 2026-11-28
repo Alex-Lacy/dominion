@@ -69,13 +69,13 @@ public final class Parcels {
         List<ItemStack> l = d.owed.remove(p.getUUID().toString());
         if (l == null || l.isEmpty()) return;
         d.setDirty();
-        hand(p, l, "a trading post holding your goods was taken down while you were away");
+        hand(p, l, "what was owed you while you were away (goods from a trading post that was taken down, or a deed won by siege)");
     }
 
     private static void hand(ServerPlayer p, List<ItemStack> goods, String why) {
         for (ItemStack s : goods) {
             Deeds.give(p, s);
         }
-        p.sendSystemMessage(Component.literal("Your goods came back to you: " + why + ".").withStyle(ChatFormatting.YELLOW));
+        p.sendSystemMessage(Component.literal("Delivered to you: " + why + ".").withStyle(ChatFormatting.YELLOW));
     }
 }

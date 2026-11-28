@@ -48,22 +48,90 @@ public final class BorderRenderer {
         seen = t;
     }
 
+    /** Is an Iris/Oculus shader pack on? Asked by reflection, so neither is needed to build or run. */
+    private static java.lang.reflect.Method shaderCheck;
+    private static Object irisApi;
+    private static boolean shaderLookupDone;
+
+    static boolean shadersOn() {
+        if (!shaderLookupDone) {
+            shaderLookupDone = true;
+            try {
+                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = api.getMethod("getInstance").invoke(null);
+                shaderCheck = api.getMethod("isShaderPackInUse");
+            } catch (ReflectiveOperationException | LinkageError e) {
+                shaderCheck = null;
+            }
+        }
+        if (shaderCheck == null) return false;
+        try {
+            return (Boolean) shaderCheck.invoke(irisApi);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            shaderCheck = null;
+            return false;
+        }
+    }
+
+    static boolean wall() {
+        var style = io.github.alexlacy.dominion.ClientConfig.BORDER_STYLE.get();
+        return style != io.github.alexlacy.dominion.ClientConfig.BorderStyle.PARTICLES;
+    }
+
+    static boolean particles() {
+        var style = io.github.alexlacy.dominion.ClientConfig.BORDER_STYLE.get();
+        return style == io.github.alexlacy.dominion.ClientConfig.BorderStyle.PARTICLES || style == io.github.alexlacy.dominion.ClientConfig.BorderStyle.BOTH
+                || (style == io.github.alexlacy.dominion.ClientConfig.BorderStyle.AUTO && shadersOn());
+    }
+
+    /** Edges near the player (shared by the wall and the particles). */
+    private static List<BorderEdges.Edge> edgesNear(TerritoryPayload t, double x, double z) {
+        if (t != seen) index(t);
+        Map<CellPos, TerritoryPayload.Area> lookup = cells;
+        return BorderEdges.near(c -> {
+            var a = lookup.get(c);
+            return a == null ? null : a.owner();
+        }, t.cellBlocks(), (int) Math.floor(x), (int) Math.floor(z), t.outlineRange());
+    }
+
+    /** Particle borders: a few puffs of coloured dust along nearby border edges each tick. */
+    @SubscribeEvent
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        var level = mc.level;
+        var player = mc.player;
+        if (level == null || player == null || level.dimension() != Level.OVERWORLD || mc.isPaused()) return;
+        if (level.getGameTime() % 4 != 0 || !particles()) return;
+        TerritoryPayload t = ClientTerritories.latest();
+        if (t.outlineRange() <= 0 || t.areas().isEmpty()) return;
+        List<BorderEdges.Edge> edges = edgesNear(t, player.getX(), player.getZ());
+        if (edges.isEmpty()) return;
+        var rand = level.getRandom();
+        int puffs = Math.min(edges.size(), 24);
+        for (int n = 0; n < puffs; n++) {
+            var e = edges.get(rand.nextInt(edges.size()));
+            var area = cells.get(new CellPos(Math.floorDiv(e.blockX(), t.cellBlocks()), Math.floorDiv(e.blockZ(), t.cellBlocks())));
+            int rgb = area == null ? 0xFFFFFF : area.rgb();
+            double line = e.line() + e.inside() * (INSET + LINE / 2), along = e.along() + rand.nextDouble();
+            double px = e.axis() == 0 ? line : along, pz = e.axis() == 0 ? along : line;
+            double py = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.blockX(), e.blockZ()) + 0.1 + rand.nextDouble() * WALL;
+            level.addParticle(new net.minecraft.core.particles.DustParticleOptions(rgb, 1.0f), px, py, pz, 0, 0.01, 0);
+        }
+    }
+
     @SubscribeEvent
     public static void submit(SubmitCustomGeometryEvent event) {
+        if (!wall()) return;
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         TerritoryPayload t = ClientTerritories.latest();
         if (level == null || level.dimension() != Level.OVERWORLD || t.outlineRange() <= 0 || t.areas().isEmpty()) return;
-        if (t != seen) index(t);
         var camState = event.getLevelRenderState().cameraRenderState;
         if (camState == null || camState.pos == null) return;
         Vec3 cam = camState.pos;
-        Map<CellPos, TerritoryPayload.Area> lookup = cells;
-        List<BorderEdges.Edge> edges = BorderEdges.near(c -> {
-            var a = lookup.get(c);
-            return a == null ? null : a.owner();
-        }, t.cellBlocks(), (int) Math.floor(cam.x), (int) Math.floor(cam.z), t.outlineRange());
+        List<BorderEdges.Edge> edges = edgesNear(t, cam.x, cam.z);
         if (edges.isEmpty()) return;
+        Map<CellPos, TerritoryPayload.Area> lookup = cells;
         int[] ground = new int[edges.size()];
         int[] rgb = new int[edges.size()];
         for (int i = 0; i < edges.size(); i++) {
@@ -75,7 +143,9 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        event.getSubmitNodeCollector().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, vc) -> {
+        // Shader packs skip the debug render type; lightning's (same vertex format) goes through their pipeline.
+        var type = shadersOn() ? RenderTypes.lightning() : RenderTypes.debugQuads();
+        event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
             for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i]);
         });
         poses.popPose();

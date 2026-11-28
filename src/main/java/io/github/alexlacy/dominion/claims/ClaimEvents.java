@@ -43,6 +43,11 @@ public final class ClaimEvents {
             BLOCKS.registerBlock("treaty_table", TreatyTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
                     .strength(2.5f, 1200f).sound(net.minecraft.world.level.block.SoundType.WOOD));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TREATY_TABLE_ITEM = ITEMS.registerSimpleBlockItem("treaty_table", TREATY_TABLE);
+    /** Siege camps: behind the siegeCamps config switch (see io.github.alexlacy.dominion.siege.Sieges). */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.alexlacy.dominion.siege.SiegeCampBlock> SIEGE_CAMP =
+            BLOCKS.registerBlock("siege_camp", io.github.alexlacy.dominion.siege.SiegeCampBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.PODZOL)
+                    .strength(2.0f).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion().lightLevel(st -> 15));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> SIEGE_CAMP_ITEM = ITEMS.registerSimpleBlockItem("siege_camp", SIEGE_CAMP);
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Dominion.MODID);
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<ClaimTableBlockEntity>> CLAIM_TABLE_ENTITY =
@@ -51,6 +56,8 @@ public final class ClaimEvents {
             BLOCK_ENTITIES.register("trading_post", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(TradingPostBlockEntity::new, TRADING_POST.get()));
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<TreatyTableBlockEntity>> TREATY_TABLE_ENTITY =
             BLOCK_ENTITIES.register("treaty_table", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(TreatyTableBlockEntity::new, TREATY_TABLE.get()));
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<io.github.alexlacy.dominion.siege.SiegeCampBlockEntity>> SIEGE_CAMP_ENTITY =
+            BLOCK_ENTITIES.register("siege_camp", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(io.github.alexlacy.dominion.siege.SiegeCampBlockEntity::new, SIEGE_CAMP.get()));
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(net.minecraft.core.registries.Registries.MENU, Dominion.MODID);
     public static final java.util.function.Supplier<net.minecraft.world.inventory.MenuType<TradingPostMenu>> TRADING_POST_MENU =
             MENUS.register("trading_post", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(TradingPostMenu::new));
@@ -123,6 +130,7 @@ public final class ClaimEvents {
             giveStoneIfHomeless(p, true);
             TerritorySync.onLogin(p);
             if (s != null) Parcels.onLogin(p);
+            if (s != null) io.github.alexlacy.dominion.siege.Sieges.onLogin(p);
         }
     }
 

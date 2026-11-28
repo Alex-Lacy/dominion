@@ -86,6 +86,8 @@ public final class Territory {
             Optional<UUID> o = ownerAt(pos);
             return o.isEmpty() || (actor != null && o.get().equals(actor.getUUID()));
         }
+        // Anyone may break a siege camp: that's the defence against it.
+        if (here.is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())) return true;
         // Under the wilderness, the shaft down to a stronghold's End portal room is open to everyone. Once
         // someone claims the land, the portal room is theirs to guard (or charge for).
         if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
@@ -146,6 +148,9 @@ public final class Territory {
         if (victim.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER) return true;
         Optional<UUID> owner = ownerAt(victim.blockPosition());
         if (owner.isEmpty()) return true;
+        // A guest (anyone the owner has granted a treaty) isn't a trespasser: nobody may hurt them here, the owner included.
+        if (victim instanceof net.minecraft.world.entity.player.Player && !owner.get().equals(victim.getUUID())
+                && io.github.alexlacy.dominion.claims.Treaties.tier(owner.get(), victim.getUUID()) != io.github.alexlacy.dominion.core.Treaty.Tier.NONE) return false;
         if (owner.get().equals(attacker.getUUID())) return true;
         // An ally (Alliance treaty) may tend and cull the owner's animals, but not hurt players there.
         if (!(victim instanceof net.minecraft.world.entity.player.Player) && allowed(owner.get(), attacker, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE)) return true;

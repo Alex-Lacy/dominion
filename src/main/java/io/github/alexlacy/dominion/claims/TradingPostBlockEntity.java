@@ -184,7 +184,7 @@ public class TradingPostBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel sl) {
             Containers.dropContents(level, pos, owner);
             if (!visitor.isEmpty()) {
-                if (visitorId != null) Parcels.send(sl.getServer(), visitorId, visitor.removeAllItems(), "the trading post at " + pos.toShortString() + " was taken down");
+                if (visitorId != null) Parcels.send(sl.getServer(), visitorId, visitor.removeAllItems(), "your goods from the trading post at " + pos.toShortString() + ", which was taken down");
                 else Containers.dropContents(level, pos, visitor);
             }
         }

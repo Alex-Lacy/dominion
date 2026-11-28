@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["WBW", "ICI", "WHW"],
+  "key": {
+    "W": "minecraft:white_wool",
+    "B": "#minecraft:banners",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:campfire",
+    "H": "minecraft:chest"
+  },
+  "result": {"id": "dominion:siege_camp"}
+}
