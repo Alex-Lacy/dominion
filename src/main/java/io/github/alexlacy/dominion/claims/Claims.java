@@ -128,41 +128,31 @@ public final class Claims {
         };
     }
 
-    /** The price of an outpost (a second start) centred on cell. */
-    public static ClaimQuote.Quote outpostQuote(ServerPlayer player, CellPos cell) {
-        Session s = requireSession();
-        return s.quotes().outpost(s.state().map(), player.getUUID(), cell, s.layout().foundingGapCells());
-    }
-
-    /** Why an outpost can't go at pos (null if it can, given the goods). */
+    /** Why an outpost (a second start, from a crafted Outpost Stone) can't go at pos, or null if it can. */
     public static @Nullable String outpostProblem(ServerPlayer player, BlockPos pos) {
         Session s = session;
-        if (s == null) return "Founding Stones only work in a Dominion world.";
+        if (s == null) return "Outpost Stones only work in a Dominion world.";
         if (player.level().dimension() != Level.OVERWORLD) return "Found your outpost in the overworld.";
+        if (s.state().map().cellsOf(player.getUUID()).isEmpty()) return "Found your first territory with the Founding Stone before an outpost.";
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Found your outpost on land, not at sea.";
-        ClaimQuote.Quote q = outpostQuote(player, cell);
-        if (q.check() == ClaimMap.Result.TOO_CLOSE) return "Too close to someone else's land. An outpost needs " + s.layout().foundingGapCells() * s.layout().cellBlocks()
+        ClaimMap.Result r = s.state().map().checkOutpost(player.getUUID(), cell, s.layout().foundingGapCells());
+        if (r == ClaimMap.Result.TOO_CLOSE) return "Too close to someone else's land. An outpost needs " + s.layout().foundingGapCells() * s.layout().cellBlocks()
                 + " blocks from any other territory.";
-        return q.ok() ? null : why(q.check());
+        return r == ClaimMap.Result.OK ? null : why(r);
     }
 
-    /** Pays for and founds an outpost at pos. Null on success, or why not. */
+    /** Founds an outpost at pos: the cell and the 8 around it. Null on success, or why not. The stone is the price. */
     public static @Nullable String foundOutpost(ServerPlayer player, BlockPos pos) {
         String problem = outpostProblem(player, pos);
         if (problem != null) return problem;
         Session s = requireSession();
         CellPos cell = cellAt(pos);
-        ClaimQuote.Quote q = outpostQuote(player, cell);
-        Inventory inv = player.getInventory();
-        List<String> missing = missing(inv, q);
-        if (!missing.isEmpty()) return "An outpost here costs " + ClaimCommands.items(q) + ". Still needed: " + String.join(", ", missing) + ".";
-        for (TributePicker.Slot slot : q.slots()) take(inv, item(slot.item()), slot.qty());
         s.state().map().foundOutpost(player.getUUID(), cell, s.layout().foundingGapCells());
         s.state().setDirty();
-        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "outpost", cell.x(), cell.z(), q.claimNumber(), q.vp(),
-                String.join(" + ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item())).toList()));
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "outpost", cell.x(), cell.z(), s.state().map().cellsOf(player.getUUID()).size(), 0,
+                "outpost stone");
         return null;
     }
 

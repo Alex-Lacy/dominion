@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": "minecraft:echo_shard",
+    "E": "minecraft:end_stone",
+    "I": "minecraft:netherite_ingot",
+    "N": "minecraft:nether_star"
+  },
+  "pattern": [
+    "XEX",
+    "INI",
+    "XEX"
+  ],
+  "result": {"id": "dominion:outpost_stone"}
+}

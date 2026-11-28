@@ -1,4 +1,18 @@
-grep:net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement$ExclusionZone:public|private
-grep:net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement$FrequencyReductionMethod:public
-method:net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement:applyInteractionsWithOtherStructures
-grep:net/minecraft/world/level/chunk/ChunkGeneratorStructureState:public
+grep:net/minecraft/server/PlayerAdvancements:public
+grep:net/minecraft/server/ServerAdvancementManager:public
+grep:net/minecraft/advancements/AdvancementHolder:public
+grep:net/minecraft/advancements/Advancement:public
+grep:net/minecraft/advancements/AdvancementProgress:public
+grep:net/minecraft/world/scores/Scoreboard:public
+grep:net/minecraft/world/scores/ScoreAccess:public
+grep:net/minecraft/world/scores/DisplaySlot:public static final
+grep:net/minecraft/world/scores/ScoreHolder:public
+grep:net/minecraft/world/scores/criteria/ObjectiveCriteria:public static final|RenderType
+grep:net/minecraft/world/scores/Objective:public
+grep:net/neoforged/neoforge/event/entity/living/LivingDeathEvent:public
+grep:net/minecraft/server/MinecraftServer:getAdvancements|getScoreboard|getPlayerList
+grep:net/minecraft/server/players/PlayerList:broadcastSystemMessage|getPlayers
+data:data/minecraft/advancement/adventure/kill_all_mobs.json
+data:data/minecraft/advancement/adventure/root.json
+data:data/minecraft/advancement/husbandry/bred_all_animals.json
+find:Advancement

@@ -17,6 +17,8 @@ public final class ClaimEvents {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Dominion.MODID);
     public static final DeferredItem<FoundingStoneItem> FOUNDING_STONE =
             ITEMS.registerItem("founding_stone", FoundingStoneItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<OutpostStoneItem> OUTPOST_STONE =
+            ITEMS.registerItem("outpost_stone", OutpostStoneItem::new, p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
     public static final net.neoforged.neoforge.registries.DeferredBlock<ClaimTableBlock> CLAIM_TABLE =
             BLOCKS.registerBlock("claim_table", ClaimTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)

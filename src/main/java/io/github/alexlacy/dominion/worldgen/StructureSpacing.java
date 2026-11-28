@@ -16,9 +16,8 @@ public final class StructureSpacing {
     /** salt to {spacing, separation} in chunks. */
     static final Map<Integer, int[]> DENSER = Map.of(
             10387312, new int[] {12, 4},   // villages (vanilla 34, 8): about one per village-biome region
-            10387319, new int[] {24, 6},   // woodland mansions (80, 20)
             OUTPOST_SALT, new int[] {14, 4},  // pillager outposts (32, 8)
-            14357617, new int[] {12, 4},   // desert pyramids (32, 8)
+            14357617, new int[] {10, 3},   // desert pyramids (32, 8); they also need dry land at all four corners
             14357618, new int[] {12, 4},   // igloos (32, 8)
             14357619, new int[] {12, 4},   // jungle temples (32, 8)
             14357620, new int[] {12, 4},   // swamp huts (32, 8)
@@ -51,6 +50,20 @@ public final class StructureSpacing {
 
     /** The {spacing, separation} to use for a set with this salt, or null for vanilla's. */
     public static int[] forSalt(int salt) {
-        return ActivePlan.get() == null ? null : DENSER.get(salt);
+        var plan = ActivePlan.get();
+        if (plan == null) return null;
+        if (salt == MANSION_SALT) return mansionSpacing(plan.config().regionSizeBlocks());
+        return DENSER.get(salt);
+    }
+
+    static final int MANSION_SALT = 10387319;
+
+    /**
+     * Mansions (vanilla 80, 20) need one dark forest, which is one region here, so they are spaced about
+     * one region apart: roughly one or two mansion chances per dark forest at any group size.
+     */
+    static int[] mansionSpacing(int regionSizeBlocks) {
+        int spacing = Math.max(8, Math.min(24, (int) Math.round(regionSizeBlocks / 16.0 * 0.8)));
+        return new int[] {spacing, Math.max(2, spacing / 4)};
     }
 }
