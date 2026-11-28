@@ -89,7 +89,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR=$(ls build/libs/dominion-*.jar | grep -v -e sources -e javadoc | head -1)
-          TAG="build-${GITHUB_RUN_NUMBER}"
+          VER=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          TAG="v${VER}-beta.${GITHUB_RUN_NUMBER}"
           # What's new: commit titles since the last published build (API-query commits left out).
           git fetch --tags --quiet || true
           PREV=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" --jq '.[0].tag_name' 2>/dev/null || true)
@@ -97,7 +98,7 @@ jobs:
           CHANGES=$(git log --no-merges --pretty='- %s' $RANGE | grep -v -i '^- API queries' | head -40)
           [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last build} (rebuild)."
           gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" \
-            --title "Dominion dev build ${GITHUB_RUN_NUMBER}" \
+            --title "Dominion ${VER} beta (build ${GITHUB_RUN_NUMBER})" \
             --notes "## What's new${PREV:+ since $PREV}
           $CHANGES
 
