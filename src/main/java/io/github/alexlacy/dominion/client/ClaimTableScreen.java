@@ -125,7 +125,6 @@ public final class ClaimTableScreen extends Screen {
         y += 10;
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("· wild  ").withStyle(ChatFormatting.GRAY)
-                        .append(Component.literal("◆ stronghold  ").withStyle(ChatFormatting.LIGHT_PURPLE))
                         .append(Component.literal("~ sea").withStyle(ChatFormatting.BLUE)), font));
         y += 14;
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(px, y, panelW, 20).build());

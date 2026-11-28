@@ -28,7 +28,9 @@ public final class InfoPages {
         add(pages, "dominion:outpost_stone", "Founds a second, separate territory away from your own land, like a Founding Stone. Late-game: crafted from echo shards, end stone, "
                 + "netherite and a nether star.");
         add(pages, "dominion:land_deed", "Hands one of your cells to another player. Write one with /claim deed (costs a sheet of paper) while standing in the cell; "
-                + "whoever uses it takes the cell, if it touches their land.");
+                + "whoever uses it takes the cell, anywhere on the map. A carried deed always drops when you die, so deeds can be stolen.");
+        add(pages, "dominion:treaty", "An agreement between two players. Write one with /treaty write <player> <tier> (a sheet of paper); it takes effect when "
+                + "the other player uses it to sign. Passage: wooden doors and gates. Trust: also buttons, levers and chests. Alliance: everything, including building.");
         for (var e : scarcity.items().entrySet()) {
             String homes = homes(e.getValue());
             if (homes.isEmpty()) continue;

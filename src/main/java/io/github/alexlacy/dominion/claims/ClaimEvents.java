@@ -20,6 +20,7 @@ public final class ClaimEvents {
     public static final DeferredItem<OutpostStoneItem> OUTPOST_STONE =
             ITEMS.registerItem("outpost_stone", OutpostStoneItem::new, p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<DeedItem> DEED = ITEMS.registerItem("land_deed", DeedItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<Treaties.TreatyItem> TREATY = ITEMS.registerItem("treaty", Treaties.TreatyItem::new, p -> p.stacksTo(1));
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
     public static final net.neoforged.neoforge.registries.DeferredBlock<ClaimTableBlock> CLAIM_TABLE =
             BLOCKS.registerBlock("claim_table", ClaimTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
@@ -37,14 +38,20 @@ public final class ClaimEvents {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(ClaimEvents::onPayloads);
-        gameBus.addListener((ServerStartedEvent e) -> Claims.start(e.getServer()));
+        gameBus.addListener((ServerStartedEvent e) -> {
+            Claims.start(e.getServer());
+            if (Claims.session() != null) Treaties.start(e.getServer());
+        });
         gameBus.addListener((ServerStoppedEvent e) -> {
             Claims.stop();
+            Treaties.stop();
             ClaimTable.clear();
             TerritoryOutline.clear();
             TerritorySync.clear();
         });
         gameBus.addListener(ClaimCommands::register);
+        gameBus.addListener(DeedItem::onDeath);
+        gameBus.addListener(Treaties::register);
         gameBus.addListener(ClaimEvents::onLogin);
         gameBus.addListener(ClaimEvents::onRespawn);
         gameBus.addListener(ClaimEvents::onServerTick);

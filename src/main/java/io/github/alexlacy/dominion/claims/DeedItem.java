@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A Land Deed: made with /claim deed (and a sheet of paper) for one cell of your land. Hand it, sell it or
  * trade it like any item; whoever holds it and uses it takes the cell, if the cell still belongs to the
- * one who wrote it and touches the new owner's land. Deeds are how land is bought, sold and swapped.
+ * one who wrote it. The cell needn't touch the new owner's land. Deeds are how land is bought, sold and
+ * swapped, and they can be stolen: a carried deed always drops when you die, even with keepInventory.
  */
 public final class DeedItem extends Item {
     public DeedItem(Properties properties) {
@@ -38,7 +39,7 @@ public final class DeedItem extends Item {
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("Land Deed: " + describe(cell)));
         stack.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.literal("Signed over by " + seller.getName().getString()),
-                Component.literal("Use it to take this cell; it must touch your land"))));
+                Component.literal("Whoever uses it takes this cell. Drops on death."))));
         return stack;
     }
 
@@ -91,7 +92,6 @@ public final class DeedItem extends Item {
         UUID owner = s.state().map().owner(cell).orElse(null);
         if (p.getUUID().equals(seller)) return "This deed for the " + describe(cell) + " is yours to give: hand it to the new owner.";
         if (!seller.equals(owner)) return "This deed is void: " + Claims.nameOf(seller) + " no longer holds that cell.";
-        if (!touches(s.state().map(), p.getUUID(), cell)) return "The " + describe(cell) + " doesn't touch your land. Take cells next to yours (or found an outpost nearby first).";
         if (s.state().map().cellsOf(seller).size() <= 1) return "That's " + Claims.nameOf(seller) + "'s last cell; it can't be signed away.";
         s.state().map().forceClaim(p.getUUID(), cell);
         s.state().setDirty();
@@ -108,5 +108,29 @@ public final class DeedItem extends Item {
             if (player.equals(map.owner(new CellPos(cell.x() + o[0], cell.z() + o[1])).orElse(null))) return true;
         }
         return false;
+    }
+
+    /** keepInventory or not, deeds a player carries fall where they die, for anyone to pick up. */
+    public static int dropDeeds(ServerPlayer p) {
+        int n = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (!st.is(ClaimEvents.DEED.get())) continue;
+            inv.setItem(i, ItemStack.EMPTY);
+            var drop = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), st);
+            drop.setPickUpDelay(10);
+            p.level().addFreshEntity(drop);
+            n += st.getCount();
+        }
+        return n;
+    }
+
+    static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        // Without keepInventory the deed drops with everything else; with it, only deeds drop.
+        if (sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)) {
+            if (dropDeeds(p) > 0) p.sendSystemMessage(Component.literal("Your land deeds fell where you died.").withStyle(net.minecraft.ChatFormatting.RED));
+        }
     }
 }

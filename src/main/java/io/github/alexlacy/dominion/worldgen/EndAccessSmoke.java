@@ -55,8 +55,8 @@ public final class EndAccessSmoke {
             boolean valid = start != null && start.isValid();
             boolean portalRoom = valid && start.getPieces().stream().anyMatch(pc -> pc.getClass().getSimpleName().contains("PortalRoom"));
             var box = StrongholdSites.box(overworld, s);
-            // The shaft over the portal room is open to everyone, even inside someone's claim; elsewhere over the
-            // stronghold, the usual rules. The land itself can be claimed.
+            // Under the wilderness, the shaft over the portal room is open to everyone; once someone claims it,
+            // it's theirs like any other land (they can guard or charge for the End). The land can be claimed.
             var shaft = StrongholdSites.portalRoom(overworld, s);
             boolean hasShaft = !StrongholdSites.isNone(shaft);
             int rx = hasShaft ? (shaft.minX() + shaft.maxX()) / 2 : s.x(), rz = hasShaft ? (shaft.minZ() + shaft.maxZ()) / 2 : s.z();
@@ -75,7 +75,16 @@ public final class EndAccessSmoke {
             var test = new io.github.alexlacy.dominion.core.ClaimMap();
             test.forceClaim(owner, grid.cellOfBlock(rx, rz));
             test.forceClaim(owner, grid.cellOfBlock(ox, rz));
-            boolean digSurface, digDeep, digAway, useInShaft;
+            boolean digSurface, digDeep, digAway, useInShaft, wildSurface, wildDeep, wildUse;
+            var wild = new io.github.alexlacy.dominion.core.ClaimMap();
+            io.github.alexlacy.dominion.Territory.bind(wild, grid);
+            try {
+                wildSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, stranger);
+                wildDeep = io.github.alexlacy.dominion.Territory.canBreak(overworld, deep, stranger);
+                wildUse = io.github.alexlacy.dominion.Territory.canUse(overworld, deep, stranger);
+            } finally {
+                io.github.alexlacy.dominion.Territory.bind(realMap, grid);
+            }
             io.github.alexlacy.dominion.Territory.bind(test, grid);
             try {
                 digSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, stranger);
@@ -91,10 +100,11 @@ public final class EndAccessSmoke {
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
             out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, its land claimable %b; "
-                    + "with the shaft claimed by someone else, a stranger may dig it from the surface (y %d) %b, at its floor %b, open doors in it %b, "
-                    + "dig 16 blocks off the shaft %b; located from 400 blocks away %b%n",
-                    s.x(), s.z(), land, valid, portalRoom, box, claimable, surface.getY(), digSurface, digDeep, useInShaft, digAway, eyeFinds));
-            if (!land || !valid || !portalRoom || !claimable || !digSurface || !digDeep || !useInShaft || digAway || !eyeFinds) ok = false;
+                    + "unclaimed, a stranger may dig the shaft from the surface (y %d) %b, at its floor %b, open doors in it %b; "
+                    + "claimed by someone else (the owner controls the End): surface %b, floor %b, doors %b, 16 blocks off %b; located from 400 blocks away %b%n",
+                    s.x(), s.z(), land, valid, portalRoom, box, claimable, surface.getY(), wildSurface, wildDeep, wildUse, digSurface, digDeep, useInShaft, digAway, eyeFinds));
+            if (!land || !valid || !portalRoom || !claimable || !wildSurface || !wildDeep || !wildUse
+                    || digSurface || digDeep || useInShaft || digAway || !eyeFinds) ok = false;
         }
         return ok;
     }

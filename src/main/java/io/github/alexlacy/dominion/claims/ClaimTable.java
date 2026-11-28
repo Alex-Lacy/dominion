@@ -75,7 +75,6 @@ public final class ClaimTable {
         if (s == null) throw new IllegalStateException("not a Dominion world");
         ClaimMap map = s.state().map();
         UUID me = p.getUUID();
-        List<BoundingBox> rooms = Claims.strongholdRooms(p.level());
         int cb = s.layout().cellBlocks();
         CellPos here = Claims.cellAt(p.blockPosition());
         List<ClaimMapPayload.Cell> cells = new ArrayList<>();
@@ -108,10 +107,7 @@ public final class ClaimTable {
                                 + (missing.isEmpty() ? "\n§aYou have everything. Press Pay." : "\n§cStill needed:§f " + String.join(", ", missing) + ".");
                     }
                 }
-                if (overRoom(rooms, c, cb)) {
-                    biome += ", stronghold";
-                    detail += (detail.isEmpty() ? "" : "\n") + "§d" + Claims.STRONGHOLD;
-                }
+                // Strongholds aren't marked: whoever owns the land finds out with eyes of ender, like everyone else.
                 cells.add(new ClaimMapPayload.Cell(kind, biome, detail));
             }
         }
@@ -178,12 +174,5 @@ public final class ClaimTable {
         send(p, view(p, centre, atTable(p, table) ? table : null, new CellPos(msg.selX(), msg.selZ()), ""));
     }
 
-    private static boolean overRoom(List<BoundingBox> rooms, CellPos cell, int cb) {
-        int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;
-        for (BoundingBox box : rooms) {
-            if (box.minX() <= maxX && box.maxX() >= minX && box.minZ() <= maxZ && box.maxZ() >= minZ) return true;
-        }
-        return false;
-    }
 
 }

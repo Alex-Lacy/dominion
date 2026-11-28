@@ -429,6 +429,7 @@ public final class WorldgenSmoke {
         if (!checkVictory(a, out)) ok = false;
         if (!checkNutrition(level, out)) ok = false;
         if (!checkDeed(a, b, out)) ok = false;
+        if (!checkTreaty(level, a, b, out)) ok = false;
         if (!checkCreativeTab(out)) ok = false;
 
         // Saved form round-trips.
@@ -539,6 +540,50 @@ public final class WorldgenSmoke {
         return ok;
     }
 
+    /**
+     * Treaties: B can't touch A's land; after A writes a Passage treaty and B signs it, B may open A's wooden
+     * trapdoor but not a chest or a button, Trust adds those, Alliance adds breaking; tearing it up ends it.
+     */
+    private static boolean checkTreaty(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
+        var s = io.github.alexlacy.dominion.claims.Claims.session();
+        int cb = s.layout().cellBlocks();
+        var cell = s.state().map().cellsOf(a.getUUID()).iterator().next();
+        int x = cell.x() * cb + 3, z = cell.z() * cb + 3;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 2;
+        BlockPos trap = new BlockPos(x, y, z), chest = trap.east(), button = trap.east(2), dirt = trap.east(3);
+        level.setBlockAndUpdate(trap, net.minecraft.world.level.block.Blocks.OAK_TRAPDOOR.defaultBlockState());
+        level.setBlockAndUpdate(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(button, net.minecraft.world.level.block.Blocks.STONE_BUTTON.defaultBlockState());
+        level.setBlockAndUpdate(dirt, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        java.util.function.Supplier<String> probe = () -> (io.github.alexlacy.dominion.Territory.canUse(level, trap, b) ? "T" : "t")
+                + (io.github.alexlacy.dominion.Territory.canUse(level, chest, b) ? "C" : "c")
+                + (io.github.alexlacy.dominion.Territory.canUse(level, button, b) ? "B" : "b")
+                + (io.github.alexlacy.dominion.Territory.canBreak(level, dirt, b) ? "D" : "d");
+        String none = probe.get();
+        java.util.function.Function<String, String> treaty = tier -> {
+            a.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER));
+            String w = io.github.alexlacy.dominion.claims.Treaties.writeFor(a, b.getName().getString(), tier);
+            net.minecraft.world.item.ItemStack doc = net.minecraft.world.item.ItemStack.EMPTY;
+            for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
+                if (a.getInventory().getItem(i).is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get())) {
+                    doc = a.getInventory().getItem(i).copy();
+                    a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+                }
+            }
+            String byA = io.github.alexlacy.dominion.claims.Treaties.sign(a, doc);
+            String byB = io.github.alexlacy.dominion.claims.Treaties.sign(b, doc);
+            return (w.startsWith("Treaty written") && byA.contains("Give it") && byB.startsWith("Treaty signed") ? "" : "[" + w + " / " + byA + " / " + byB + "]") + probe.get();
+        };
+        String passage = treaty.apply("passage"), trust = treaty.apply("trust"), alliance = treaty.apply("alliance");
+        io.github.alexlacy.dominion.claims.Treaties.set(a.getUUID(), b.getUUID(), io.github.alexlacy.dominion.core.Treaty.Tier.NONE);
+        String ended = probe.get();
+        for (BlockPos p : java.util.List.of(trap, chest, button, dirt)) level.removeBlock(p, false);
+        boolean ok = none.equals("tcbd") && passage.equals("Tcbd") && trust.equals("TCBd") && alliance.equals("TCBD") && ended.equals("tcbd");
+        out.append("treaty (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
+                .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", ended ").append(ended).append(ok ? " ok" : " FAIL").append('\n');
+        return ok;
+    }
+
     private static boolean checkDeed(net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
         var s = io.github.alexlacy.dominion.claims.Claims.session();
         var map = s.state().map();
@@ -573,18 +618,21 @@ public final class WorldgenSmoke {
             }
         }
         String own = io.github.alexlacy.dominion.claims.DeedItem.redeem(a, deed);
-        String far = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
-        map.forceClaim(b.getUUID(), outside);
+        // B holds no land next to the cell: deeds work anywhere now.
         String taken = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
         boolean bHolds = b.getUUID().equals(map.owner(edge).orElse(null));
         String again = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
         map.forceClaim(a.getUUID(), edge);
-        map.release(outside);
         s.state().setDirty();
+        // A carried deed drops on death, keepInventory or not (dropDeeds is the keepInventory path).
+        a.getInventory().add(deed.copy());
+        int dropped = io.github.alexlacy.dominion.claims.DeedItem.dropDeeds(a);
+        boolean gone = true;
+        for (int i = 0; i < a.getInventory().getContainerSize(); i++) if (a.getInventory().getItem(i).is(io.github.alexlacy.dominion.claims.ClaimEvents.DEED.get())) gone = false;
         out.append("deed: without paper: ").append(noPaper).append(" | written: ").append(written).append(" | A uses it: ").append(own)
-                .append(" | B, not touching: ").append(far).append(" | B, touching: ").append(taken).append(" | again: ").append(again).append('\n');
+                .append(" | B, not touching: ").append(taken).append(" | again: ").append(again).append(" | dropped on death: ").append(dropped).append('\n');
         boolean ok = noPaper.contains("paper") && written.startsWith("Deed written") && !deed.isEmpty() && own.contains("yours to give")
-                && far.contains("doesn't touch") && taken.startsWith("The cell is yours") && bHolds && again.contains("void");
+                && taken.startsWith("The cell is yours") && bHolds && again.contains("void") && dropped == 1 && gone;
         if (!ok) out.append("deed: FAILED\n");
         return ok;
     }

@@ -214,9 +214,8 @@ public final class Claims {
         return null;
     }
 
-    static final String STRONGHOLD = "A stronghold lies under this land. You can claim it, but the shaft down to its End portal room stays open to everyone: anyone may dig it and open its doors.";
 
-    /** Does the cell lie over a stronghold's End portal room? It can be claimed, but the shaft stays open to all. */
+    /** Does the cell lie over a stronghold's End portal room? Whoever claims it controls the way to the End. */
     public static boolean overStronghold(net.minecraft.world.level.Level level, CellPos cell) {
         int cb = requireSession().layout().cellBlocks();
         int minX = cell.x() * cb, minZ = cell.z() * cb, maxX = minX + cb - 1, maxZ = minZ + cb - 1;

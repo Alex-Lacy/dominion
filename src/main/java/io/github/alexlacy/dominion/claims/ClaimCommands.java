@@ -145,7 +145,7 @@ public final class ClaimCommands {
         if (!p.isCreative()) Claims.take(p.getInventory(), paper, 1);
         var stack = DeedItem.create(p, cell);
         if (!p.getInventory().add(stack)) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), stack));
-        return "Deed written for the " + DeedItem.describe(cell) + ". The cell stays yours until someone else uses the deed; it must touch their land.";
+        return "Deed written for the " + DeedItem.describe(cell) + ". The cell stays yours until someone else uses the deed. Keep it safe: a carried deed drops when you die.";
     }
 
     private static int score(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

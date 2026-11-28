@@ -80,11 +80,12 @@ public final class Territory {
     /** canBreak without the creative-mode pass, to tell a creative player when they've skipped protection. */
     public static boolean canBreakAsSurvival(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level)) return true;
-        // The shaft down to a stronghold's End portal room stays open to everyone, claimed or not.
-        if (level instanceof net.minecraft.server.level.ServerLevel shaftLevel
+        // Under the wilderness, the shaft down to a stronghold's End portal room is open to everyone. Once
+        // someone claims the land, the portal room is theirs to guard (or charge for).
+        if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
                 && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true;
         Optional<UUID> owner = ownerAt(pos);
-        if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
+        if (owner.isPresent()) return allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
         return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
     }
@@ -93,7 +94,7 @@ public final class Territory {
     public static boolean canPlace(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level) || bypass(actor)) return true;
         Optional<UUID> owner = ownerAt(pos);
-        if (owner.isPresent()) return actor != null && owner.get().equals(actor.getUUID());
+        if (owner.isPresent()) return allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
         if (!wildernessRules(level)) return true;
         return !(level.getBlockEntity(pos) instanceof net.minecraft.world.Container);
     }
@@ -101,10 +102,29 @@ public final class Territory {
     /** May the actor open, press or use the block at pos (chests, doors, buttons, beds)? Owner only, in a claim. */
     public static boolean canUse(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level) || bypass(actor)) return true;
-        if (level instanceof net.minecraft.server.level.ServerLevel shaftLevel
+        if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
                 && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true; // doors on the way to the End
         Optional<UUID> owner = ownerAt(pos);
-        return owner.isEmpty() || (actor != null && owner.get().equals(actor.getUUID()));
+        return owner.isEmpty() || allowed(owner.get(), actor, needed(level, pos));
+    }
+
+    /** The treaty tier a visitor needs to use the block at pos: wooden doors need Passage, controls and storage Trust. */
+    public static io.github.alexlacy.dominion.core.Treaty.Tier needed(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS) || state.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS)
+                || state.is(net.minecraft.tags.BlockTags.FENCE_GATES)) return io.github.alexlacy.dominion.core.Treaty.Tier.PASSAGE;
+        if (state.is(net.minecraft.tags.BlockTags.BUTTONS) || state.is(net.minecraft.world.level.block.Blocks.LEVER)) return io.github.alexlacy.dominion.core.Treaty.Tier.TRUST;
+        if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container) return io.github.alexlacy.dominion.core.Treaty.Tier.TRUST;
+        if (level instanceof net.minecraft.world.level.Level l && state.getMenuProvider(l, pos) != null) return io.github.alexlacy.dominion.core.Treaty.Tier.TRUST;
+        return io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE;
+    }
+
+    /** The owner, or someone whose treaty with the owner reaches the needed tier. */
+    public static boolean allowed(UUID owner, @Nullable Entity actor, io.github.alexlacy.dominion.core.Treaty.Tier needed) {
+        if (actor == null) return false;
+        if (owner.equals(actor.getUUID())) return true;
+        return actor instanceof net.minecraft.world.entity.player.Player
+                && io.github.alexlacy.dominion.claims.Treaties.tier(owner, actor.getUUID()).atLeast(needed);
     }
 
     /**
@@ -118,6 +138,8 @@ public final class Territory {
         Optional<UUID> owner = ownerAt(victim.blockPosition());
         if (owner.isEmpty()) return true;
         if (owner.get().equals(attacker.getUUID())) return true;
+        // An ally (Alliance treaty) may tend and cull the owner's animals, but not hurt players there.
+        if (!(victim instanceof net.minecraft.world.entity.player.Player) && allowed(owner.get(), attacker, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE)) return true;
         // An outsider: may hurt only trespassing players (not the owner, not non-player things in the claim).
         return victim instanceof net.minecraft.world.entity.player.Player && !owner.get().equals(victim.getUUID());
     }
@@ -134,7 +156,7 @@ public final class Territory {
         if (target instanceof net.minecraft.world.item.trading.Merchant) return true;
         if (target instanceof net.minecraft.world.entity.TamableAnimal t && actor instanceof net.minecraft.world.entity.LivingEntity le && t.isOwnedBy(le)) return true;
         Optional<UUID> owner = ownerAt(target.blockPosition());
-        return owner.isEmpty() || (actor != null && owner.get().equals(actor.getUUID()));
+        return owner.isEmpty() || allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
     }
 
     /** Would a tree growing at pos reach into someone else's land? Checks a few blocks around it. */
