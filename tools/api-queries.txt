@@ -1,10 +1,8 @@
-net/minecraft/world/level/levelgen/structure/placement/RandomSpreadStructurePlacement
-method:net/minecraft/world/level/levelgen/structure/placement/RandomSpreadStructurePlacement:getPotentialStructureChunk
-grep:net/minecraft/world/level/levelgen/structure/placement/StructurePlacement:salt|frequency|protected|public
-grep:net/minecraft/world/level/levelgen/structure/placement/RandomSpreadType:evaluate|public
-grep:net/minecraft/world/level/levelgen/WorldgenRandom:setLargeFeatureWithSalt|public WorldgenRandom
-method:net/minecraft/world/level/chunk/ChunkGenerator:getNearestGeneratedStructure
-data:data/minecraft/worldgen/structure_set/villages.json
-data:data/minecraft/worldgen/structure_set/woodland_mansions.json
+grep:net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement:salt|frequency|public|protected
+data:data/minecraft/worldgen/structure_set/desert_pyramids.json
+data:data/minecraft/worldgen/structure_set/igloos.json
+data:data/minecraft/worldgen/structure_set/jungle_temples.json
+data:data/minecraft/worldgen/structure_set/swamp_huts.json
+data:data/minecraft/worldgen/structure_set/pillager_outposts.json
+data:data/minecraft/worldgen/structure_set/trail_ruins.json
 data:data/minecraft/worldgen/structure_set/buried_treasures.json
-datagrep:^data/minecraft/worldgen/structure_set/.*\.json$
