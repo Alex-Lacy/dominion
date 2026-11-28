@@ -145,7 +145,7 @@ public final class ClaimCommands {
         if (!p.isCreative() && Claims.count(p.getInventory(), paper) < 1) return "Writing a deed takes a sheet of paper.";
         if (!p.isCreative()) Claims.take(p.getInventory(), paper, 1);
         var stack = DeedItem.create(p, cell);
-        if (!p.getInventory().add(stack)) p.drop(stack, false);
+        if (!p.getInventory().add(stack)) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), stack));
         return "Deed written for the " + DeedItem.describe(cell) + ". The cell stays yours until someone else uses the deed; it must touch their land.";
     }
 
