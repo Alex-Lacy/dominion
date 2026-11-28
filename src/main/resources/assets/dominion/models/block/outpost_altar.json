@@ -2,11 +2,12 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "particle": "minecraft:block/purpur_block",
-    "base": "minecraft:block/purpur_block",
-    "pillar": "minecraft:block/purpur_pillar",
-    "top": "minecraft:block/lodestone_top",
-    "gold": "minecraft:block/amethyst_block"
+    "particle": "minecraft:block/end_stone_bricks",
+    "base": "minecraft:block/end_stone_bricks",
+    "pillar": "minecraft:block/netherite_block",
+    "top": "minecraft:block/end_stone",
+    "gold": "minecraft:block/sculk",
+    "tip": "minecraft:block/beacon"
   },
   "elements": [
     {
@@ -215,7 +216,7 @@
             9,
             9
           ],
-          "texture": "#gold"
+          "texture": "#tip"
         },
         "north": {
           "uv": [
@@ -224,7 +225,7 @@
             9,
             5
           ],
-          "texture": "#gold"
+          "texture": "#tip"
         },
         "south": {
           "uv": [
@@ -233,7 +234,7 @@
             9,
             5
           ],
-          "texture": "#gold"
+          "texture": "#tip"
         },
         "west": {
           "uv": [
@@ -242,7 +243,7 @@
             9,
             5
           ],
-          "texture": "#gold"
+          "texture": "#tip"
         },
         "east": {
           "uv": [
@@ -251,7 +252,7 @@
             9,
             5
           ],
-          "texture": "#gold"
+          "texture": "#tip"
         }
       }
     }

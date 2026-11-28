@@ -41,6 +41,9 @@ jobs:
       - name: Build and run unit tests
         run: ./gradlew build
 
+      - name: Check every model texture exists
+        run: tools/check-textures.sh
+
       - name: Run in-game tests (headless game test server)
         run: ./gradlew runGameTestServer
 
