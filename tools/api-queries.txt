@@ -1,6 +1,3 @@
-grep:net/minecraft/client/input/KeyEvent:private final|public int
-method:net/minecraft/client/gui/screens/Screen:keyPressed
-method:net/minecraft/client/KeyboardHandler:keyPress
-grep:net/neoforged/neoforge/client/event/ScreenEvent$KeyPressed:public
-grep:net/neoforged/neoforge/client/event/ScreenEvent$KeyPressed$Pre:public
-grep:net/neoforged/neoforge/client/event/ScreenEvent$KeyInput:public
+code:net/minecraft/client/input/KeyEvent
+method:com/mojang/blaze3d/platform/InputConstants:getKey
+grep:net/minecraft/client/gui/screens/Screen:public static boolean|hasShift|minecraft
