@@ -111,7 +111,7 @@ jobs:
           case "$TAG" in *-*) PRE=--prerelease ;; *) PRE= ;; esac
           # What's new: commit titles since the last published build (API-query commits left out).
           git fetch --tags --quiet || true
-          PREV=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" --jq '.[0].tag_name' 2>/dev/null || true)
+          PREV=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" --jq 'sort_by(.created_at) | last | .tag_name' 2>/dev/null || true)
           if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then RANGE="$PREV..$GITHUB_SHA"; else RANGE="-15 $GITHUB_SHA"; fi
           CHANGES=$(git log --no-merges --pretty='- %s' $RANGE | grep -v -i '^- API queries' | head -40)
           [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last build} (rebuild)."
