@@ -161,6 +161,7 @@ public class TradingPostBlockEntity extends BlockEntity {
     }
 
     private void swap() {
+        if (level instanceof ServerLevel sl) TradeLog.record(sl.getServer(), owner, visitor);
         swapping = true;
         for (int i = 0; i < SIDE; i++) {
             ItemStack a = owner.getItem(i);

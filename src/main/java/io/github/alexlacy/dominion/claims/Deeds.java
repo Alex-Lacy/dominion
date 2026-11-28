@@ -60,16 +60,33 @@ public final class Deeds {
         if (stack.isEmpty()) return;
         List<ItemStack> deeds = new ArrayList<>();
         collect(stack, deeds, 0);
+        List<ItemStack> stones = new ArrayList<>();
         for (ItemStack d : deeds) {
             if (d.is(ClaimEvents.TREATY.get())) Treaties.destroyed(d, item.level().getServer());
+            else if (isStone(d)) stones.add(d.copy());
             else destroyed(d, item.level().getServer());
         }
+        // Stones can't burn or blow up (see onJoin), but the void still takes them: send them back to whoever dropped them.
+        if (!stones.isEmpty() && item.getOwner() instanceof ServerPlayer thrower) {
+            Parcels.send(item.level().getServer(), thrower.getUUID(), stones, "your stone, which fell out of the world");
+        }
+    }
+
+    static boolean isStone(ItemStack s) {
+        return s.is(ClaimEvents.FOUNDING_STONE.get()) || s.is(ClaimEvents.OUTPOST_STONE.get());
+    }
+
+    /** A dropped Founding or Outpost Stone is indestructible: no fire, lava, cactus, explosion or despawning. */
+    static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity item) || !isStone(item.getItem())) return;
+        item.setInvulnerable(true);
+        item.setUnlimitedLifetime();
     }
 
     /** Deeds and treaty copies in a stack, including inside bundles and shulker boxes (and those inside them). */
     static void collect(ItemStack stack, List<ItemStack> out, int depth) {
         if (stack.isEmpty() || depth > 4) return;
-        if (stack.is(ClaimEvents.DEED.get()) || stack.is(ClaimEvents.TREATY.get())) out.add(stack);
+        if (stack.is(ClaimEvents.DEED.get()) || stack.is(ClaimEvents.TREATY.get()) || isStone(stack)) out.add(stack);
         var container = stack.get(DataComponents.CONTAINER);
         if (container != null) container.nonEmptyItemCopyStream().forEach(s -> collect(s, out, depth + 1));
         var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);

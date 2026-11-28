@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["#minecraft:signs", "minecraft:paper", "minecraft:ink_sac"],
+  "result": {"id": "dominion:market_board"}
+}

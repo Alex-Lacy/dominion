@@ -433,6 +433,7 @@ public final class WorldgenSmoke {
         if (!checkCreativeTab(out)) ok = false;
         if (!checkTradingPost(level, a, b, out)) ok = false;
         if (!checkSiege(level, a, b, out)) ok = false;
+        if (!checkStonesAndVillagers(level, a, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -605,6 +606,7 @@ public final class WorldgenSmoke {
         boolean swapped = post.ownerSide().getItem(0).is(net.minecraft.world.item.Items.EMERALD) && post.ownerSide().getItem(1).is(net.minecraft.world.item.Items.DIRT)
                 && post.visitorSide().getItem(0).is(net.minecraft.world.item.Items.DIAMOND) && post.visitorSide().getItem(0).getCount() == 3
                 && !post.ownerAccepts() && !post.visitorAccepts();
+        boolean logged = !io.github.alexlacy.dominion.claims.TradeLog.recent(level.getServer()).isEmpty();
         boolean openWhile = post.open();
         ma.removed(a);
         mb.removed(b);
@@ -625,8 +627,8 @@ public final class WorldgenSmoke {
         boolean codecOk = io.github.alexlacy.dominion.claims.Parcels.Data.CODEC.encodeStart(ops, data).result().isPresent();
         b.getInventory().clearContent();
         boolean ok = placeOk && visitorMayOpen && joinA == null && joinB == null && joinC != null && slotsOk && fresh != null && first == null && aHeld
-                && cleared && swapped && openWhile && closed && joinC2 != null && waiting == 1 && got == 3 && after == 0 && codecOk;
-        out.append("trading post: border ").append(onBorder == null ? "ok" : onBorder).append(", inside refused ").append(inside != null)
+                && cleared && swapped && openWhile && closed && joinC2 != null && waiting == 1 && got == 3 && after == 0 && codecOk && logged;
+        out.append("trading post: market board ").append(logged ? io.github.alexlacy.dominion.claims.TradeLog.recent(level.getServer()).get(0) : "EMPTY").append("; border ").append(onBorder == null ? "ok" : onBorder).append(", inside refused ").append(inside != null)
                 .append(", visitor may open ").append(visitorMayOpen).append(", third trader refused ").append(joinC != null)
                 .append(", side-only slots ").append(slotsOk).append(", fresh accept refused ").append(fresh != null)
                 .append(", change clears accepts ").append(cleared).append(", swapped ").append(swapped)
@@ -691,8 +693,8 @@ public final class WorldgenSmoke {
         int hours = io.github.alexlacy.dominion.DominionConfig.SIEGE_HOURS.getAsInt();
         c1.supplies().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, Math.min(64, perHour * hours)));
         c1.supplies().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, Math.max(0, Math.min(64, perHour * hours - 64))));
-        c1.advance(level, 3600);
-        boolean halfway = c1.progress() == 3600 && a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
+        c1.advance(level, (long) hours * 1800);
+        boolean halfway = c1.progress() == (long) hours * 1800 && a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
         c1.advance(level, (long) hours * 3600);
         boolean taken = b.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
         boolean campGone = !level.getBlockState(at).is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get());
@@ -720,9 +722,42 @@ public final class WorldgenSmoke {
                 && cooldown != null && starved && brokenEnds;
         out.append("siege: in land refused ").append(inside != null).append(", by the owner refused ").append(byOwner != null)
                 .append(", beside A's cell ").append(okHere == null ? "ok" : okHere).append(", second camp refused ").append(second != null)
-                .append(", after 1h still A's ").append(halfway).append(", after ").append(hours).append("h taken ").append(taken)
+                .append(", halfway still A's ").append(halfway).append(", after ").append(hours).append("h taken ").append(taken)
                 .append(" (camp gone ").append(campGone).append(", deed owed ").append(deedOwed).append("), then cooldown ").append(cooldown != null)
                 .append(", no food collapses ").append(starved).append(", broken ends it ").append(brokenEnds).append(ok ? " ok" : " FAIL").append('\n');
+        return ok;
+    }
+
+
+    /** A dropped Founding Stone can't be hurt or despawn; a villager in A's land takes a little off A's prices. */
+    private static boolean checkStonesAndVillagers(ServerLevel level, net.minecraft.server.level.ServerPlayer a, StringBuilder out) {
+        var stone = new net.minecraft.world.entity.item.ItemEntity(level, a.getX(), a.getY() + 1, a.getZ(),
+                new net.minecraft.world.item.ItemStack(io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_STONE.get()));
+        level.addFreshEntity(stone);
+        boolean safe = stone.isInvulnerable();
+        stone.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+        stone.discard();
+        var s = io.github.alexlacy.dominion.claims.Claims.session();
+        int cb = s.layout().cellBlocks();
+        var cell = s.state().map().cellsOf(a.getUUID()).iterator().next();
+        int x = cell.x() * cb + cb / 2, z = cell.z() * cb + cb / 2;
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        double before = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID());
+        var v = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        boolean spawned = v != null;
+        double after = before;
+        if (v != null) {
+            v.setPos(x + 0.5, y, z + 0.5);
+            level.addFreshEntity(v);
+            io.github.alexlacy.dominion.claims.Villagers.scan(level);
+            after = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID());
+            v.discard();
+            io.github.alexlacy.dominion.claims.Villagers.clear();
+        }
+        boolean ok = safe && spawned && after < before;
+        out.append("stones: dropped Founding Stone invulnerable ").append(safe).append("; villagers: A's price factor ")
+                .append(String.format("%.2f -> %.2f", before, after)).append(" with a villager").append(ok ? " ok" : " FAIL").append('\n');
         return ok;
     }
 

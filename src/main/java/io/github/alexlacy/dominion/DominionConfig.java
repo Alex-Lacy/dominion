@@ -83,6 +83,14 @@ public final class DominionConfig {
             .comment("While an altar is away past its grace time, its land loses one cell every this many real hours (bought cells first).")
             .defineInRange("altarDecayHours", 24, 1, 24 * 30);
 
+    public static final ModConfigSpec.IntValue VILLAGER_DISCOUNT = BUILDER
+            .comment("Each villager living in your land takes this many percent off your claim prices (0 = off).")
+            .defineInRange("villagerDiscount", 2, 0, 20);
+
+    public static final ModConfigSpec.IntValue VILLAGER_DISCOUNT_MAX = BUILDER
+            .comment("The most villagers can take off your claim prices, in percent.")
+            .defineInRange("villagerDiscountMax", 20, 0, 90);
+
     public static final ModConfigSpec.BooleanValue SIEGE_CAMPS = BUILDER
             .comment("Siege camps (for testing): a camp in the wilderness beside someone's bought cell takes it after siegeHours of the",
                     "defender's (or an Alliance ally's) online time, eating siegeFoodPerHour food each hour. Off: camps can't be set and stop.")
@@ -90,11 +98,11 @@ public final class DominionConfig {
 
     public static final ModConfigSpec.IntValue SIEGE_HOURS = BUILDER
             .comment("Hours of the defender's online time a siege camp needs to take its cell.")
-            .defineInRange("siegeHours", 2, 1, 48);
+            .defineInRange("siegeHours", 1, 1, 48);
 
     public static final ModConfigSpec.IntValue SIEGE_FOOD_PER_HOUR = BUILDER
             .comment("Food items a siege camp eats from its supplies at the start of each hour of progress. Out of food, it collapses.")
-            .defineInRange("siegeFoodPerHour", 16, 0, 576);
+            .defineInRange("siegeFoodPerHour", 48, 0, 576);
 
     public static final ModConfigSpec.IntValue SIEGE_COOLDOWN_HOURS = BUILDER
             .comment("After a siege ends, real hours before the attacker may start another, and before the defender can be besieged again.")

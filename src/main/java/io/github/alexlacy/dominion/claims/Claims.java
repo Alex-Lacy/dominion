@@ -91,6 +91,7 @@ public final class Claims {
         ClaimLayout l = survey.layout();
         ClaimQuote quotes = new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed());
         quotes.setScale(() -> io.github.alexlacy.dominion.DominionConfig.CLAIM_PRICE_SCALE.getAsDouble());
+        quotes.setDiscount(Villagers::factor);
         session = new Session(state, survey, quotes, overworld.getSeed());
         Territory.bind(state.map(), l.grid());
         Dominion.LOGGER.info("Dominion protection: claims {}, wilderness rules {} (config/dominion-synced.toml: claimProtection, wildernessRules)",

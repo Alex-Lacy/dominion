@@ -20,6 +20,13 @@ public class FoundingAltarBlock extends Block {
         super(properties);
     }
 
+    /** Only a pickaxe lifts an altar (by hand it would break and lose the stone). */
+    @Override
+    protected float getDestroyProgress(BlockState state, net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos) {
+        if (!player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES)) return 0;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;

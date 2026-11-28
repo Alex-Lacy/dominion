@@ -46,8 +46,12 @@ public final class ClaimEvents {
     /** Siege camps: behind the siegeCamps config switch (see io.github.alexlacy.dominion.siege.Sieges). */
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.alexlacy.dominion.siege.SiegeCampBlock> SIEGE_CAMP =
             BLOCKS.registerBlock("siege_camp", io.github.alexlacy.dominion.siege.SiegeCampBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.PODZOL)
-                    .strength(2.0f).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion().lightLevel(st -> 15));
+                    .strength(5.0f, 6.0f).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion().lightLevel(st -> 15));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> SIEGE_CAMP_ITEM = ITEMS.registerSimpleBlockItem("siege_camp", SIEGE_CAMP);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<TradeLog.BoardBlock> MARKET_BOARD =
+            BLOCKS.registerBlock("market_board", TradeLog.BoardBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
+                    .strength(2.0f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> MARKET_BOARD_ITEM = ITEMS.registerSimpleBlockItem("market_board", MARKET_BOARD);
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Dominion.MODID);
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<ClaimTableBlockEntity>> CLAIM_TABLE_ENTITY =
@@ -81,12 +85,14 @@ public final class ClaimEvents {
             Claims.stop();
             Treaties.stop();
             ClaimTable.clear();
+            Villagers.clear();
             TerritoryOutline.clear();
             TerritorySync.clear();
         });
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(DeedItem::onDeath);
         gameBus.addListener(Deeds::onLeave);
+        gameBus.addListener(Deeds::onJoin);
         gameBus.addListener(Deeds::onTick);
         gameBus.addListener(Treaties::register);
         gameBus.addListener(ClaimEvents::onLogin);
@@ -120,6 +126,7 @@ public final class ClaimEvents {
         TerritorySync.tick(server);
         if (Claims.session() == null || server.getTickCount() % 100 != 0) return;
         var level = server.overworld();
+        if (server.getTickCount() % 600 == 0) Villagers.scan(level);
         Wilderness.of(level).decay(level, level.getGameTime());
     }
 

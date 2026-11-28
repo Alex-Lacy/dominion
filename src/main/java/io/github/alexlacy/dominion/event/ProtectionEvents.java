@@ -35,6 +35,8 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onInteractEntity);
         bus.addListener(ProtectionEvents::onTrample);
         bus.addListener(ProtectionEvents::onProjectileHit);
+        bus.addListener(ProtectionEvents::onFallingLanded);
+        bus.addListener(ProtectionEvents::onCartTick);
     }
 
     /** Game time each creative player last saw the "survival can't break this" reminder. */
@@ -288,5 +290,39 @@ public final class ProtectionEvents {
 
     static void onEnderPearl(EntityTeleportEvent.EnderPearl event) {
         // Allowed by design: landing in foreign land makes the player a trespasser (PvP rules apply).
+    }
+
+    /**
+     * Sand, gravel, anvils and the like that fall into a claim they didn't start in break into items instead of
+     * landing (the block is placed just before the falling entity leaves, so it's taken back here).
+     */
+    static void onFallingLanded(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity fall)
+                || !(event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) || !Territory.rulesApply(level)) return;
+        if (fall.getRemovalReason() != Entity.RemovalReason.DISCARDED) return; // landing discards it; unloading doesn't count
+        net.minecraft.core.BlockPos at = fall.blockPosition();
+        if (!Territory.isClaimed(at) || Territory.sameOwner(fall.getStartPos(), at)) return;
+        if (!level.getBlockState(at).is(fall.getBlockState().getBlock())) return;
+        level.removeBlock(at, false);
+        net.minecraft.world.level.block.Block.dropResources(fall.getBlockState(), level, at);
+    }
+
+    /** TNT and hopper minecarts can't roll into a claim other than the one they were set down in. */
+    static void onCartTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        Entity e = event.getEntity();
+        if (e.level().isClientSide() || (e.getType() != net.minecraft.world.entity.EntityTypes.TNT_MINECART
+                && e.getType() != net.minecraft.world.entity.EntityTypes.HOPPER_MINECART)) return;
+        if (!Territory.rulesApply(e.level())) return;
+        var data = e.getPersistentData();
+        String here = Territory.ownerAt(e.blockPosition()).map(java.util.UUID::toString).orElse("");
+        if (!data.contains("dominion_home")) {
+            data.putString("dominion_home", here);
+            return;
+        }
+        String home = data.getStringOr("dominion_home", "");
+        if (here.isEmpty() || here.equals(home)) return;
+        // Over the border: back to where it was last tick, stopped.
+        e.setPos(e.xo, e.yo, e.zo);
+        e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
     }
 }

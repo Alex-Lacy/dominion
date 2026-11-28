@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "dominion:block/market_board"
+    }
+  }
+}

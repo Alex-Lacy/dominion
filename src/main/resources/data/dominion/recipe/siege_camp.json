@@ -5,7 +5,7 @@
   "key": {
     "W": "minecraft:white_wool",
     "B": "#minecraft:banners",
-    "I": "minecraft:iron_ingot",
+    "I": "minecraft:iron_block",
     "C": "minecraft:campfire",
     "H": "minecraft:chest"
   },
