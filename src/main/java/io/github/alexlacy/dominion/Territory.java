@@ -207,6 +207,10 @@ public final class Territory {
             // people it isn't after: one led onto someone else's land by a player can't blow it open.
             if (owner.isEmpty()) return true;
             Entity target = cause instanceof net.minecraft.world.entity.Mob m ? m.getTarget() : null;
+            if (!(target instanceof net.minecraft.world.entity.player.Player)) {
+                // Not chasing anyone (or a ghast's fireball): the nearest player stands in for whoever it was after.
+                target = cause.level().getNearestPlayer(center.x, center.y, center.z, 16, false);
+            }
             return !(target instanceof net.minecraft.world.entity.player.Player p) || owner.get().equals(p.getUUID());
         }
         if (owner.isEmpty()) return false;

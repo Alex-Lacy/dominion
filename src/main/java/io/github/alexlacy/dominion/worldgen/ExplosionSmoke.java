@@ -129,7 +129,10 @@ public final class ExplosionSmoke {
     private static Entity creeper(ServerLevel level, BlockPos at, net.minecraft.world.entity.LivingEntity target) {
         var c = EntityTypes.CREEPER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         c.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-        if (target != null) c.setTarget(target);
+        if (target != null) {
+            c.setTarget(target);
+            if (c.getTarget() != target) io.github.alexlacy.dominion.Dominion.LOGGER.warn("Explosion smoke: creeper target not kept ({})", c.getTarget());
+        }
         return c;
     }
 }
