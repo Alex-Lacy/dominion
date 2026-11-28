@@ -596,7 +596,7 @@ public final class WorldgenSmoke {
         int cb = s.layout().cellBlocks();
         io.github.alexlacy.dominion.core.CellPos edge = null, target = null, beyond = null;
         for (var c : map.cellsOf(a.getUUID())) {
-            var e1 = new io.github.alexlacy.dominion.core.CellPos(c.x() + 1, c.z()), e2 = new io.github.alexlacy.dominion.core.CellPos(c.x() + 2, c.z());
+            var e1 = new io.github.alexlacy.dominion.core.CellPos(c.x() + 1, c.z()); var e2 = new io.github.alexlacy.dominion.core.CellPos(c.x() + 2, c.z());
             if (map.owner(e1).isEmpty() && map.owner(e2).isEmpty()) {
                 edge = c; target = e1; beyond = e2;
                 break;
