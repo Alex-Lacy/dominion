@@ -568,7 +568,6 @@ public final class WorldgenSmoke {
         return ok;
     }
 
-    private static boolean checkDeed(net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
 
     /** Every registered dominion: item is in the Dominion creative tab, and every token mob has a spawn egg. */
     private static boolean checkCreativeTab(StringBuilder out) {
