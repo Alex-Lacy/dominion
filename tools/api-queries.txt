@@ -1,5 +1,6 @@
-grep:net/minecraft/world/item/SpawnEggItem:public
-grep:net/minecraft/world/item/Item$Properties:spawnEgg|public net
-grep:net/minecraft/world/item/CreativeModeTab$Builder:public
-grep:net/minecraft/world/item/CreativeModeTab$Output:public
-find:SpawnEgg
+grep:net/minecraft/client/input/KeyEvent:private final|public int
+method:net/minecraft/client/gui/screens/Screen:keyPressed
+method:net/minecraft/client/KeyboardHandler:keyPress
+grep:net/neoforged/neoforge/client/event/ScreenEvent$KeyPressed:public
+grep:net/neoforged/neoforge/client/event/ScreenEvent$KeyPressed$Pre:public
+grep:net/neoforged/neoforge/client/event/ScreenEvent$KeyInput:public
