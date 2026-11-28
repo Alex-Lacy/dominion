@@ -11,7 +11,8 @@
     "HopperBlockEntityMixin",
     "NetherPortalBlockMixin",
     "PortalForcerMixin",
-    "RaidsMixin"
+    "RaidsMixin",
+    "RandomSpreadStructurePlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1
