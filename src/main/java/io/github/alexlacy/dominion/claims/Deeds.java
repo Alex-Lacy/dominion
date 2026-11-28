@@ -79,7 +79,12 @@ public final class Deeds {
     /** A dropped Founding or Outpost Stone is indestructible: no fire, lava, cactus, explosion or despawning. */
     static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity item) || !isStone(item.getItem())) return;
-        item.setUnlimitedLifetime(); // the item's damage_resistant component (see ClaimEvents) keeps fire, lava, cactus and blasts off it
+        item.setUnlimitedLifetime();
+    }
+
+    /** Nothing hurts a dropped stone: fire, lava, cactus, explosions. (The void still takes it; see onLeave.) */
+    static void onStoneHurt(net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent event) {
+        if (event.getEntity() instanceof ItemEntity item && isStone(item.getItem())) event.setInvulnerable(true);
     }
 
     /** Deeds and treaty copies in a stack, including inside bundles and shulker boxes (and those inside them). */

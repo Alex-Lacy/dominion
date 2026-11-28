@@ -734,7 +734,7 @@ public final class WorldgenSmoke {
         var stone = new net.minecraft.world.entity.item.ItemEntity(level, a.getX(), a.getY() + 1, a.getZ(),
                 new net.minecraft.world.item.ItemStack(io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_STONE.get()));
         level.addFreshEntity(stone);
-        boolean safe = stone.getItem().has(net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT);
+        boolean safe = !stone.hurtServer(level, level.damageSources().lava(), 100f) && stone.isAlive();
         stone.setItem(net.minecraft.world.item.ItemStack.EMPTY);
         stone.discard();
         var s = io.github.alexlacy.dominion.claims.Claims.session();
