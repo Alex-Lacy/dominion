@@ -37,6 +37,9 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onProjectileHit);
     }
 
+    /** Game time each creative player last saw the "survival can't break this" reminder. */
+    private static final java.util.Map<java.util.UUID, Long> CREATIVE_NOTE = new java.util.HashMap<>();
+
     static void onBreak(BreakBlockEvent event) {
         if (!Territory.canBreak(event.getLevel(), event.getPos(), event.getPlayer())) {
             event.setNotifyClient(true);
@@ -48,7 +51,15 @@ public final class ProtectionEvents {
         } else {
             if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p && p.isCreative()
                     && !Territory.canBreakAsSurvival(event.getLevel(), event.getPos(), p)) {
-                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Creative: protection skipped. In survival this block can't be broken here.").withStyle(net.minecraft.ChatFormatting.YELLOW));
+                // A reminder for whoever builds in creative, at most once every 10 seconds, so it doesn't read as an error.
+                long now = p.level().getGameTime();
+                Long last = CREATIVE_NOTE.get(p.getUUID());
+                if (last == null || now - last >= 200) {
+                    CREATIVE_NOTE.put(p.getUUID(), now);
+                    p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                            (Territory.isClaimed(event.getPos()) ? "Creative mode: you can break blocks here. Survival players can't (claimed land)."
+                                    : "Creative mode: you can break blocks here. Survival players can't (wilderness).")).withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
             }
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
                     && !Territory.isClaimed(event.getPos())) {
