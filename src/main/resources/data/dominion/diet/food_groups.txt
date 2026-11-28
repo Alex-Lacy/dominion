@@ -1,0 +1,67 @@
+# Food groups for nutritional variety: "<item> <group>..." (grain, vegetable, fruit, meat, fish, sweet, or none).
+# "#<item tag> <group>..." lines are the fallback for foods not listed, such as other mods' foods.
+# Servers can add or change lines with dietFoodOverrides in config/dominion-synced.toml.
+
+minecraft:bread grain
+minecraft:cookie grain sweet
+minecraft:cake grain sweet
+
+minecraft:carrot vegetable
+minecraft:golden_carrot vegetable
+minecraft:potato vegetable
+minecraft:baked_potato vegetable
+minecraft:beetroot vegetable
+minecraft:beetroot_soup vegetable
+minecraft:mushroom_stew vegetable
+minecraft:suspicious_stew vegetable
+minecraft:dried_kelp vegetable
+minecraft:pumpkin_pie vegetable sweet
+
+minecraft:apple fruit
+minecraft:golden_apple fruit
+minecraft:enchanted_golden_apple fruit
+minecraft:melon_slice fruit
+minecraft:sweet_berries fruit
+minecraft:glow_berries fruit
+minecraft:chorus_fruit fruit
+
+minecraft:beef meat
+minecraft:cooked_beef meat
+minecraft:porkchop meat
+minecraft:cooked_porkchop meat
+minecraft:mutton meat
+minecraft:cooked_mutton meat
+minecraft:chicken meat
+minecraft:cooked_chicken meat
+minecraft:rabbit meat
+minecraft:cooked_rabbit meat
+minecraft:rabbit_stew meat vegetable
+
+minecraft:cod fish
+minecraft:cooked_cod fish
+minecraft:salmon fish
+minecraft:cooked_salmon fish
+minecraft:tropical_fish fish
+minecraft:pufferfish fish
+
+minecraft:honey_bottle sweet
+
+minecraft:rotten_flesh none
+minecraft:spider_eye none
+minecraft:poisonous_potato none
+
+#c:foods/food_poisoning none
+#c:foods/cookie grain sweet
+#c:foods/bread grain
+#c:foods/dough grain
+#c:foods/pie sweet
+#c:foods/candy sweet
+#c:foods/fruit fruit
+#c:foods/berry fruit
+#c:foods/golden fruit
+#c:foods/vegetable vegetable
+#c:foods/soup vegetable
+#c:foods/raw_meat meat
+#c:foods/cooked_meat meat
+#c:foods/raw_fish fish
+#c:foods/cooked_fish fish

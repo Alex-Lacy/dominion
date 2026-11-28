@@ -427,6 +427,7 @@ public final class WorldgenSmoke {
         if (!checkNewcomerAtSpawn(level, out)) ok = false;
         if (!checkOutpost(level, plan, a, out)) ok = false;
         if (!checkVictory(a, out)) ok = false;
+        if (!checkNutrition(level, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -509,6 +510,49 @@ public final class WorldgenSmoke {
                 .append("; from 40 blocks away: ").append(far == null ? "PAID" : far).append('\n');
         if (paid != null || after != mine + 1 || far == null || atFar || other == null || storageSeen != 1 || !barrelEmptied) ok = false;
         level.removeBlock(table, false);
+        return ok;
+    }
+
+    /**
+     * Nutritional variety: every vanilla food has a group; a steak-only diet goes bland (less saturation, no
+     * bonus), all six groups thrive (+6 max health), and a real use-item event for bread is counted.
+     */
+    private static boolean checkNutrition(ServerLevel level, StringBuilder out) {
+        java.util.List<String> unknown = new java.util.ArrayList<>();
+        int foods = 0;
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var stack = new net.minecraft.world.item.ItemStack(item);
+            if (stack.get(net.minecraft.core.component.DataComponents.FOOD) == null) continue;
+            foods++;
+            if (io.github.alexlacy.dominion.diet.FoodGroups.of(stack) == null) unknown.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+        }
+        var c = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-smoke-diet".getBytes()), "smoke_diet"));
+        io.github.alexlacy.dominion.diet.Nutrition.reset(c);
+        var meat = java.util.Set.of(io.github.alexlacy.dominion.core.Diet.Group.MEAT);
+        io.github.alexlacy.dominion.core.Diet.Tier t = null;
+        for (int i = 0; i < 14; i++) t = io.github.alexlacy.dominion.diet.Nutrition.meal(c, meat, 8, 12.8f);
+        c.getFoodData().setSaturation(5f);
+        io.github.alexlacy.dominion.diet.Nutrition.meal(c, meat, 8, 4f);
+        float blandSat = c.getFoodData().getSaturationLevel();
+        float blandMax = c.getMaxHealth();
+        var bland = t;
+        for (int r = 0; r < 3; r++) for (var g : io.github.alexlacy.dominion.core.Diet.Group.values()) t = io.github.alexlacy.dominion.diet.Nutrition.meal(c, java.util.Set.of(g), 6, 6f);
+        float thrivingMax = c.getMaxHealth();
+        int mealsBefore = io.github.alexlacy.dominion.diet.Nutrition.state(c).meals();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish(
+                c, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD), 0, net.minecraft.world.item.ItemStack.EMPTY));
+        int mealsAfter = io.github.alexlacy.dominion.diet.Nutrition.state(c).meals();
+        String text = io.github.alexlacy.dominion.diet.Nutrition.describe(c);
+        io.github.alexlacy.dominion.diet.Nutrition.reset(c);
+        float resetMax = c.getMaxHealth();
+        out.append(String.format("nutrition: %d foods, unclassified %s | steak only: %s, saturation 5 -> %.1f after a 4-saturation steak, max health %.0f"
+                        + " | all six: %s, max health %.0f | bread event counted: %s | after reset max health %.0f%n",
+                foods, unknown, bland, blandSat, blandMax, t, thrivingMax, mealsAfter == mealsBefore + 1, resetMax));
+        out.append(text).append('\n');
+        boolean ok = unknown.isEmpty() && bland == io.github.alexlacy.dominion.core.Diet.Tier.BLAND && Math.abs(blandSat - 4f) < 0.01f && blandMax == 20f
+                && t == io.github.alexlacy.dominion.core.Diet.Tier.THRIVING && thrivingMax == 26f && mealsAfter == mealsBefore + 1 && resetMax == 20f;
+        if (!ok) out.append("nutrition: FAILED\n");
         return ok;
     }
 

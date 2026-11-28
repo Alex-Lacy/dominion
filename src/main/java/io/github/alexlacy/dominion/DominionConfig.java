@@ -70,6 +70,16 @@ public final class DominionConfig {
             .comment("Show everyone's victory points on the sidebar.")
             .define("victorySidebar", true);
 
+    public static final ModConfigSpec.BooleanValue NUTRITION = BUILDER
+            .comment("Nutritional variety in Dominion worlds: eating from more of the six food groups (grain, vegetables, fruit, meat, fish, sweets)",
+                    "gives up to 3 extra hearts; eating from only one makes meals 25% less filling. See /diet.")
+            .define("nutrition", true);
+
+    public static final ModConfigSpec.ConfigValue<String> DIET_OVERRIDES = BUILDER
+            .comment("Extra or changed food groups, separated by ';', e.g. \"othermod:mango fruit; othermod:sushi fish grain; minecraft:dried_kelp fish\".",
+                    "Groups: grain, vegetable, fruit, meat, fish, sweet, none. Foods not in the table or these are classed by their c:foods tags, or ignored.")
+            .define("dietFoodOverrides", "");
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private DominionConfig() {}

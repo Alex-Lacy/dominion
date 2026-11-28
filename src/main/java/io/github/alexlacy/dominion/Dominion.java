@@ -38,6 +38,7 @@ public class Dominion {
         io.github.alexlacy.dominion.mobs.TokenMobEvents.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.log.PlaytestLog.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.score.VictoryPoints.register(NeoForge.EVENT_BUS);
+        io.github.alexlacy.dominion.diet.Nutrition.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.log.LagWatch.register(NeoForge.EVENT_BUS);
         if (net.neoforged.fml.ModList.get().isLoaded("bluemap")) {
             io.github.alexlacy.dominion.compat.BlueMapTerritories.register();

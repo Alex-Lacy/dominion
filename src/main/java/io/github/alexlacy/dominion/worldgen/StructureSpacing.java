@@ -17,7 +17,7 @@ public final class StructureSpacing {
     static final Map<Integer, int[]> DENSER = Map.of(
             10387312, new int[] {12, 4},   // villages (vanilla 34, 8): about one per village-biome region
             OUTPOST_SALT, new int[] {14, 4},  // pillager outposts (32, 8)
-            14357617, new int[] {10, 3},   // desert pyramids (32, 8); they also need dry land at all four corners
+            14357617, new int[] {8, 2},     // desert pyramids (32, 8); they also need dry land at all four corners
             14357618, new int[] {12, 4},   // igloos (32, 8)
             14357619, new int[] {12, 4},   // jungle temples (32, 8)
             14357620, new int[] {12, 4},   // swamp huts (32, 8)
