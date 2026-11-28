@@ -649,6 +649,7 @@ public final class WorldgenSmoke {
         int cb = s.layout().cellBlocks();
         var server = level.getServer();
         io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
+        io.github.alexlacy.dominion.claims.Treaties.endBetween(a.getUUID(), b.getUUID()); // the treaty test's, if any is left
         io.github.alexlacy.dominion.core.CellPos target = null;
         int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         int[] dir = null;
@@ -792,7 +793,7 @@ public final class WorldgenSmoke {
             if (st.is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY.get()) && io.github.alexlacy.dominion.claims.Treaties.live(st)) bCopy = st;
         }
         int live = bCopy.isEmpty() ? 0 : 1;
-        var drop = new net.minecraft.world.entity.item.ItemEntity(level, trap.getX(), trap.getY(), trap.getZ(), bCopy.copy());
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, a.getX(), a.getY() + 1, a.getZ(), bCopy.copy());
         level.addFreshEntity(drop);
         drop.discard();
         String burnt = probe.get();
@@ -807,7 +808,7 @@ public final class WorldgenSmoke {
                 && copiesA[0] == 3 && copiesB[0] == 3 && live == 1 && burnt.equals("tcbd") && closed;
         out.append("treaty table (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
                 .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", one-way ").append(oneWay)
-                .append(", copies ").append(copiesA[0]).append('/').append(copiesB[0]).append(", B's copy burnt: ").append(burnt)
+                .append(", copies ").append(copiesA[0]).append('/').append(copiesB[0]).append(", B's copy burnt: ").append(burnt).append(" (live copy found ").append(live).append(")")
                 .append(", guest may open ").append(guestMayOpen).append(", no paper: ").append(noPaper)
                 .append(problems.isEmpty() ? "" : ", problems " + problems).append(ok ? " ok" : " FAIL").append('\n');
         return ok;
