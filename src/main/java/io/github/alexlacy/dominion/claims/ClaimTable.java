@@ -35,11 +35,11 @@ public final class ClaimTable {
     /** Right-click on a table: remember it and send the map. */
     public static void open(ServerPlayer p, BlockPos table) {
         if (Claims.session() == null) {
-            p.sendSystemMessage(Component.literal("Claim tables only work in a Dominion world."));
+            p.sendSystemMessage(Component.literal("Claim tables only work in a Dominion world.").withStyle(net.minecraft.ChatFormatting.RED));
             return;
         }
         if (p.level().dimension() != Level.OVERWORLD) {
-            p.sendSystemMessage(Component.literal("Claim tables only work in the overworld."));
+            p.sendSystemMessage(Component.literal("Claim tables only work in the overworld.").withStyle(net.minecraft.ChatFormatting.RED));
             return;
         }
         OPENED.put(p.getUUID(), table.immutable());
@@ -89,27 +89,28 @@ public final class ClaimTable {
                 String detail;
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
-                    detail = owner.equals(me) ? "" : "Owned by " + Claims.nameOf(owner) + " (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
+                    detail = owner.equals(me) ? "" : "§7Owned by §f" + Claims.nameOf(owner) + "§7 (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
                 } else if (!info.claimable()) {
                     kind = ClaimMapPayload.SEA;
-                    detail = "Open sea can't be claimed.";
+                    detail = "§9Open sea can't be claimed.";
                 } else {
                     ClaimMap.Result r = map.check(me, c);
                     ClaimQuote.Quote q = r == ClaimMap.Result.OK ? s.quotes().quote(map, me, c) : null;
                     if (q == null || !q.ok()) {
                         kind = ClaimMapPayload.WILD;
-                        detail = Claims.why(q == null ? r : q.check());
+                        detail = "§7" + Claims.why(q == null ? r : q.check());
                     } else {
                         kind = ClaimMapPayload.OPEN;
                         List<String> missing = Claims.missing(p.getInventory(), q, storage(p, table));
-                        detail = "Claim " + q.claimNumber() + ": " + String.format("%.1f", q.vp()) + " VP"
-                                + (q.infill() ? " (infill discount)" : "") + ".\nPrice: " + ClaimCommands.items(q) + "."
-                                + (missing.isEmpty() ? "\nYou have everything." : "\nStill needed: " + String.join(", ", missing) + ".");
+                        // The colour codes (§) are drawn by the screen; gold is the price, green/red what you have.
+                        detail = "§7Your claim #" + q.claimNumber() + " (each claim costs a little more).\n"
+                                + "§7Price" + (q.infill() ? " (infill discount)" : "") + ":§6 " + ClaimCommands.items(q) + "."
+                                + (missing.isEmpty() ? "\n§aYou have everything. Press Pay." : "\n§cStill needed:§f " + String.join(", ", missing) + ".");
                     }
                 }
                 if (overRoom(rooms, c, cb)) {
                     biome += ", stronghold";
-                    detail += (detail.isEmpty() ? "" : "\n") + Claims.STRONGHOLD;
+                    detail += (detail.isEmpty() ? "" : "\n") + "§d" + Claims.STRONGHOLD;
                 }
                 cells.add(new ClaimMapPayload.Cell(kind, biome, detail));
             }
@@ -155,10 +156,12 @@ public final class ClaimTable {
         if (problem == null) {
             int owned = Claims.session().state().map().cellsOf(p.getUUID()).size();
             note = "Claimed cell " + cell.x() + ", " + cell.z() + ". You own " + owned + " cells.";
+            p.sendSystemMessage(Component.literal(note).withStyle(net.minecraft.ChatFormatting.GREEN));
+            note = "§a" + note;
         } else {
-            note = problem;
+            p.sendSystemMessage(Component.literal(problem).withStyle(net.minecraft.ChatFormatting.RED));
+            note = "§c" + problem;
         }
-        p.sendSystemMessage(Component.literal(note));
         BlockPos table = OPENED.get(p.getUUID());
         CellPos centre = atTable(p, table) ? Claims.cellAt(table) : Claims.cellAt(p.blockPosition());
         send(p, view(p, centre, table, cell, note));

@@ -39,10 +39,18 @@ public final class TokenMobRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, Dominion.MODID);
     /** Token id to its entity type. */
     public static final Map<String, DeferredHolder<EntityType<?>, EntityType<?>>> TYPES = new LinkedHashMap<>();
+    /** One spawn egg per token (creative menu and testing), named <id>_spawn_egg. */
+    public static final DeferredRegister.Items EGGS = DeferredRegister.createItems(Dominion.MODID);
+    public static final Map<String, net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.SpawnEggItem>> EGG_ITEMS = new LinkedHashMap<>();
 
     static {
         for (TokenMobs.Token t : TABLE.tokens()) {
-            TYPES.put(t.id(), ENTITY_TYPES.register(t.id(), id -> builder(t.base()).build(ResourceKey.create(Registries.ENTITY_TYPE, id))));
+            DeferredHolder<EntityType<?>, EntityType<?>> type =
+                    ENTITY_TYPES.register(t.id(), id -> builder(t.base()).build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+            TYPES.put(t.id(), type);
+            // Entity types register before items, so the type exists when the egg is built.
+            EGG_ITEMS.put(t.id(), EGGS.registerItem(t.id() + "_spawn_egg", net.minecraft.world.item.SpawnEggItem::new,
+                    p -> p.spawnEgg(type.get())));
         }
     }
 
@@ -121,6 +129,7 @@ public final class TokenMobRegistry {
 
     public static void register(IEventBus modBus) {
         ENTITY_TYPES.register(modBus);
+        EGGS.register(modBus);
         modBus.addListener(TokenMobRegistry::onAttributes);
     }
 }

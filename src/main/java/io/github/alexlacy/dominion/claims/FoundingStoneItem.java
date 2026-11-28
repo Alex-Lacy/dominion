@@ -28,12 +28,12 @@ public final class FoundingStoneItem extends Item {
         BlockPos clicked = context.getClickedPos();
         boolean founded = Claims.session() != null && !Claims.session().state().map().cellsOf(player.getUUID()).isEmpty();
         if (founded && !player.getUUID().equals(Claims.owner(Claims.cellAt(clicked)))) {
-            player.sendSystemMessage(Component.literal(OUTPOST_HINT));
+            player.sendSystemMessage(Component.literal(OUTPOST_HINT).withStyle(net.minecraft.ChatFormatting.YELLOW));
             return InteractionResult.FAIL;
         }
         String problem = founded ? moveAltar(player, clicked, context.getClickedFace()) : found(player, clicked, context.getClickedFace());
         if (problem != null) {
-            player.sendSystemMessage(Component.literal(problem));
+            player.sendSystemMessage(Component.literal(problem).withStyle(net.minecraft.ChatFormatting.RED));
             return InteractionResult.FAIL;
         }
         if (!player.isCreative()) context.getItemInHand().shrink(1);
@@ -48,12 +48,12 @@ public final class FoundingStoneItem extends Item {
         if (at != null) player.level().setBlockAndUpdate(at, ClaimEvents.FOUNDING_ALTAR.get().defaultBlockState());
         int side = Claims.session().layout().cellBlocks();
         player.sendSystemMessage(Component.literal("Territory founded: 9 cells of " + side + " x " + side
-                + " blocks around here are yours, and the Founding Altar marks its heart. Use /claim to see what the next cell costs."));
+                + " blocks around here are yours, and the Founding Altar marks its heart. Use /claim to see what the next cell costs.").withStyle(net.minecraft.ChatFormatting.GREEN));
         var loc = io.github.alexlacy.dominion.scarcity.GrowthRules.locator(player.level());
         if (loc != null && io.github.alexlacy.dominion.DominionConfig.SETTLER_SUPPLIES.getAsBoolean()) {
             var kit = SettlerKit.forPlace(loc, clicked.getX(), clicked.getZ());
             SettlerKit.give(player, kit);
-            player.sendSystemMessage(Component.literal("Settler's supplies: " + SettlerKit.describe(kit) + "."));
+            player.sendSystemMessage(Component.literal("Settler's supplies: " + SettlerKit.describe(kit) + ".").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
         return null;
     }
@@ -68,7 +68,7 @@ public final class FoundingStoneItem extends Item {
         if (at == null) return "There's no room for the altar there.";
         if (!player.getUUID().equals(Claims.owner(Claims.cellAt(at)))) return "The Founding Altar can only stand in your own land.";
         player.level().setBlockAndUpdate(at, ClaimEvents.FOUNDING_ALTAR.get().defaultBlockState());
-        player.sendSystemMessage(Component.literal("The Founding Altar stands here now."));
+        player.sendSystemMessage(Component.literal("The Founding Altar stands here now.").withStyle(net.minecraft.ChatFormatting.GRAY));
         return null;
     }
 

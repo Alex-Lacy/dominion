@@ -21,7 +21,7 @@ public final class OutpostStoneItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
         String msg = found(player, context.getClickedPos());
-        player.sendSystemMessage(Component.literal(msg));
+        player.sendSystemMessage(Component.literal(msg).withStyle(msg.startsWith(FOUNDED) ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
         if (!msg.startsWith(FOUNDED)) return InteractionResult.FAIL;
         if (!player.isCreative()) context.getItemInHand().shrink(1);
         return InteractionResult.SUCCESS_SERVER;

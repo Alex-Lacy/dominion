@@ -40,7 +40,7 @@ public final class GrowthLockEvents {
         var homes = GrowthRules.growHomes(state);
         if (homes != null && !GrowthRules.mayGrow(event.getLevel(), event.getPos(), state)) {
             p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-                    state.getBlock().getName().getString() + " won't grow here. It grows in: " + GrowthRules.describe(homes) + "."));
+                    state.getBlock().getName().getString() + " won't grow here. It grows in: " + GrowthRules.describe(homes) + ".").withStyle(net.minecraft.ChatFormatting.RED));
         }
     }
 
@@ -69,7 +69,7 @@ public final class GrowthLockEvents {
             event.setCanceled(true);
             if (event.getCausedByPlayer() instanceof net.minecraft.server.level.ServerPlayer p) {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Too crowded to breed: " + io.github.alexlacy.dominion.DominionConfig.ANIMAL_CROWD.getAsInt()
-                        + " or more animals within " + io.github.alexlacy.dominion.scarcity.Crowding.RADIUS + " blocks. Spread your herd out."));
+                        + " or more animals within " + io.github.alexlacy.dominion.scarcity.Crowding.RADIUS + " blocks. Spread your herd out.").withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -78,7 +78,7 @@ public final class GrowthLockEvents {
             var homes = GrowthRules.scarcity().breedHomes(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(event.getParentA().getType()).toString());
             if (event.getCausedByPlayer() instanceof net.minecraft.server.level.ServerPlayer p && homes != null) {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-                        event.getParentA().getType().getDescription().getString() + "s won't breed here. They breed in: " + GrowthRules.describe(homes) + "."));
+                        event.getParentA().getType().getDescription().getString() + "s won't breed here. They breed in: " + GrowthRules.describe(homes) + ".").withStyle(net.minecraft.ChatFormatting.RED));
             }
         }
     }

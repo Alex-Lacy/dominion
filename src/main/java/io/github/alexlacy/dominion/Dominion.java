@@ -35,6 +35,7 @@ public class Dominion {
         io.github.alexlacy.dominion.scarcity.HomeOnlyLoot.register(modBus);
         io.github.alexlacy.dominion.scarcity.TradeRules.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.mobs.TokenMobRegistry.register(modBus);
+        DominionTab.register(modBus);
         io.github.alexlacy.dominion.mobs.TokenMobEvents.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.log.PlaytestLog.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.score.VictoryPoints.register(NeoForge.EVENT_BUS);

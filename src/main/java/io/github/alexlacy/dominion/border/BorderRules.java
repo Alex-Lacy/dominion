@@ -63,7 +63,7 @@ public final class BorderRules {
     /** Tell the traveller why the portal didn't take them anywhere. */
     public static void portalRefused() {
         if (TRAVELLER.get() instanceof ServerPlayer p) {
-            p.sendOverlayMessage(Component.literal("This portal would open in someone else's land. Build one somewhere else."));
+            p.sendOverlayMessage(Component.literal("This portal would open in someone else's land. Build one somewhere else.").withStyle(net.minecraft.ChatFormatting.RED));
         }
     }
 
@@ -72,7 +72,7 @@ public final class BorderRules {
         if (!applies(player.level())) return true;
         Optional<UUID> owner = Territory.ownerAt(pos);
         boolean ok = owner.isEmpty() || owner.get().equals(player.getUUID());
-        if (!ok) player.sendOverlayMessage(Component.literal("A raid can't start in someone else's land."));
+        if (!ok) player.sendOverlayMessage(Component.literal("A raid can't start in someone else's land.").withStyle(net.minecraft.ChatFormatting.RED));
         return ok;
     }
 

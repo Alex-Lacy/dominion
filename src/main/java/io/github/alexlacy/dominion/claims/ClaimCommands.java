@@ -59,27 +59,26 @@ public final class ClaimCommands {
         if (!ready(s)) return 0;
         ServerPlayer p = s.getPlayerOrException();
         String here = io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(p.level(), p.getX(), p.getZ());
-        if (here != null) s.sendSuccess(() -> Component.literal("Here: " + here), false);
+        if (here != null) s.sendSuccess(() -> Component.literal("§7Here: §f" + here), false);
         CellPos cell = Claims.cellAt(p.blockPosition());
         UUID owner = Claims.owner(cell);
         ClaimSurvey.CellInfo info = Claims.session().survey().cell(cell);
-        String where = "Cell " + cell.x() + ", " + cell.z() + " (" + Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "") + ")";
+        String where = "§6Cell " + cell.x() + ", " + cell.z() + " §7(" + Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "") + ")";
         if (owner != null) {
-            String who = owner.equals(p.getUUID()) ? "yours" : "owned by " + Claims.nameOf(owner);
-            s.sendSuccess(() -> Component.literal(where + " is " + who + "."), false);
+            String who = owner.equals(p.getUUID()) ? "§ayours" : "§cowned by " + Claims.nameOf(owner);
+            s.sendSuccess(() -> Component.literal(where + "§7 is " + who + "§7."), false);
             return 1;
         }
         ClaimQuote.Quote q = Claims.quote(p, cell);
         if (!q.ok()) {
-            s.sendSuccess(() -> Component.literal(where + ": " + Claims.why(q.check())), false);
+            s.sendSuccess(() -> Component.literal(where + "§7: " + Claims.why(q.check())), false);
             return 0;
         }
         List<String> missing = Claims.missing(p.getInventory(), q);
         String items = items(q);
-        s.sendSuccess(() -> Component.literal(where + ", claim " + q.claimNumber() + ": "
-                + String.format("%.1f", q.vp()) + " VP" + (q.infill() ? " (infill discount)" : "")
-                + ", cell value " + String.format("%.2f", q.cellValue()) + "\nPrice: " + items
-                + (missing.isEmpty() ? "\nYou have everything: /claim pay to take it." : "\nStill needed: " + String.join(", ", missing) + ".")), false);
+        s.sendSuccess(() -> Component.literal(where + "§7: your claim #" + q.claimNumber() + (q.infill() ? " (infill discount)" : "")
+                + "\n§7Price: §6" + items
+                + (missing.isEmpty() ? "\n§aYou have everything: /claim pay to take it." : "\n§cStill needed: §f" + String.join(", ", missing) + ".")), false);
         return 1;
     }
 
@@ -104,7 +103,7 @@ public final class ClaimCommands {
             return 0;
         }
         int owned = Claims.session().state().map().cellsOf(p.getUUID()).size();
-        s.sendSuccess(() -> Component.literal("Claimed cell " + cell.x() + ", " + cell.z() + ". You own " + owned + " cells."), false);
+        s.sendSuccess(() -> Component.literal("Claimed cell " + cell.x() + ", " + cell.z() + ". You own " + owned + " cells.").withStyle(net.minecraft.ChatFormatting.GREEN), false);
         return 1;
     }
 
@@ -130,7 +129,7 @@ public final class ClaimCommands {
         if (!ready(s)) return 0;
         ServerPlayer p = s.getPlayerOrException();
         String msg = writeDeed(p);
-        if (msg.startsWith("Deed written")) s.sendSuccess(() -> Component.literal(msg), false);
+        if (msg.startsWith("Deed written")) s.sendSuccess(() -> Component.literal(msg).withStyle(net.minecraft.ChatFormatting.GREEN), false);
         else s.sendFailure(Component.literal(msg));
         return msg.startsWith("Deed written") ? 1 : 0;
     }
@@ -153,7 +152,7 @@ public final class ClaimCommands {
         CommandSourceStack s = c.getSource();
         if (!ready(s)) return 0;
         String text = io.github.alexlacy.dominion.score.VictoryPoints.describe(s.getPlayerOrException());
-        s.sendSuccess(() -> Component.literal(text), false);
+        s.sendSuccess(() -> Component.literal(io.github.alexlacy.dominion.core.Pretty.report(text)), false);
         return 1;
     }
 
@@ -195,9 +194,9 @@ public final class ClaimCommands {
         ClaimMap map = session.state().map();
         int owned = map.cellsOf(p.getUUID()).size();
         var l = session.layout();
-        s.sendSuccess(() -> Component.literal("You own " + owned + " cells (" + Math.max(0, owned - 9) + " bought). Fair share: about "
-                + Math.round(l.fairShare()) + " cells of " + l.cellBlocks() + " x " + l.cellBlocks() + " blocks. "
-                + "Biomes: " + session.quotes().ownedMix(map, p.getUUID())), false);
+        s.sendSuccess(() -> Component.literal("§6You own " + owned + " cells §7(" + Math.max(0, owned - 9) + " bought).\n§7Fair share: §fabout "
+                + Math.round(l.fairShare()) + " cells of " + l.cellBlocks() + " x " + l.cellBlocks() + " blocks.\n"
+                + "§7Biomes: §f" + session.quotes().ownedMix(map, p.getUUID())), false);
         return 1;
     }
 

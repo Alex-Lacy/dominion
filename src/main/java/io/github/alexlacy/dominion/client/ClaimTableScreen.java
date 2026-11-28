@@ -21,6 +21,8 @@ public final class ClaimTableScreen extends Screen {
     private static final String[] SYMBOL = {"■", "+", "·", "■", "◆", "~"};
     private static final ChatFormatting[] COLOUR = {ChatFormatting.GREEN, ChatFormatting.YELLOW, ChatFormatting.GRAY,
             ChatFormatting.RED, ChatFormatting.LIGHT_PURPLE, ChatFormatting.BLUE};
+    /** The same colours as section codes, for the text panel. */
+    private static final String[] CODE = {"§a", "§e", "§7", "§c", "§d", "§9"};
     private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Stronghold commons", "Sea"};
 
     private ClaimMapPayload map;
@@ -76,10 +78,12 @@ public final class ClaimTableScreen extends Screen {
 
         int px = left + gridW + 10, y = top;
         ClaimMapPayload.Cell cell = map.cell(selX, selZ);
+        // Section colour codes (§) from the server colour the text; wrap() carries a colour onto the next line.
         List<String> lines = new ArrayList<>();
-        lines.add("Cell " + selX + ", " + selZ);
+        lines.add("§7Cell " + selX + ", " + selZ + (selX == map.hereX() && selZ == map.hereZ() ? " (you are here)" : ""));
         if (cell != null) {
-            lines.add(KIND[cell.kind()] + ": " + cell.biome());
+            lines.addAll(wrap(CODE[cell.kind()] + KIND[cell.kind()], panelW));
+            lines.addAll(wrap("§7Biome: §f" + cell.biome(), panelW));
             if (!cell.detail().isEmpty()) for (String para : cell.detail().split("\n")) lines.addAll(wrap(para, panelW));
         }
         if (!map.note().isEmpty()) {
@@ -135,19 +139,22 @@ public final class ClaimTableScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** WASD and the arrow keys pan the map a few cells at a time. */
+    /**
+     * WASD (or whatever the movement keys are bound to) and the arrow keys pan the map a few cells at a time.
+     * Handled before Screen.keyPressed, whose arrow keys would otherwise move button focus.
+     */
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int step = 3;
-        switch (event.key()) {
-            case 87, 265 -> pan(map.centreX(), map.centreZ() - step); // W, up
-            case 83, 264 -> pan(map.centreX(), map.centreZ() + step); // S, down
-            case 65, 263 -> pan(map.centreX() - step, map.centreZ()); // A, left
-            case 68, 262 -> pan(map.centreX() + step, map.centreZ()); // D, right
-            default -> {
-                return super.keyPressed(event);
-            }
+        int[] d = io.github.alexlacy.dominion.core.PanKeys.direction(event.keycode(), 3);
+        if (d == null) {
+            var o = net.minecraft.client.Minecraft.getInstance().options;
+            if (o.keyUp.matches(event)) d = new int[] {0, -3};
+            else if (o.keyDown.matches(event)) d = new int[] {0, 3};
+            else if (o.keyLeft.matches(event)) d = new int[] {-3, 0};
+            else if (o.keyRight.matches(event)) d = new int[] {3, 0};
         }
+        if (d == null) return super.keyPressed(event);
+        pan(map.centreX() + d[0], map.centreZ() + d[1]);
         return true;
     }
 
@@ -161,6 +168,7 @@ public final class ClaimTableScreen extends Screen {
         rebuildWidgets();
     }
 
+    /** Word-wraps to the panel width, starting each new line with the colour the last one ended in. */
     private List<String> wrap(String text, int w) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
@@ -168,12 +176,19 @@ public final class ClaimTableScreen extends Screen {
             String next = line.isEmpty() ? word : line + " " + word;
             if (!line.isEmpty() && font.width(next) > w) {
                 out.add(line.toString());
-                line = new StringBuilder(word);
+                line = new StringBuilder(lastColour(line) + word);
             } else {
                 line = new StringBuilder(next);
             }
         }
         if (!line.isEmpty()) out.add(line.toString());
         return out;
+    }
+
+    static String lastColour(CharSequence s) {
+        for (int i = s.length() - 2; i >= 0; i--) {
+            if (s.charAt(i) == '§') return "§" + s.charAt(i + 1);
+        }
+        return "";
     }
 }

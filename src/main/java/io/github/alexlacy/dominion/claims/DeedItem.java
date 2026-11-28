@@ -71,7 +71,7 @@ public final class DeedItem extends Item {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         ItemStack stack = p.getItemInHand(hand);
         String msg = redeem(p, stack);
-        p.sendSystemMessage(Component.literal(msg));
+        p.sendSystemMessage(Component.literal(msg).withStyle(msg.startsWith(TAKEN) ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
         if (msg.startsWith(TAKEN)) {
             stack.shrink(1);
             return InteractionResult.SUCCESS_SERVER;
@@ -98,7 +98,7 @@ public final class DeedItem extends Item {
         io.github.alexlacy.dominion.log.PlaytestLog.claim(p, "deed from " + Claims.nameOf(seller), cell.x(), cell.z(), s.state().map().cellsOf(p.getUUID()).size(), 0, "deed");
         var server = p.level().getServer();
         ServerPlayer from = server == null ? null : server.getPlayerList().getPlayer(seller);
-        if (from != null) from.sendSystemMessage(Component.literal(p.getName().getString() + " used your deed and now holds the " + describe(cell) + "."));
+        if (from != null) from.sendSystemMessage(Component.literal(p.getName().getString() + " used your deed and now holds the " + describe(cell) + ".").withStyle(net.minecraft.ChatFormatting.YELLOW));
         return TAKEN + ": " + Claims.nameOf(seller) + "'s deed for the " + describe(cell) + " is redeemed.";
     }
 

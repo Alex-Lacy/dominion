@@ -124,11 +124,11 @@ public final class Nutrition {
         data.set(p.getUUID(), after);
         Diet.Tier now = after.tier();
         if (now != was) {
-            p.sendSystemMessage(Component.literal(tierChange(was, now, after)));
+            p.sendSystemMessage(Component.literal(tierChange(was, now, after)).withStyle(net.minecraft.ChatFormatting.AQUA));
             apply(p);
         }
         p.sendOverlayMessage(Component.literal("Diet: " + now.title + " - " + after.healthy().size() + " of 6 food groups"
-                + (after.healthy().size() < 6 ? " (" + Diet.missing(after) + ")" : "")));
+                + (after.healthy().size() < 6 ? " (" + Diet.missing(after) + ")" : "")).withStyle(net.minecraft.ChatFormatting.AQUA));
         return now;
     }
 
@@ -168,7 +168,7 @@ public final class Nutrition {
     private static int show(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         String text = describe(p);
-        c.getSource().sendSuccess(() -> Component.literal(text), false);
+        c.getSource().sendSuccess(() -> Component.literal(io.github.alexlacy.dominion.core.Pretty.report(text)), false);
         return 1;
     }
 

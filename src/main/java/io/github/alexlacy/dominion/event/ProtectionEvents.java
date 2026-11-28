@@ -43,19 +43,19 @@ public final class ProtectionEvents {
             event.setCanceled(true);
             if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p) {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-                        Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Wilderness: only blocks players placed can be broken. Claim land to mine it."));
+                        Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Wilderness: only blocks players placed can be broken. Claim land to mine it.").withStyle(net.minecraft.ChatFormatting.RED));
             }
         } else {
             if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p && p.isCreative()
                     && !Territory.canBreakAsSurvival(event.getLevel(), event.getPos(), p)) {
-                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Creative: protection skipped. In survival this block can't be broken here."));
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Creative: protection skipped. In survival this block can't be broken here.").withStyle(net.minecraft.ChatFormatting.YELLOW));
             }
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
                     && !Territory.isClaimed(event.getPos())) {
                 var wild = io.github.alexlacy.dominion.claims.Wilderness.of(sl);
                 if (!wild.isPlaced(event.getPos()) && event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p && !p.isCreative()
                         && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(sl, event.getPos())) {
-                    p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Stronghold shaft: anyone may dig here, it's the way down to the End."));
+                    p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Stronghold shaft: anyone may dig here, it's the way down to the End.").withStyle(net.minecraft.ChatFormatting.YELLOW));
                 }
                 wild.forget(event.getPos());
             }
@@ -66,7 +66,7 @@ public final class ProtectionEvents {
         if (chestJoinsAcrossBorder(event.getLevel(), event.getPos(), event.getPlacedBlock())) {
             event.setCanceled(true);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
-                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("That chest would join one in someone else's land."));
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("That chest would join one in someone else's land.").withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -74,7 +74,7 @@ public final class ProtectionEvents {
             event.setCanceled(true);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-                        Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Containers can't be placed in the wilderness."));
+                        Territory.isClaimed(event.getPos()) ? "This land is claimed." : "Containers can't be placed in the wilderness.").withStyle(net.minecraft.ChatFormatting.RED));
             }
         } else if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl)
                 && !Territory.isClaimed(event.getPos()) && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player pl && pl.isCreative())) {
@@ -144,7 +144,7 @@ public final class ProtectionEvents {
         event.setCanceled(true);
         event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
-            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed."));
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed.").withStyle(net.minecraft.ChatFormatting.RED));
         }
     }
 
@@ -180,7 +180,7 @@ public final class ProtectionEvents {
             event.setCanceled(true);
             event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
-                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed."));
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed.").withStyle(net.minecraft.ChatFormatting.RED));
             }
         }
     }
@@ -253,7 +253,7 @@ public final class ProtectionEvents {
 
     private static void claimedNotice(@org.jspecify.annotations.Nullable Entity who) {
         if (who instanceof net.minecraft.server.level.ServerPlayer p) {
-            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed."));
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("This land is claimed.").withStyle(net.minecraft.ChatFormatting.RED));
         }
     }
 

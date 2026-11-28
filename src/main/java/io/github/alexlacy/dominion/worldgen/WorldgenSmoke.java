@@ -429,6 +429,7 @@ public final class WorldgenSmoke {
         if (!checkVictory(a, out)) ok = false;
         if (!checkNutrition(level, out)) ok = false;
         if (!checkDeed(a, b, out)) ok = false;
+        if (!checkCreativeTab(out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -519,6 +520,25 @@ public final class WorldgenSmoke {
      * touch B's land, can once B holds the cell beside it, and the deed then names a cell A no longer holds.
      * Undone after.
      */
+    /** Every registered dominion: item is in the Dominion creative tab, and every token mob has a spawn egg. */
+    private static boolean checkCreativeTab(StringBuilder out) {
+        java.util.Set<net.minecraft.world.item.Item> tab = new java.util.HashSet<>(io.github.alexlacy.dominion.DominionTab.items());
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        int total = 0;
+        for (var e : net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet()) {
+            if (!e.getKey().identifier().getNamespace().equals(io.github.alexlacy.dominion.Dominion.MODID)) continue;
+            total++;
+            if (!tab.contains(e.getValue())) missing.add(e.getKey().identifier().toString());
+        }
+        int eggs = io.github.alexlacy.dominion.mobs.TokenMobRegistry.EGG_ITEMS.size();
+        int tokens = io.github.alexlacy.dominion.mobs.TokenMobRegistry.TYPES.size();
+        boolean ok = missing.isEmpty() && eggs == tokens && total == tab.size();
+        out.append("creative tab: ").append(tab.size()).append(" items, ").append(total).append(" registered, ")
+                .append(eggs).append(" spawn eggs for ").append(tokens).append(" token mobs")
+                .append(missing.isEmpty() ? "" : ", NOT IN TAB: " + missing).append(ok ? " ok" : " FAIL").append('\n');
+        return ok;
+    }
+
     private static boolean checkDeed(net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
         var s = io.github.alexlacy.dominion.claims.Claims.session();
         var map = s.state().map();

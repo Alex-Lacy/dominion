@@ -220,7 +220,7 @@ public final class VictoryPoints {
         if (t == null || !state.kill(p.getUUID(), t.id())) return;
         int have = 0;
         for (String k : state.kills(p.getUUID())) if (worldTokens.contains(k)) have++;
-        p.sendSystemMessage(Component.literal("Trophy: " + t.id().replace('_', ' ') + " (" + have + " of " + worldTokens.size() + " token mobs in this world)."));
+        p.sendSystemMessage(Component.literal("Trophy: " + t.id().replace('_', ' ') + " (" + have + " of " + worldTokens.size() + " token mobs in this world).").withStyle(net.minecraft.ChatFormatting.GOLD));
         if (Victory.trophyHunterDone(state.kills(p.getUUID()), worldTokens)) award(p, "trophy_hunter");
     }
 

@@ -97,7 +97,7 @@ public final class ClaimEvents {
             p.sendSystemMessage(Component.literal("You have a Founding Stone. Explore first: /claim tells you what grows, breeds and lies underground "
                     + "wherever you stand. Then use the stone on the ground where you want to live: it claims a block of 3 x 3 cells ("
                     + 3 * s.layout().cellBlocks() + " blocks across) and gives you settler's supplies. Until then the land is "
-                    + "wilderness: you can't dig it."));
+                    + "wilderness: you can't dig it.").withStyle(net.minecraft.ChatFormatting.YELLOW));
         }
     }
 
