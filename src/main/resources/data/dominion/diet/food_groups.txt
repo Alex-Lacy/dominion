@@ -43,6 +43,10 @@ minecraft:salmon fish
 minecraft:cooked_salmon fish
 minecraft:tropical_fish fish
 minecraft:pufferfish fish
+minecraft:cod_bucket fish
+minecraft:salmon_bucket fish
+minecraft:tropical_fish_bucket fish
+minecraft:pufferfish_bucket fish
 
 minecraft:honey_bottle sweet
 

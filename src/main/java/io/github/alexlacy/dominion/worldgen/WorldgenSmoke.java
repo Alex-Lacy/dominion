@@ -428,6 +428,7 @@ public final class WorldgenSmoke {
         if (!checkOutpost(level, plan, a, out)) ok = false;
         if (!checkVictory(a, out)) ok = false;
         if (!checkNutrition(level, out)) ok = false;
+        if (!checkDeed(a, b, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -510,6 +511,61 @@ public final class WorldgenSmoke {
                 .append("; from 40 blocks away: ").append(far == null ? "PAID" : far).append('\n');
         if (paid != null || after != mine + 1 || far == null || atFar || other == null || storageSeen != 1 || !barrelEmptied) ok = false;
         level.removeBlock(table, false);
+        return ok;
+    }
+
+    /**
+     * Land deeds: A writes one for an edge cell (taking a sheet of paper); B can't use it while it doesn't
+     * touch B's land, can once B holds the cell beside it, and the deed then names a cell A no longer holds.
+     * Undone after.
+     */
+    private static boolean checkDeed(net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
+        var s = io.github.alexlacy.dominion.claims.Claims.session();
+        var map = s.state().map();
+        int cb = s.layout().cellBlocks();
+        var mine = map.cellsOf(a.getUUID());
+        io.github.alexlacy.dominion.core.CellPos edge = null, outside = null;
+        for (var c : mine) {
+            var east = new io.github.alexlacy.dominion.core.CellPos(c.x() + 1, c.z());
+            if (map.owner(east).isEmpty()) {
+                edge = c;
+                outside = east;
+                break;
+            }
+        }
+        if (edge == null) {
+            out.append("deed: A has no edge cell\n");
+            return false;
+        }
+        a.setPos(edge.x() * cb + cb / 2.0, 80, edge.z() * cb + cb / 2.0);
+        for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
+            if (a.getInventory().getItem(i).is(net.minecraft.world.item.Items.PAPER)) a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        String noPaper = io.github.alexlacy.dominion.claims.ClaimCommands.writeDeed(a);
+        a.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER));
+        String written = io.github.alexlacy.dominion.claims.ClaimCommands.writeDeed(a);
+        net.minecraft.world.item.ItemStack deed = net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < a.getInventory().getContainerSize(); i++) {
+            var st = a.getInventory().getItem(i);
+            if (st.getItem() == io.github.alexlacy.dominion.claims.ClaimEvents.DEED.get()) {
+                deed = st.copy();
+                a.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+        }
+        String own = io.github.alexlacy.dominion.claims.DeedItem.redeem(a, deed);
+        String far = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
+        map.forceClaim(b.getUUID(), outside);
+        String taken = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
+        boolean bHolds = b.getUUID().equals(map.owner(edge).orElse(null));
+        String again = io.github.alexlacy.dominion.claims.DeedItem.redeem(b, deed);
+        map.forceClaim(a.getUUID(), edge);
+        map.release(outside);
+        s.state().setDirty();
+        out.append("deed: without paper: ").append(noPaper).append(" | written: ").append(written).append(" | A uses it: ").append(own)
+                .append(" | B, not touching: ").append(far).append(" | B, touching: ").append(taken).append(" | again: ").append(again).append('\n');
+        boolean ok = noPaper.contains("paper") && written.startsWith("Deed written") && !deed.isEmpty() && own.contains("yours to give")
+                && far.contains("doesn't touch") && taken.startsWith("The cell is yours") && bHolds && again.contains("void");
+        if (!ok) out.append("deed: FAILED\n");
         return ok;
     }
 
