@@ -48,17 +48,18 @@ public final class DominionWorldScreen extends Screen {
         y += 24;
         addRenderableWidget(slider(x, y, w, "World size", 0.5, 2.0, v -> worldSize, v -> worldSize = round(v, 0.05), v -> pct(v)));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Land", 0.3, 0.8, v -> landFraction, v -> landFraction = round(v, 0.01), v -> pct(v) + " of the map"));
+        addRenderableWidget(slider(x, y, w, "Land vs ocean", 0.3, 0.8, v -> landFraction, v -> landFraction = round(v, 0.01), v -> pct(v) + " of the map is land"));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Ore amount", 0.25, 4.0, v -> oreAmount, v -> oreAmount = round(v, 0.05), v -> pct(v)));
+        addRenderableWidget(slider(x, y, w, "Total ore", 0.25, 4.0, v -> oreAmount, v -> oreAmount = round(v, 0.05), v -> pct(v)));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Vein size", 0.5, 2.0, v -> veinSize, v -> veinSize = round(v, 0.05), v -> pct(v)));
+        addRenderableWidget(slider(x, y, w, "Vein spread", 0.5, 2.0, v -> veinSize, v -> veinSize = round(v, 0.05),
+                v -> pct(v) + (v < 0.95 ? " (packed tighter)" : v > 1.05 ? " (spread thinner)" : "")));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Veins", 0.25, 2.0, v -> veinCount, v -> veinCount = round(v, 0.05),
-                v -> pct(v) + (v < 0.95 ? " (fewer, bigger)" : v > 1.05 ? " (more, smaller)" : "")));
+        addRenderableWidget(slider(x, y, w, "Number of veins", 0.25, 2.0, v -> veinCount, v -> veinCount = round(v, 0.05),
+                v -> pct(v) + (v < 0.95 ? " (fewer, richer)" : v > 1.05 ? " (more, poorer)" : "")));
         y += 24;
         addRenderableWidget(slider(x, y, w, "Vein shape", 0.0, 1.0, v -> veinShape, v -> veinShape = round(v, 0.1),
-                v -> v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between"));
+                v -> (v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between") + ", " + pct(v) + " upright"));
         y += 30;
         summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
         updateSummary();

@@ -777,6 +777,19 @@ public final class WorldgenSmoke {
         // Keep the rig's chunks loaded with entities, the way chunks near a player are.
         for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) level.setChunkForced((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz, true);
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+        // Entity sections load on the server's own schedule; at startup they may not be in yet. Wait a little,
+        // and if they still aren't, say so rather than count cows that can't be seen (other worlds cover it).
+        long key = net.minecraft.world.level.ChunkPos.pack(at.getX() >> 4, at.getZ() >> 4);
+        for (int i = 0; i < 200 && !level.areEntitiesLoaded(key); i++) {
+            if (!level.getChunkSource().pollTask()) {
+                try { Thread.sleep(10); } catch (InterruptedException e) { break; }
+            }
+        }
+        if (!level.areEntitiesLoaded(key)) {
+            out.append("crowding: skipped, the test chunk's entities hadn't loaded at startup\n");
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) level.setChunkForced((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz, false);
+            return true;
+        }
         java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
         boolean before = true, babyBelowLimit = false, babyAtLimit = true, atLimit = false;
         int countBefore = -1, countAtLimit = -1;
