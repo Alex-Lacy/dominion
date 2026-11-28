@@ -608,6 +608,7 @@ public final class WorldgenSmoke {
         }
         java.util.function.Function<io.github.alexlacy.dominion.core.CellPos, BlockPos> spot = c -> {
             int x = c.x() * cb + cb / 2, z = c.z() * cb + cb / 2;
+            level.getChunk(x >> 4, z >> 4); // generate it, so the heightmap is real
             return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1, z);
         };
         String wild = io.github.alexlacy.dominion.claims.Sieges.plant(a, spot.apply(target));
