@@ -162,7 +162,7 @@ public final class Deeds {
     /**
      * Each 3x3 whose altar has been away longer than the grace period loses a cell per decay period: a home
      * territory loses its bought cells first (farthest first) and then its founding cells; an outpost loses its
-     * own nine. Returns the cells released.
+     * own cell. Returns the cells released.
      */
     public static int decay(MinecraftServer server, long now) {
         var st = Claims.requireSession().state();

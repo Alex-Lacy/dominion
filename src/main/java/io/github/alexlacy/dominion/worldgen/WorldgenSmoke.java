@@ -971,7 +971,7 @@ public final class WorldgenSmoke {
     }
 
     /**
-     * An Outpost Stone, a second start: next to A's land it's refused (claim instead); far away it claims 9 cells,
+     * An Outpost Stone, a second start: next to A's land it's refused (claim instead); far away it claims 1 cell,
      * and a second stone on the same spot is refused. Undone after.
      */
     private static boolean checkOutpost(ServerLevel level, ContinentPlan plan, net.minecraft.server.level.ServerPlayer a, StringBuilder out) {
@@ -1015,14 +1015,11 @@ public final class WorldgenSmoke {
         boolean centreMine = a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
         out.append(String.format("outpost stone: next to A's land: %s | far away: %s | another stone while it stands: %s | cells %d -> %d | mined, grace clock started %b | restored: %s %b%n",
                 near, founded, again, before, after, lost, restored, back));
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
-            var c = new io.github.alexlacy.dominion.core.CellPos(target.x() + dx, target.z() + dz);
-            map.release(c);
-            s.state().forgetCore(c);
-        }
+        map.release(target);
+        s.state().forgetCore(target);
         s.state().setDirty();
         return !near.startsWith("Outpost founded") && founded.startsWith("Outpost founded") && !again.startsWith("Outpost founded")
-                && after == before + 9 && centreMine && lost && restored.startsWith("Outpost altar restored") && back;
+                && after == before + 1 && centreMine && lost && restored.startsWith("Outpost altar restored") && back;
     }
 
     /** The Founding Altar: set down in A's own land, refused outside it, and explosion-proof. */

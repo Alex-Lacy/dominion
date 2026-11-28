@@ -108,42 +108,6 @@ class ClaimSurveyTest {
     }
 
     @Test
-    void outpostCostsAboutNineClaimsInHomeGoods() throws Exception {
-        Economy eco = economy();
-        ContinentPlan plan = ContinentPlan.create(3, world(4, 1));
-        ClaimSurvey survey = ClaimSurvey.create(plan, 4);
-        ClaimQuote quotes = new ClaimQuote(survey, eco, new ClaimPricing(PriceConfig.defaults()), 3);
-        int gap = survey.layout().foundingGapCells();
-        Region home = plan.regions().stream().filter(r -> r.biome().equals("minecraft:jungle")).findFirst().orElseThrow();
-        CellPos centre = survey.layout().grid().cellOfBlock((int) home.x(), (int) home.z());
-        UUID me = UUID.randomUUID();
-        ClaimMap map = new ClaimMap();
-        map.found(me, centre, gap);
-        // Somewhere claimable well away from home.
-        CellPos far = null;
-        for (int d = gap + 3; d < 40 && far == null; d++) {
-            for (CellPos c : List.of(new CellPos(centre.x() + d, centre.z()), new CellPos(centre.x() - d, centre.z()),
-                    new CellPos(centre.x(), centre.z() + d), new CellPos(centre.x(), centre.z() - d))) {
-                if (far == null && survey.cell(c).claimable() && survey.cell(c).landShare() > 0.5) far = c;
-            }
-        }
-        assertTrue(far != null, "no claimable land away from home");
-        ClaimQuote.Quote outpost = quotes.outpost(map, me, far, gap);
-        assertTrue(outpost.ok(), outpost.check().toString());
-        ClaimQuote.Quote one = quotes.quote(map, me, new CellPos(centre.x() + 2, centre.z()));
-        double ratio = outpost.vp() / one.vp();
-        assertTrue(ratio > 6 && ratio < 20, "an outpost costs " + ratio + " times one claim");
-        // Paid in goods from the biomes the player owns now, not from where the outpost goes.
-        var owned = quotes.ownedMix(map, me).keySet();
-        var local = outpost.slots().stream().filter(sl -> !sl.foreign()).toList();
-        assertTrue(!local.isEmpty());
-        for (var sl : local) assertTrue(owned.contains(sl.biome()), sl + " is not from " + owned);
-        assertEquals(outpost, quotes.outpost(map, me, far, gap), "an outpost price can't be rerolled");
-        System.out.printf("outpost: %.1f VP (%.1f x one claim): %s%n", outpost.vp(), ratio,
-                outpost.slots().stream().map(sl -> sl.qty() + " " + sl.item().replace("minecraft:", "")).toList());
-    }
-
-    @Test
     void oceanFarFromLandCantBeClaimed() {
         ContinentPlan plan = ContinentPlan.create(5, world(4, 1));
         ClaimSurvey survey = ClaimSurvey.create(plan, 4);

@@ -50,9 +50,9 @@ public final class ClaimMap {
     }
 
     /**
-     * May the player found an outpost (a second start) centred here? They must already have land; none of the
-     * 3x3 may be claimed; it must be minGapCells from anyone else's land, like a first founding, and away from
-     * their own (an outpost touching your land would just be nine ordinary claims).
+     * May the player found an outpost (a second start, one cell) here? They must already have land; it must be
+     * minGapCells from anyone else's land, like a first founding, and away from their own (an outpost next to your
+     * land would just be an ordinary claim).
      */
     public Result checkOutpost(UUID player, CellPos centre, int minGapCells) {
         Set<CellPos> mine = byOwner.get(player);
@@ -68,13 +68,11 @@ public final class ClaimMap {
         return Result.OK;
     }
 
-    /** Founds an outpost: the 3x3 around centre, if checkOutpost allows it. */
+    /** Founds an outpost: the single cell centre, if checkOutpost allows it. */
     public Result foundOutpost(UUID player, CellPos centre, int minGapCells) {
         Result r = checkOutpost(player, centre, minGapCells);
         if (r != Result.OK) return r;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) put(new CellPos(centre.x() + dx, centre.z() + dz), player);
-        }
+        put(centre, player);
         return Result.OK;
     }
 

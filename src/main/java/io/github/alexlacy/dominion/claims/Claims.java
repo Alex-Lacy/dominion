@@ -151,7 +151,7 @@ public final class Claims {
         return r == ClaimMap.Result.OK ? null : why(r);
     }
 
-    /** Founds an outpost at pos: the cell and the 8 around it. Null on success, or why not. The stone is the price. */
+    /** Founds an outpost at pos: that one cell. Null on success, or why not. The stone is the price. */
     public static @Nullable String foundOutpost(ServerPlayer player, BlockPos pos) {
         String problem = outpostProblem(player, pos);
         if (problem != null) return problem;

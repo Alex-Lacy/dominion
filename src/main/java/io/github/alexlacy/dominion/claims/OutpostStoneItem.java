@@ -10,9 +10,9 @@ import net.minecraft.world.item.context.UseOnContext;
 
 /**
  * Crafted late in the game (nether star, netherite, echo shards, end stone). Used on the ground far from every
- * territory, it founds an outpost, a second start of 9 cells, and becomes that outpost's altar. Like the
- * Founding Altar it's the outpost's deed: mining it gives the stone back, the 9 cells are never bought or sold,
- * and if it isn't set down again in them within altarGraceHours, the outpost decays. The usual founding gap
+ * territory, it founds an outpost, a second start of a single cell, and becomes that outpost's altar. Like the
+ * Founding Altar it's the outpost's deed: mining it gives the stone back, the cell is never bought or sold,
+ * and if it isn't set down again in it within altarGraceHours, the outpost decays. The usual founding gap
  * from other players' land applies, and it can't go right beside your own land (claim that instead).
  */
 public final class OutpostStoneItem extends Item {
@@ -56,7 +56,7 @@ public final class OutpostStoneItem extends Item {
         var st = Claims.session().state();
         st.placeAltar(st.anchorOf(Claims.cellAt(at)), at);
         int side = Claims.session().layout().cellBlocks();
-        return FOUNDED + ": 9 cells of " + side + " x " + side + " blocks around here are yours, and the stone stands as their altar. "
+        return FOUNDED + ": the " + side + " x " + side + " block cell here is yours, and the stone stands as its altar. "
                 + "Claim outward from it like your first land. Mining the altar gives the stone back, but the outpost decays unless it's set down again.";
     }
 }

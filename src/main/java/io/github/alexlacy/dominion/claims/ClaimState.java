@@ -56,12 +56,12 @@ public final class ClaimState extends SavedData {
     /** The live deed for each bought cell: a deed item counts only if it carries this serial. */
     private final Map<CellPos, Long> deeds = new java.util.HashMap<>();
     private long nextSerial = 1;
-    /** Founding (home) and outpost cells, mapped to the centre of their 3x3: never deeded, bought or sold. */
+    /** Founding (home, a 3x3) and outpost (one cell) cells, mapped to their centre: never deeded, bought or sold. */
     private final Map<CellPos, CellPos> core = new java.util.HashMap<>();
     /** One anchor per founding or outpost: its altar's position (null while unplaced) and its decay clock. */
     private final Map<CellPos, Anchor> anchors = new java.util.HashMap<>();
 
-    /** A founding ("home") or outpost 3x3, centred on centre, and where its altar stands. Times are real ms. */
+    /** A founding ("home") 3x3 or an outpost's single cell, centred on centre, and where its altar stands. Times are real ms. */
     public static final class Anchor {
         public final CellPos centre;
         public final UUID owner;
@@ -166,18 +166,19 @@ public final class ClaimState extends SavedData {
 
     // ----- founding cells and their altars -----
 
-    /** Records a new founding or outpost 3x3 and its altar (null if it couldn't be set down). */
+    /** Records a new founding 3x3 or outpost cell and its altar (null if it couldn't be set down). */
     public Anchor anchor(CellPos centre, UUID owner, boolean home, net.minecraft.core.@Nullable BlockPos altar, long now) {
         Anchor a = new Anchor(centre, owner, home);
         a.altar = altar == null ? null : altar.immutable();
         a.lostSince = altar == null ? now : 0;
         anchors.put(centre, a);
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) core.put(new CellPos(centre.x() + dx, centre.z() + dz), centre);
+        int r = home ? 1 : 0;
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) core.put(new CellPos(centre.x() + dx, centre.z() + dz), centre);
         setDirty();
         return a;
     }
 
-    /** The anchor whose 3x3 holds this cell, or null for an ordinary (bought) cell. */
+    /** The anchor (home 3x3 or outpost cell) that holds this cell, or null for an ordinary (bought) cell. */
     public @Nullable Anchor anchorOf(CellPos cell) {
         CellPos c = core.get(cell);
         return c == null ? null : anchors.get(c);

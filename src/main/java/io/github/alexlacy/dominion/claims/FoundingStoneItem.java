@@ -78,7 +78,7 @@ public final class FoundingStoneItem extends Item {
         var a = st.anchorOf(Claims.cellAt(at));
         String what = home ? "The Founding Altar" : "An outpost's altar";
         if (a == null || !a.owner.equals(player.getUUID()) || a.home != home || !player.getUUID().equals(Claims.owner(Claims.cellAt(at)))) {
-            return what + " can only stand in " + (home ? "your founding cells (the 3 x 3 where you started)." : "that outpost's own 9 cells.");
+            return what + " can only stand in " + (home ? "your founding cells (the 3 x 3 where you started)." : "that outpost's own cell.");
         }
         if (a.altar != null && player.level().getBlockState(a.altar).is(home ? ClaimEvents.FOUNDING_ALTAR.get() : ClaimEvents.OUTPOST_ALTAR.get())) {
             return "That altar already stands at " + a.altar.toShortString() + ".";
