@@ -21,6 +21,23 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Pick the release number
+        # Main pushes release the next pre-release of mod_version (v0.2.0-beta.1, beta.2, ...), counted from existing tags.
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          VER=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          TYPE=$(grep '^release_type=' gradle.properties | cut -d= -f2)
+          # 167 is skipped: v0.2.0-beta.167 was tagged with the CI run number before this scheme.
+          if [ -n "$TYPE" ]; then
+            LAST=$(git tag -l "v${VER}-${TYPE}.*" | sed "s/^v${VER}-${TYPE}\.//" | grep -E '^[0-9]+$' | grep -vx 167 | sort -n | tail -1)
+            N=$(( ${LAST:-0} + 1 )); TAG="v${VER}-${TYPE}.${N}"
+          else
+            N=0; TAG="v${VER}"
+          fi
+          echo "RELEASE_NUMBER=$N" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Releasing $TAG"
+
       - name: Build and run unit tests
         run: ./gradlew build
 
@@ -89,19 +106,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR=$(ls build/libs/dominion-*.jar | grep -v -e sources -e javadoc | head -1)
-          VER=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-          TAG="v${VER}-beta.${GITHUB_RUN_NUMBER}"
+          TAG="$RELEASE_TAG"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then echo "$TAG already exists; releases are never overwritten"; exit 1; fi
+          case "$TAG" in *-*) PRE=--prerelease ;; *) PRE= ;; esac
           # What's new: commit titles since the last published build (API-query commits left out).
           git fetch --tags --quiet || true
           PREV=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" --jq '.[0].tag_name' 2>/dev/null || true)
           if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then RANGE="$PREV..$GITHUB_SHA"; else RANGE="-15 $GITHUB_SHA"; fi
           CHANGES=$(git log --no-merges --pretty='- %s' $RANGE | grep -v -i '^- API queries' | head -40)
           [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last build} (rebuild)."
-          gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" \
-            --title "Dominion ${VER} beta (build ${GITHUB_RUN_NUMBER})" \
+          gh release create "$TAG" "$JAR" $PRE --target "$GITHUB_SHA" \
+            --title "Dominion ${TAG#v}" \
             --notes "## What's new${PREV:+ since $PREV}
           $CHANGES
 
-          Built from ${GITHUB_SHA::7}. Unit tests, in-game tests and the generated-world check passed.
+          Built from ${GITHUB_SHA::7} (CI run ${GITHUB_RUN_NUMBER}). Unit tests, in-game tests and the generated-world check passed.
 
           Install: in the Modrinth App or Prism Launcher, create a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), then drop this jar into the profile's mods folder."

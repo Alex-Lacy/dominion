@@ -14,8 +14,13 @@ tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-// CI builds get a build number so every published jar has a distinct name.
-version = System.getenv('GITHUB_RUN_NUMBER') ? "${mod_version}-beta.${System.getenv('GITHUB_RUN_NUMBER')}" : mod_version
+// SemVer: CI releases set RELEASE_NUMBER (0.2.0-beta.N+mc26.3); a final has release_type empty (0.2.0+mc26.3).
+// Other CI builds are 0.2.0-dev.RUN+mc26.3 and local builds 0.2.0-dev+mc26.3; neither is ever released.
+def releaseType = project.findProperty('release_type') ?: ''
+def releaseNumber = System.getenv('RELEASE_NUMBER')
+def runNumber = System.getenv('GITHUB_RUN_NUMBER')
+def pre = releaseNumber != null ? (releaseType ? "-${releaseType}.${releaseNumber}" : '') : (runNumber ? "-dev.${runNumber}" : '-dev')
+version = "${mod_version}${pre}+mc${minecraft_version}"
 group = mod_group_id
 
 sourceSets.main.resources {
@@ -169,7 +174,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
-            mod_version            : mod_version,
+            mod_version            : project.version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
