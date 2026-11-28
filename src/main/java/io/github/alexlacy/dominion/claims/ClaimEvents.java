@@ -30,12 +30,6 @@ public final class ClaimEvents {
             BLOCKS.registerBlock("founding_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.STONE)
                     .strength(3.0f, 3600000f).requiresCorrectToolForDrops().noOcclusion().lightLevel(st -> 7)
                     .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
-    /** A planted siege standard: anyone may break it (see Territory), and it drops nothing. */
-    public static final net.neoforged.neoforge.registries.DeferredBlock<Sieges.StandardBlock> SIEGE_STANDARD_BLOCK =
-            BLOCKS.registerBlock("siege_standard", Sieges.StandardBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED)
-                    .strength(2.0f, 6.0f).noLootTable().sound(net.minecraft.world.level.block.SoundType.WOOL).lightLevel(st -> 10));
-    public static final DeferredItem<Sieges.StandardItem> SIEGE_STANDARD = ITEMS.registerItem("siege_standard", Sieges.StandardItem::new,
-            p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CLAIM_TABLE_ITEM = ITEMS.registerSimpleBlockItem("claim_table", CLAIM_TABLE);
 
     private ClaimEvents() {}
@@ -46,15 +40,11 @@ public final class ClaimEvents {
         modBus.addListener(ClaimEvents::onPayloads);
         gameBus.addListener((ServerStartedEvent e) -> {
             Claims.start(e.getServer());
-            if (Claims.session() != null) {
-                Treaties.start(e.getServer());
-                Sieges.start(e.getServer());
-            }
+            if (Claims.session() != null) Treaties.start(e.getServer());
         });
         gameBus.addListener((ServerStoppedEvent e) -> {
             Claims.stop();
             Treaties.stop();
-            Sieges.stop();
             ClaimTable.clear();
             TerritoryOutline.clear();
             TerritorySync.clear();
@@ -62,7 +52,6 @@ public final class ClaimEvents {
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(DeedItem::onDeath);
         gameBus.addListener(Treaties::register);
-        gameBus.addListener(Sieges::onTick);
         gameBus.addListener(ClaimEvents::onLogin);
         gameBus.addListener(ClaimEvents::onRespawn);
         gameBus.addListener(ClaimEvents::onServerTick);

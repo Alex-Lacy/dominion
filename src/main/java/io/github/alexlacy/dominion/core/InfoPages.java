@@ -31,8 +31,6 @@ public final class InfoPages {
                 + "whoever uses it takes the cell, anywhere on the map. A carried deed always drops when you die, so deeds can be stolen.");
         add(pages, "dominion:treaty", "An agreement between two players. Write one with /treaty write <player> <tier> (a sheet of paper); it takes effect when "
                 + "the other player uses it to sign. Passage: wooden doors and gates. Trust: also buttons, levers and chests. Alliance: everything, including building.");
-        add(pages, "dominion:siege_standard", "Contest land: plant it in a cell of someone else's land that shares an edge with yours. If it still stands after "
-                + "20 minutes (siegeMinutes) with the defender or an Alliance ally online, the cell is yours. Anyone can break it. No sieges across a treaty.");
         for (var e : scarcity.items().entrySet()) {
             String homes = homes(e.getValue());
             if (homes.isEmpty()) continue;

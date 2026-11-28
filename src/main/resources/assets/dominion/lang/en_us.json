@@ -1,7 +1,6 @@
 {
   "block.dominion.claim_table": "Claim Table",
   "block.dominion.founding_altar": "Founding Altar",
-  "block.dominion.siege_standard": "Siege Standard",
   "dominion.configuration.animalCrowdLimit": "Animal crowd limit",
   "dominion.configuration.borderMessages": "Border messages",
   "dominion.configuration.cellChunks": "Cell size outside Dominion worlds (chunks)",
@@ -17,7 +16,6 @@
   "dominion.configuration.players": "Players the world is made for",
   "dominion.configuration.playtestLogs": "Playtest logs",
   "dominion.configuration.settlerSupplies": "Settler's supplies",
-  "dominion.configuration.siegeMinutes": "Siege length (minutes, 0 = off)",
   "dominion.configuration.title": "Dominion",
   "dominion.configuration.tokenMobChance": "Biome token mob chance",
   "dominion.configuration.tokenMobChanceOverrides": "Token mob chance per mob",
@@ -114,7 +112,6 @@
   "item.dominion.reef_drowned_spawn_egg": "Reef Drowned Spawn Egg",
   "item.dominion.rime_drowned_spawn_egg": "Rime Drowned Spawn Egg",
   "item.dominion.shard_stray_spawn_egg": "Shard Stray Spawn Egg",
-  "item.dominion.siege_standard": "Siege Standard",
   "item.dominion.snow_creeper_spawn_egg": "Snow Creeper Spawn Egg",
   "item.dominion.sunburst_creeper_spawn_egg": "Sunburst Creeper Spawn Egg",
   "item.dominion.swamp_zombie_spawn_egg": "Swamp Zombie Spawn Egg",

@@ -75,11 +75,6 @@ public final class DominionConfig {
             .comment("Show everyone's victory points on the sidebar.")
             .define("victorySidebar", true);
 
-    public static final ModConfigSpec.IntValue SIEGE_MINUTES = BUILDER
-            .comment("Siege standards: a standard planted in a cell of someone else's land (sharing an edge with yours) takes the cell if it still",
-                    "stands after this many minutes with the defender, or an Alliance ally of theirs, online. Anyone may break it. 0 = sieges off.")
-            .defineInRange("siegeMinutes", 20, 0, 240);
-
     public static final ModConfigSpec.BooleanValue NUTRITION = BUILDER
             .comment("Nutritional variety in Dominion worlds: eating from more of the six food groups (grain, vegetables, fruit, meat, fish, sweets)",
                     "gives up to 3 extra hearts; eating from only one makes meals 25% less filling. See /diet.")

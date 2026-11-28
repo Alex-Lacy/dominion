@@ -80,8 +80,6 @@ public final class Territory {
     /** canBreak without the creative-mode pass, to tell a creative player when they've skipped protection. */
     public static boolean canBreakAsSurvival(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level)) return true;
-        // A siege standard can be broken by anyone: that's how a siege is fought off.
-        if (level.getBlockState(pos).is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_STANDARD_BLOCK.get())) return true;
         // Under the wilderness, the shaft down to a stronghold's End portal room is open to everyone. Once
         // someone claims the land, the portal room is theirs to guard (or charge for).
         if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel

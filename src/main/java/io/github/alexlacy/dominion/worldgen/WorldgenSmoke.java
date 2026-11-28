@@ -430,7 +430,6 @@ public final class WorldgenSmoke {
         if (!checkNutrition(level, out)) ok = false;
         if (!checkDeed(a, b, out)) ok = false;
         if (!checkTreaty(level, a, b, out)) ok = false;
-        if (!checkSiege(level, a, b, out)) ok = false;
         if (!checkCreativeTab(out)) ok = false;
 
         // Saved form round-trips.
@@ -582,59 +581,6 @@ public final class WorldgenSmoke {
         boolean ok = none.equals("tcbd") && passage.equals("Tcbd") && trust.equals("TCBd") && alliance.equals("TCBD") && ended.equals("tcbd");
         out.append("treaty (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
                 .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", ended ").append(ended).append(ok ? " ok" : " FAIL").append('\n');
-        return ok;
-    }
-
-    /**
-     * Sieges: B holds a cell beside A's land. A can't plant in the wilderness or deep in B's land; plants beside
-     * their own land; can't run two at once; B (anyone) can break the standard, which ends the siege; a standard
-     * that stands for the full time takes the cell.
-     */
-    private static boolean checkSiege(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
-        var s = io.github.alexlacy.dominion.claims.Claims.session();
-        var map = s.state().map();
-        int cb = s.layout().cellBlocks();
-        io.github.alexlacy.dominion.core.CellPos edge = null, target = null, beyond = null;
-        for (var c : map.cellsOf(a.getUUID())) {
-            var e1 = new io.github.alexlacy.dominion.core.CellPos(c.x() + 1, c.z()); var e2 = new io.github.alexlacy.dominion.core.CellPos(c.x() + 2, c.z());
-            if (map.owner(e1).isEmpty() && map.owner(e2).isEmpty()) {
-                edge = c; target = e1; beyond = e2;
-                break;
-            }
-        }
-        if (target == null) {
-            out.append("siege: no free cells beside A\n");
-            return false;
-        }
-        java.util.function.Function<io.github.alexlacy.dominion.core.CellPos, BlockPos> spot = c -> {
-            int x = c.x() * cb + cb / 2, z = c.z() * cb + cb / 2;
-            level.getChunk(x >> 4, z >> 4); // generate it, so the heightmap is real
-            return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1, z);
-        };
-        String wild = io.github.alexlacy.dominion.claims.Sieges.plant(a, spot.apply(target));
-        map.forceClaim(b.getUUID(), target);
-        map.forceClaim(b.getUUID(), beyond);
-        String far = io.github.alexlacy.dominion.claims.Sieges.plant(a, spot.apply(beyond));
-        BlockPos at = spot.apply(target);
-        String first = io.github.alexlacy.dominion.claims.Sieges.plant(a, at);
-        String twice = io.github.alexlacy.dominion.claims.Sieges.plant(a, at.above(2));
-        boolean anyoneBreaks = io.github.alexlacy.dominion.Territory.canBreak(level, at, b);
-        level.removeBlock(at, false);
-        io.github.alexlacy.dominion.claims.Sieges.tick(level.getServer(), true);
-        boolean endedByBreak = io.github.alexlacy.dominion.claims.Sieges.active().isEmpty();
-        String again = io.github.alexlacy.dominion.claims.Sieges.plant(a, at);
-        io.github.alexlacy.dominion.claims.Sieges.advance(1_000_000);
-        io.github.alexlacy.dominion.claims.Sieges.tick(level.getServer(), true);
-        boolean taken = a.getUUID().equals(map.owner(target).orElse(null)) && io.github.alexlacy.dominion.claims.Sieges.active().isEmpty()
-                && level.getBlockState(at).isAir();
-        map.release(target);
-        map.release(beyond);
-        s.state().setDirty();
-        boolean ok = !wild.startsWith("Siege standard planted") && !far.startsWith("Siege standard planted") && first.startsWith("Siege standard planted")
-                && !twice.startsWith("Siege standard planted") && anyoneBreaks && endedByBreak && again.startsWith("Siege standard planted") && taken;
-        out.append("siege: wilderness: ").append(wild).append(" | not beside A: ").append(far).append(" | beside: ").append(first.startsWith("Siege standard planted") ? "planted" : first)
-                .append(" | second: ").append(twice).append(" | B may break it ").append(anyoneBreaks).append(", broken ends it ").append(endedByBreak)
-                .append(" | stands full time, cell taken ").append(taken).append(ok ? " ok" : " FAIL").append('\n');
         return ok;
     }
 
