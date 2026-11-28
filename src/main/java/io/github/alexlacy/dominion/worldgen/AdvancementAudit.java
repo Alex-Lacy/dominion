@@ -88,6 +88,19 @@ public final class AdvancementAudit {
             }
             var hit = generator.findNearestMapStructure(level, HolderSet.direct(holder.get()), new BlockPos(0, 64, 0), 60, false);
             boolean inWorld = hit != null && Math.hypot(hit.getFirst().getX(), hit.getFirst().getZ()) < half * 1.2;
+            if (inWorld) {
+                // /locate skips exclusion zones; generation does not. Check the chunk would really generate it.
+                var state = level.getChunkSource().getGeneratorState();
+                int cx = hit.getFirst().getX() >> 4, cz = hit.getFirst().getZ() >> 4;
+                boolean generates = false;
+                for (var placement : state.getPlacementsForStructure(holder.get())) {
+                    if (placement.isStructureChunk(state, cx, cz)) generates = true;
+                }
+                if (!generates) {
+                    missing.add(s[0] + " (located but blocked at generation: " + s[1] + ")");
+                    continue;
+                }
+            }
             if (inWorld) found.add(s[0] + " at " + hit.getFirst().getX() + ", " + hit.getFirst().getZ());
             else missing.add(s[0] + " (" + s[1] + ")");
         }
