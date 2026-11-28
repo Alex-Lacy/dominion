@@ -60,7 +60,7 @@ Each region is rich in some things and short of others, from the design's scarci
 | `/dominion nightvision` | Night vision on or off |
 | `/dominion light <radius>` / `light clear <radius>` | Fill the air around you with light blocks, or remove them |
 | `/dominion strip <radius>` | Removes every block that isn't ore within the radius (up to 48), so veins hang in the air. Can't be undone |
-| `/dominion strip vein <ore> [n]` | Strips a whole vein's box and puts you above it |
+| `/dominion strip <ore> [n]` | Strips a whole vein's box (vein n of that ore, default the first) and puts you above it |
 | `/dominion map` | Write `dominion-map.png` (biomes, ore veins as black dots, north up) into the world folder |
 | `/dominion pregen` | Generate the whole continent plus 96 blocks of sea in the background, centre first. Slows down while people play, carries on after a restart. `/dominion pregen status` and `/dominion pregen stop` |
 | `/dominion lag` | Tick time and the 5 chunks with the most entities, what they mostly are and whose land. When ticks run slow the same list goes to the log and `dominion-logs/lag.csv` once a minute |

@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * /dominion where | regions | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | lag | flyspeed <x> | strip <radius> | strip vein <ore> [n].
+ * /dominion where | regions | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | lag | flyspeed <x> | strip <radius> | strip <ore> [n].
  * For operators (cheats on), to look around a Dominion world without exploring all of it. strip can't be undone.
  */
 public final class DominionCommands {
@@ -60,11 +60,11 @@ public final class DominionCommands {
                 .then(Commands.literal("strip")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
                                 .executes(c -> stripAround(c, IntegerArgumentType.getInteger(c, "radius"))))
-                        .then(Commands.literal("vein").then(Commands.argument("ore", StringArgumentType.word())
+                        .then(Commands.argument("ore", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : plan().veinChunks().keySet(), b))
                                 .executes(c -> stripVein(c, 1))
                                 .then(Commands.argument("number", IntegerArgumentType.integer(1))
-                                        .executes(c -> stripVein(c, IntegerArgumentType.getInteger(c, "number")))))))
+                                        .executes(c -> stripVein(c, IntegerArgumentType.getInteger(c, "number"))))))
                 .then(Commands.literal("tp").then(Commands.argument("biome", StringArgumentType.greedyString())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(biomeNames(), b))
                         .executes(DominionCommands::tpBiome)))
