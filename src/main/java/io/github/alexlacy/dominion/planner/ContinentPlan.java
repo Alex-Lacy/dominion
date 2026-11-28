@@ -246,18 +246,20 @@ public final class ContinentPlan {
     /** Extra biomes every plan can use beyond its regions and oceans. */
     public static final List<String> EXTRA_BIOMES = List.of(
             "minecraft:beach", "minecraft:snowy_beach", "minecraft:stony_shore", "minecraft:river", "minecraft:frozen_river",
-            "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark");
+            "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark", "minecraft:sulfur_caves");
 
     /**
      * Cave biome under a region at block height y, given vanilla's "depth" (0 at the surface, about 1 per
      * 128 blocks down) and a 0..1 patch value, or null for none. Deep dark sits deep under mountains and
-     * peaks; lush caves under wet and temperate land; dripstone under dry land and hills.
+     * peaks; lush caves under wet and temperate land; dripstone under dry land and hills, with pockets of
+     * sulfur caves under the arid band (so every vanilla cave biome exists somewhere, for Adventuring Time).
      */
     public static String caveBiome(Region r, int y, double depth, double patch) {
         if (depth < 0.25) return null;
         boolean high = r.terrain() == Terrain.MOUNTAINS || r.terrain() == Terrain.PEAKS;
         if (high && y < -16 && depth > 0.9) return "minecraft:deep_dark";
         if (patch < 0.45) return null;
+        if (r.band() == Band.ARID && patch > 0.8) return "minecraft:sulfur_caves";
         if (r.band() == Band.ARID || r.terrain() == Terrain.HILLS || r.terrain() == Terrain.PLATEAU || high) return "minecraft:dripstone_caves";
         if (r.band() == Band.WET || r.band() == Band.TEMPERATE) return "minecraft:lush_caves";
         return "minecraft:dripstone_caves";

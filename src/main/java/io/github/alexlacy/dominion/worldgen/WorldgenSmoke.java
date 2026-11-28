@@ -240,6 +240,10 @@ public final class WorldgenSmoke {
         ok &= checkPregen(level, plan, out);
         ok &= checkCrowding(level, out);
         ok &= io.github.alexlacy.dominion.border.GriefSmoke.run(level, out);
+        // Reported, not required yet: the 1-player test world is small and may lack some structures.
+        StringBuilder audit = new StringBuilder();
+        boolean auditOk = AdvancementAudit.run(level, plan, audit);
+        out.append(audit).append("advancements: ").append(auditOk ? "every world-dependent need found" : "some needs MISSING (see above)").append('\n');
         ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
         ok &= checkPlaytestLog(out);
         return ok;
