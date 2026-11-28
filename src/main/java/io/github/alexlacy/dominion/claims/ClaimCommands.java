@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * /claim: what the cell you stand in costs and why. /claim pay: pay and take it. /claim info: your territory.
+ * /claim: the cell you stand in: owner, or price and why. /claim pay: pay and take it. /claim info: your territory.
  * /claim map: the claim table's map around you. Open to every player. The claim table block shows the same map and
  * lets you pay for any open cell on it while you stand at the table.
  */
