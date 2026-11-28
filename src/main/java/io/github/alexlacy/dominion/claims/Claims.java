@@ -61,6 +61,12 @@ public final class Claims {
         return economy;
     }
 
+    /** Minimum cells from a new start or outpost to anyone else's land: the world's base times foundingGapScale. */
+    public static int foundingGap() {
+        Session s = requireSession();
+        return Math.max(1, (int) Math.round(s.layout().foundingGapCells() * io.github.alexlacy.dominion.DominionConfig.FOUNDING_GAP_SCALE.getAsDouble()));
+    }
+
     /** The current session, or null outside a Dominion world. */
     public static @Nullable Session session() {
         return session;
@@ -112,7 +118,7 @@ public final class Claims {
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
-        ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, s.layout().foundingGapCells());
+        ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, foundingGap());
         return switch (r) {
             case OK -> {
                 s.state().colour(player.getUUID());
@@ -122,7 +128,7 @@ public final class Claims {
                 yield null;
             }
             case ALREADY_FOUNDED -> "You already have a territory.";
-            case TOO_CLOSE -> "Too close to someone else's land. Found at least " + s.layout().foundingGapCells() * s.layout().cellBlocks()
+            case TOO_CLOSE -> "Too close to someone else's land. Found at least " + foundingGap() * s.layout().cellBlocks()
                     + " blocks from any claim.";
             default -> "Can't found here: " + r;
         };
@@ -137,8 +143,8 @@ public final class Claims {
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Found your outpost on land, not at sea.";
-        ClaimMap.Result r = s.state().map().checkOutpost(player.getUUID(), cell, s.layout().foundingGapCells());
-        if (r == ClaimMap.Result.TOO_CLOSE) return "Too close to someone else's land. An outpost needs " + s.layout().foundingGapCells() * s.layout().cellBlocks()
+        ClaimMap.Result r = s.state().map().checkOutpost(player.getUUID(), cell, foundingGap());
+        if (r == ClaimMap.Result.TOO_CLOSE) return "Too close to someone else's land. An outpost needs " + foundingGap() * s.layout().cellBlocks()
                 + " blocks from any other territory.";
         return r == ClaimMap.Result.OK ? null : why(r);
     }
@@ -149,7 +155,7 @@ public final class Claims {
         if (problem != null) return problem;
         Session s = requireSession();
         CellPos cell = cellAt(pos);
-        s.state().map().foundOutpost(player.getUUID(), cell, s.layout().foundingGapCells());
+        s.state().map().foundOutpost(player.getUUID(), cell, foundingGap());
         s.state().setDirty();
         io.github.alexlacy.dominion.score.VictoryPoints.award(player, "far_holdings");
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "outpost", cell.x(), cell.z(), s.state().map().cellsOf(player.getUUID()).size(), 0,

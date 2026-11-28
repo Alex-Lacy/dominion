@@ -21,10 +21,10 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 - Cells are sized when the world is first opened so an equal share is about 100 cells per player (4 x 4 chunks in a default world).
 - `/claim` shows the cell you stand in: who owns it, or what it costs. Prices come from the design audit's formula: they rise as you grow, are paid in goods from your own biomes, and from your third claim part of the price comes from a biome you don't own. A price never rerolls.
 - `/claim pay` takes the items and the cell. `/claim info` sums up your territory.
-- The **claim table** (in settler's supplies, or craft a cartography table with a compass) shows a map of the 15 x 15 cells around it: yours, other players', open cells with their price, wilderness and sea. Click a cell for details, and pay for any open cell on the map while you stand at the table. The table takes tribute from your pack first, then from chests and barrels within 4 blocks of it in your own land, so you can stockpile a big price beside it. `/claim map` shows the same map anywhere, paying only for the cell you stand in.
+- The **claim table** (in settler's supplies, or craft a cartography table with a compass) shows a map of the 15 x 15 cells around it (arrows pan across the whole continent): yours, other players', open cells with their price, wilderness and sea. Click a cell for details, and pay for any open cell on the map while you stand at the table. The table takes tribute from your pack first, then from chests and barrels within 4 blocks of it in your own land, so you can stockpile a big price beside it. `/claim map` shows the same map anywhere, paying only for the cell you stand in.
 - Each player has a territory colour, used on maps and the territory outline. `/claim colour` shows yours, and `/claim colour <name>` picks another free one.
 - Borders near you show as a low glowing wall with a line on the ground, in the owner's colour (within 32 blocks; `outlineRange` in the server config). `/claim outline` hides or shows it for you.
-- Founding gives settler's supplies: a crafting table, wooden pickaxe and axe, sticks, bread, seed for a crop that grows there and a pair of animals that breed there. Before founding, `/claim` tells you what grows, breeds and lies underground where you stand.
+- Founding gives settler's supplies: a crafting table, a claim table, a wooden pickaxe and axe, and 12 bread. Before founding, `/claim` tells you what grows, breeds and lies underground where you stand.
 - Protection: outsiders can't break or place blocks, open chests and doors, or hurt animals in your land; mobs spare it; explosions only break blocks in the land of whoever set them off (your own TNT, or a dispenser's, in your own land), never across a border, never in the wilderness, and creepers break nothing; trees don't grow across borders. Nothing crosses a border on its own either: water and lava stop at it, fire won't burn or spread over it, pistons won't push or pull anything over it, hoppers and dispensers won't feed or fire into a neighbour's land, double chests can't join across it, a Nether portal never opens its exit in someone else's land, and a bad omen can't start a raid there. In your land, outsiders can't hurt you, but you can hurt trespassers.
 - Wilderness (unclaimed land): natural blocks can't be broken; blocks you place vanish after 10 to 30 minutes; no chests. Creative-mode players aren't stopped. Switch off with `wildernessRules = false` in the server config.
 
@@ -104,7 +104,8 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `animalCrowdLimit` | 32 | Animals won't breed or hatch with this many farm animals within 16 blocks (0 = no limit) |
 | `wildernessDecayMinMinutes`, `wildernessDecayMaxMinutes` | 10, 30 | How long a block placed in the wilderness lasts |
 | `claimPriceScale` | 1.0 | Multiplies every claim price |
-| `settlerSupplies` | true | Founding gives starting tools, food, seed and animals |
+| `settlerSupplies` | true | Founding gives a crafting table, a claim table, wooden tools and bread |
+| `foundingGapScale` | 1.0 | Multiplies the minimum distance between territories (raise it when fewer people play than the world was made for) |
 | `tokenMobs`, `tokenMobChance` | true, 0.02 | Biome token mobs and how often they replace a natural spawn |
 | `playtestLogs` | true | The CSV logs above |
 

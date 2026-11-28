@@ -31,7 +31,7 @@ public final class DominionConfig {
             .defineInRange("claimPriceScale", 1.0, 0.1, 10.0);
 
     public static final ModConfigSpec.BooleanValue SETTLER_SUPPLIES = BUILDER
-            .comment("Founding a territory gives settler's supplies (tools, bread, a home crop's seed and a pair of home animals).")
+            .comment("Founding a territory gives settler's supplies: a crafting table, a claim table, wooden pickaxe and axe, and 12 bread.")
             .define("settlerSupplies", true);
 
     public static final ModConfigSpec.IntValue ANIMAL_CROWD = BUILDER
@@ -79,6 +79,11 @@ public final class DominionConfig {
             .comment("Extra or changed food groups, separated by ';', e.g. \"othermod:mango fruit; othermod:sushi fish grain; minecraft:dried_kelp fish\".",
                     "Groups: grain, vegetable, fruit, meat, fish, sweet, none. Foods not in the table or these are classed by their c:foods tags, or ignored.")
             .define("dietFoodOverrides", "");
+
+    public static final ModConfigSpec.DoubleValue FOUNDING_GAP_SCALE = BUILDER
+            .comment("Multiplies the minimum distance between territories (a new start or outpost to anyone else's land). The world picks the base",
+                    "from its size, about 5 cells; raise this when fewer people play than the world was made for, so starts spread out.")
+            .defineInRange("foundingGapScale", 1.0, 0.5, 4.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
