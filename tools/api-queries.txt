@@ -1,2 +1,3 @@
-strings:net/neoforged/neoforge/client/gui/modlist
-find:ModList
+grep:net/minecraft/client/gui/screens/Screen:keyPressed|mouseScrolled
+grep:net/minecraft/client/input/KeyEvent:public
+grep:net/minecraft/client/Minecraft:setScreen
