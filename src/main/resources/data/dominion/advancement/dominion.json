@@ -1,0 +1,21 @@
+{
+  "parent": "dominion:root",
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "title": {
+      "text": "Dominion"
+    },
+    "description": {
+      "text": "Hold 50 cells of land (+1 VP)"
+    },
+    "icon": {
+      "id": "dominion:claim_table"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  }
+}

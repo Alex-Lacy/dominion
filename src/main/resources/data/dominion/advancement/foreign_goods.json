@@ -1,0 +1,21 @@
+{
+  "parent": "dominion:root",
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "title": {
+      "text": "Foreign Goods"
+    },
+    "description": {
+      "text": "Pay for a claim with goods from a biome you don't hold (+1 VP)"
+    },
+    "icon": {
+      "id": "minecraft:bundle"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  }
+}

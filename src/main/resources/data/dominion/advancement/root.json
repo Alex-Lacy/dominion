@@ -1,0 +1,21 @@
+{
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "show_toast": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "title": {
+      "text": "Dominion"
+    },
+    "description": {
+      "text": "Victory points: see /claim score"
+    },
+    "icon": {
+      "id": "dominion:founding_stone"
+    }
+  }
+}

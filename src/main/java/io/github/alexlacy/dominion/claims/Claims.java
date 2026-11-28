@@ -151,6 +151,7 @@ public final class Claims {
         CellPos cell = cellAt(pos);
         s.state().map().foundOutpost(player.getUUID(), cell, s.layout().foundingGapCells());
         s.state().setDirty();
+        io.github.alexlacy.dominion.score.VictoryPoints.award(player, "far_holdings");
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "outpost", cell.x(), cell.z(), s.state().map().cellsOf(player.getUUID()).size(), 0,
                 "outpost stone");
         return null;
@@ -201,6 +202,7 @@ public final class Claims {
         }
         s.state().map().claim(player.getUUID(), cell);
         s.state().setDirty();
+        if (q.slots().stream().anyMatch(TributePicker.Slot::foreign)) io.github.alexlacy.dominion.score.VictoryPoints.award(player, "foreign_goods");
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "claim", cell.x(), cell.z(), q.claimNumber(), q.vp(),
                 String.join(" + ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item())).toList()));
         return null;

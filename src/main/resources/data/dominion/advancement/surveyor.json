@@ -1,0 +1,21 @@
+{
+  "parent": "dominion:root",
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "title": {
+      "text": "Surveyor"
+    },
+    "description": {
+      "text": "Set foot in every region of the continent (+1 VP)"
+    },
+    "icon": {
+      "id": "minecraft:filled_map"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  }
+}

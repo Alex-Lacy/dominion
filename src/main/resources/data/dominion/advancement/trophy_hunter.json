@@ -1,0 +1,21 @@
+{
+  "parent": "dominion:root",
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "title": {
+      "text": "Trophy Hunter"
+    },
+    "description": {
+      "text": "Kill every biome token mob this world has (+1 VP)"
+    },
+    "icon": {
+      "id": "minecraft:diamond_sword"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  }
+}

@@ -426,6 +426,7 @@ public final class WorldgenSmoke {
         if (breakNatural || !breakPlaced || chestOk || gone < 1 || !campGone) ok = false;
         if (!checkNewcomerAtSpawn(level, out)) ok = false;
         if (!checkOutpost(level, plan, a, out)) ok = false;
+        if (!checkVictory(a, out)) ok = false;
 
         // Saved form round-trips.
         var state = session.state();
@@ -508,6 +509,20 @@ public final class WorldgenSmoke {
                 .append("; from 40 blocks away: ").append(far == null ? "PAID" : far).append('\n');
         if (paid != null || after != mine + 1 || far == null || atFar || other == null || storageSeen != 1 || !barrelEmptied) ok = false;
         level.removeBlock(table, false);
+        return ok;
+    }
+
+    /** Victory points: A's score adds up, achievements are loaded as advancements, the sidebar is up. */
+    private static boolean checkVictory(net.minecraft.server.level.ServerPlayer a, StringBuilder out) {
+        io.github.alexlacy.dominion.score.VictoryPoints.update();
+        var score = io.github.alexlacy.dominion.score.VictoryPoints.score(a.getUUID());
+        String check = io.github.alexlacy.dominion.score.VictoryPoints.selfCheck();
+        String text = io.github.alexlacy.dominion.score.VictoryPoints.describe(a);
+        out.append("victory: A ").append(score).append(" = ").append(score.total()).append(" VP; ").append(check).append('\n');
+        out.append(text).append('\n');
+        boolean ok = check.startsWith("advancements 5/5 + root") && check.contains("sidebar true") && score.biomes() > 0
+                && !check.contains("tokens 0") && text.contains("Victory points");
+        if (!ok) out.append("victory: FAILED\n");
         return ok;
     }
 

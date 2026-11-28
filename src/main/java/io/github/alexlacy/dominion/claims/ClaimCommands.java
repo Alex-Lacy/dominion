@@ -35,6 +35,7 @@ public final class ClaimCommands {
                 .then(Commands.literal("info").executes(ClaimCommands::info))
                 .then(Commands.literal("map").executes(ClaimCommands::map))
                 .then(Commands.literal("outline").executes(ClaimCommands::outline))
+                .then(Commands.literal("score").executes(ClaimCommands::score))
                 .then(Commands.literal("colour")
                         .executes(ClaimCommands::colour)
                         .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -120,6 +121,14 @@ public final class ClaimCommands {
         boolean shown = Claims.session().state().toggleOutline(p.getUUID());
         TerritorySync.onLogin(p);
         s.sendSuccess(() -> Component.literal(shown ? "Territory outlines shown." : "Territory outlines hidden. /claim outline shows them again."), false);
+        return 1;
+    }
+
+    private static int score(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        String text = io.github.alexlacy.dominion.score.VictoryPoints.describe(s.getPlayerOrException());
+        s.sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
 

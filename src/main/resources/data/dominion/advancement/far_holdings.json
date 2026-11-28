@@ -1,0 +1,21 @@
+{
+  "parent": "dominion:root",
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "title": {
+      "text": "Far Holdings"
+    },
+    "description": {
+      "text": "Found an outpost with an Outpost Stone (+1 VP)"
+    },
+    "icon": {
+      "id": "dominion:outpost_stone"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  }
+}

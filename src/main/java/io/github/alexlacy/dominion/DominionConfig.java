@@ -58,6 +58,18 @@ public final class DominionConfig {
             .comment("Show 'Entering <name>'s land' above the hotbar when a player crosses a territory border.")
             .define("borderMessages", true);
 
+    public static final ModConfigSpec.BooleanValue VICTORY_POINTS = BUILDER
+            .comment("Victory points: biomes held, Largest Territory, Dominion achievements and hard vanilla advancements. See /claim score.")
+            .define("victoryPoints", true);
+
+    public static final ModConfigSpec.IntValue VICTORY_TARGET = BUILDER
+            .comment("The first player to reach this many victory points is announced as the winner (0 = no winner, just a score). Play goes on either way.")
+            .defineInRange("victoryTarget", 10, 0, 100);
+
+    public static final ModConfigSpec.BooleanValue VP_SIDEBAR = BUILDER
+            .comment("Show everyone's victory points on the sidebar.")
+            .define("victorySidebar", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private DominionConfig() {}
