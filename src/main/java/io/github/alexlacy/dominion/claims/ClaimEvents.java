@@ -57,6 +57,9 @@ public final class ClaimEvents {
                 .playToClient(TerritoryPayload.TYPE, TerritoryPayload.CODEC, (msg, ctx) -> io.github.alexlacy.dominion.client.ClientTerritories.update(msg))
                 .playToServer(ClaimPayPayload.TYPE, ClaimPayPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onPay(p, msg);
+                })
+                .playToServer(ClaimViewPayload.TYPE, ClaimViewPayload.CODEC, (msg, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer p) ClaimTable.onView(p, msg);
                 });
     }
 

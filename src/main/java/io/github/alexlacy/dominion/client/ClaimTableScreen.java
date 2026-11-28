@@ -46,7 +46,7 @@ public final class ClaimTableScreen extends Screen {
         int panelW = Math.min(170, Math.max(110, width - gridW - 30));
         int left = Math.max(6, (width - gridW - 10 - panelW) / 2);
         int top = Math.max(20, (height - gridW) / 2);
-        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal("Claim table: north is up"), font));
+        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal("Claim table: north is up. Arrows move the map."), font));
 
         for (int dz = 0; dz < side; dz++) {
             for (int dx = 0; dx < side; dx++) {
@@ -71,7 +71,7 @@ public final class ClaimTableScreen extends Screen {
         lines.add("Cell " + selX + ", " + selZ);
         if (cell != null) {
             lines.add(KIND[cell.kind()] + ": " + cell.biome());
-            for (String para : cell.detail().split("\n")) lines.addAll(wrap(para, panelW));
+            if (!cell.detail().isEmpty()) for (String para : cell.detail().split("\n")) lines.addAll(wrap(para, panelW));
         }
         if (!map.note().isEmpty()) {
             lines.add("");
@@ -81,7 +81,22 @@ public final class ClaimTableScreen extends Screen {
             addRenderableWidget(new StringWidget(px, y, panelW, 10, Component.literal(line), font));
             y += 10;
         }
-        y = Math.max(y + 6, top + gridW - 66);
+        y = Math.max(y + 6, top + gridW - 90);
+        // Pan: the map shows 15 x 15 cells; big worlds are wider, so the arrows move it half a map at a time.
+        int step = map.radius(), bw = (panelW - 8) / 5;
+        String[] arrows = {"\u2190", "\u2191", "\u2193", "\u2192"};
+        int[][] moves = {{-step, 0}, {0, -step}, {0, step}, {step, 0}};
+        String[] names = {"West", "North", "South", "East"};
+        for (int i = 0; i < 4; i++) {
+            int mx = moves[i][0], mz = moves[i][1];
+            Button arrow = Button.builder(Component.literal(arrows[i]), b -> pan(map.centreX() + mx, map.centreZ() + mz))
+                    .bounds(px + i * (bw + 2), y, bw, 20).tooltip(Tooltip.create(Component.literal("Move the map " + names[i].toLowerCase()))).build();
+            addRenderableWidget(arrow);
+        }
+        Button home = Button.builder(Component.literal("@"), b -> pan(map.hereX(), map.hereZ()))
+                .bounds(px + 4 * (bw + 2), y, panelW - 4 * (bw + 2), 20).tooltip(Tooltip.create(Component.literal("Centre the map on where you stand"))).build();
+        addRenderableWidget(home);
+        y += 24;
         boolean open = cell != null && cell.kind() == ClaimMapPayload.OPEN;
         boolean standingIn = selX == map.hereX() && selZ == map.hereZ();
         Button pay = Button.builder(Component.literal("Pay for this cell"), b -> ClientPacketDistributor.sendToServer(new ClaimPayPayload(selX, selZ)))
@@ -101,6 +116,10 @@ public final class ClaimTableScreen extends Screen {
                         .append(Component.literal("~ sea").withStyle(ChatFormatting.BLUE)), font));
         y += 14;
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(px, y, panelW, 20).build());
+    }
+
+    private void pan(int centreX, int centreZ) {
+        ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimViewPayload(centreX, centreZ, selX, selZ));
     }
 
     private void select(int cx, int cz) {

@@ -20,8 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server side of the claim table: builds the map of cells around a table and pays for a cell chosen on it.
- * A player may pay for any open cell on the map while standing within {@link #REACH} blocks of the table,
- * or for the cell they stand in from anywhere (as /claim pay does).
+ * A player may pay for any open cell on the map (which pans across the whole continent) while standing within
+ * {@link #REACH} blocks of the table, or for the cell they stand in from anywhere (as /claim pay does).
  */
 public final class ClaimTable {
     /** Cells shown each way from the table's cell: a 15 x 15 map. */
@@ -89,16 +89,16 @@ public final class ClaimTable {
                 String detail;
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
-                    detail = owner.equals(me) ? "Yours." : "Owned by " + Claims.nameOf(owner) + " (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
+                    detail = owner.equals(me) ? "" : "Owned by " + Claims.nameOf(owner) + " (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
                 } else if (!info.claimable()) {
                     kind = ClaimMapPayload.SEA;
-                    detail = "Open sea: it can't be claimed.";
+                    detail = "Open sea can't be claimed.";
                 } else {
                     ClaimMap.Result r = map.check(me, c);
                     ClaimQuote.Quote q = r == ClaimMap.Result.OK ? s.quotes().quote(map, me, c) : null;
                     if (q == null || !q.ok()) {
                         kind = ClaimMapPayload.WILD;
-                        detail = "Wilderness. " + Claims.why(q == null ? r : q.check());
+                        detail = Claims.why(q == null ? r : q.check());
                     } else {
                         kind = ClaimMapPayload.OPEN;
                         List<String> missing = Claims.missing(p.getInventory(), q, storage(p, table));
@@ -109,7 +109,7 @@ public final class ClaimTable {
                 }
                 if (overRoom(rooms, c, cb)) {
                     biome += ", stronghold";
-                    detail += "\n" + Claims.STRONGHOLD;
+                    detail += (detail.isEmpty() ? "" : "\n") + Claims.STRONGHOLD;
                 }
                 cells.add(new ClaimMapPayload.Cell(kind, biome, detail));
             }
@@ -123,7 +123,7 @@ public final class ClaimTable {
         if (Claims.session() == null) return "Claims only work in a Dominion world.";
         BlockPos table = OPENED.get(p.getUUID());
         boolean here = cell.equals(Claims.cellAt(p.blockPosition()));
-        boolean near = atTable(p, table) && Claims.cellAt(table).chebyshevDistance(cell) <= RADIUS;
+        boolean near = atTable(p, table);
         if (!here && !near) return "Stand at a claim table to pay for land on its map, or stand in the cell itself.";
         return Claims.pay(p, cell, near ? storage(p, table) : List.of());
     }
@@ -162,6 +162,17 @@ public final class ClaimTable {
         BlockPos table = OPENED.get(p.getUUID());
         CellPos centre = atTable(p, table) ? Claims.cellAt(table) : Claims.cellAt(p.blockPosition());
         send(p, view(p, centre, table, cell, note));
+    }
+
+    /** How far from the world's centre the map may pan, in cells: past any continent. */
+    static final int PAN_LIMIT = 256;
+
+    /** The screen's arrows: the same map, centred elsewhere. */
+    static void onView(ServerPlayer p, ClaimViewPayload msg) {
+        if (Claims.session() == null) return;
+        CellPos centre = new CellPos(Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreX())), Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreZ())));
+        BlockPos table = OPENED.get(p.getUUID());
+        send(p, view(p, centre, atTable(p, table) ? table : null, new CellPos(msg.selX(), msg.selZ()), ""));
     }
 
     private static boolean overRoom(List<BoundingBox> rooms, CellPos cell, int cb) {

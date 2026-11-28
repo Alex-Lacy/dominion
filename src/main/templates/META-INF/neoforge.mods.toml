@@ -4,8 +4,14 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+logoFile="dominion_logo.png"
+logoBlur=false
 description='''
-Territory, scarcity and supercontinent worldgen. Land is claimed in cells and paid for with goods from the biomes you own.
+A multiplayer game of land, trade and scarcity on a planned supercontinent. Every biome is its own region with its own crops, animals and ores, so no one can make everything alone.
+
+Found a territory with the Founding Stone, then claim land cell by cell at a claim table, paying in goods from the biomes you hold. Trade land with Land Deeds, start a far outpost with an Outpost Stone, eat from all six food groups for extra hearts, and race for victory points: biomes held, the Largest Territory, Dominion achievements and the hardest advancements.
+
+Commands: /claim, /claim score, /claim deed, /diet.
 '''
 
 [[dependencies.${mod_id}]]
