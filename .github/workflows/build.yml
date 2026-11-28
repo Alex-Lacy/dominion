@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# Main builds run one at a time, so two pushes can't pick the same release number.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'main-release' || format('run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
