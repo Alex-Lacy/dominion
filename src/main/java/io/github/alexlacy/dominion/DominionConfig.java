@@ -47,8 +47,12 @@ public final class DominionConfig {
             .define("tokenMobs", true);
 
     public static final ModConfigSpec.DoubleValue TOKEN_MOB_CHANCE = BUILDER
-            .comment("Chance that a monster spawning naturally in a biome is that biome's token instead (0.02 = 1 in 50).")
-            .defineInRange("tokenMobChance", 0.02, 0.0, 1.0);
+            .comment("Chance that a monster spawning naturally in a biome is that biome's token instead (0.1 = 1 in 10).")
+            .defineInRange("tokenMobChance", 0.1, 0.0, 1.0);
+
+    public static final ModConfigSpec.DoubleValue TOKEN_MOB_STRENGTH = BUILDER
+            .comment("Multiplies all damage token mobs deal (melee, arrows and explosions), on top of their own stats.")
+            .defineInRange("tokenMobStrength", 1.25, 0.1, 5.0);
 
     public static final ModConfigSpec.ConfigValue<String> TOKEN_MOB_CHANCE_OVERRIDES = BUILDER
             .comment("Per-mob token chance, overriding tokenMobChance, separated by ';', e.g. \"frost_zombie=0.05; dune_husk=0\" (0 = never).",

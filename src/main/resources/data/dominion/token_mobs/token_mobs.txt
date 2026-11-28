@@ -1,12 +1,15 @@
-# Biome token mobs: one rare variant per biome. When a mob of the base kind spawns naturally in the
-# biome, it is replaced by the token with the configured chance (tokenMobs.chance, default 2%).
+# Biome token mobs: one variant per biome. When a mob of the base kind spawns naturally in the
+# biome, it is replaced by the token with the configured chance (tokenMobChance, default 10%).
 # Read at startup (entity types can't be added later), so changes need a restart.
 #
 #   token <id> <biome> <base> <tint> [key=value ...]
 #   base: zombie husk drowned skeleton stray bogged spider creeper
 #   tint: RGB multiplied onto the base texture (ffffff = unchanged)
 #   hp, speed, damage: multipliers on the base mob's value; armor: points added; knockback: resistance 0..1
-#   scale: size; spawn=effect:level  (kept for life); hit=effect:level:seconds  (on whoever it hurts)
+#   scale: size (kept so it fits through a 2-block doorway); spawn=effect:level  (kept for life);
+#   hit=effect:level:seconds  (on whoever it hurts); from=<base> replaces that mob's spawns instead of its own base;
+#   drops=<item> replaces the base mob's bones. Every token deals tokenMobStrength x damage (default 1.25).
+#   The tint is the spawn egg colour; textures are recoloured from vanilla at load (client/TokenTextures).
 #   Every token drops its base mob's loot, and when a player kills it, a 50% chance of an emerald and 3x xp.
 #
 # Mushroom fields have none: no monsters spawn there.
@@ -17,15 +20,15 @@ token shard_stray minecraft:ice_spikes stray 50b8ff hp=1.3 armor=4
 token snow_creeper minecraft:snowy_taiga creeper 7080f0 hp=1.6 speed=1.25
 token hoarfrost_spider minecraft:grove spider c0dcf0 hp=1.3 hit=slowness:1:3 scale=1.3
 token drift_skeleton minecraft:snowy_slopes skeleton 88b0e8 hp=1.3 speed=1.1 knockback=0.6
-token glacier_zombie minecraft:frozen_peaks zombie 6890d0 hp=1.5 speed=0.9 armor=6 knockback=0.8 scale=1.25
-token peak_stray minecraft:jagged_peaks stray 90a8c8 hp=1.2 speed=1.2 spawn=speed:1
+token glacier_zombie minecraft:frozen_peaks zombie 6890d0 hp=1.5 speed=0.9 armor=6 knockback=0.8
+token peak_stray minecraft:jagged_peaks stray 90a8c8 hp=1.2 speed=1.2 spawn=speed:1 from=skeleton
 
 # Boreal
 token pine_spider minecraft:taiga spider 4e6a42 hp=1.3 damage=1.3 scale=1.3
 token moss_zombie minecraft:old_growth_pine_taiga zombie 5a7a3a hp=1.6 knockback=0.5 spawn=resistance:1
 token bark_skeleton minecraft:old_growth_spruce_taiga skeleton 8b5a3e hp=1.3 armor=4
 token gale_creeper minecraft:windswept_hills creeper 888898 hp=1.2 speed=1.35
-token gravel_zombie minecraft:windswept_gravelly_hills zombie 8a8580 speed=0.85 armor=8 knockback=0.6 scale=1.2
+token gravel_zombie minecraft:windswept_gravelly_hills zombie 8a8580 speed=0.85 armor=8 knockback=0.6
 token thorn_spider minecraft:windswept_forest spider 4a6b3a hp=1.2 hit=poison:1:3 scale=1.3
 token dapple_skeleton minecraft:dappled_forest skeleton 9aa870 hp=1.2 speed=1.15
 
@@ -35,7 +38,7 @@ token sunburst_creeper minecraft:sunflower_plains creeper ffb000 hp=1.3 speed=1.
 token oakheart_zombie minecraft:forest zombie 6e8b3d hp=1.5 damage=1.2
 token pollen_spider minecraft:flower_forest spider e090c0 hp=1.2 hit=poison:1:2 scale=1.3
 token birch_skeleton minecraft:birch_forest skeleton c0c888 hp=1.2 speed=1.15
-token pale_creeper minecraft:old_growth_birch_forest creeper d0b0f0 hp=1.5 knockback=0.4 scale=1.25
+token pale_creeper minecraft:old_growth_birch_forest creeper d0b0f0 hp=1.5 knockback=0.4 scale=1.15
 token gloom_zombie minecraft:dark_forest zombie 404058 hp=1.3 hit=darkness:1:3
 token ashen_skeleton minecraft:pale_garden skeleton 707078 hp=1.2 hit=weakness:1:5
 token meadow_creeper minecraft:meadow creeper 90d060 hp=1.2 speed=1.3 scale=0.8
@@ -45,7 +48,7 @@ token granite_zombie minecraft:stony_peaks zombie 9a6a5a hp=1.4 armor=6 knockbac
 # Wet
 token jungle_spider minecraft:jungle spider 2e7a2e spawn=invisibility:1
 token vine_zombie minecraft:sparse_jungle zombie 4e8a3e hp=1.3 hit=poison:1:3
-token bamboo_skeleton minecraft:bamboo_jungle skeleton 8ab040 hp=1.2 speed=1.25
+token bamboo_skeleton minecraft:bamboo_jungle skeleton 8ab040 hp=1.2 speed=1.25 drops=bamboo
 token swamp_zombie minecraft:swamp zombie 4a5a3a damage=1.5 armor=4
 token mangrove_bogged minecraft:mangrove_swamp bogged 6a4a34 hp=1.4 armor=4
 
@@ -63,4 +66,4 @@ token coral_drowned minecraft:warm_ocean drowned f07060 hp=1.3 speed=1.2
 token reef_drowned minecraft:lukewarm_ocean drowned c040d8 hp=1.2 armor=4
 token tide_drowned minecraft:ocean drowned 3060a0 hp=1.5
 token brine_drowned minecraft:cold_ocean drowned 407090 hp=1.2 hit=slowness:1:2
-token rime_drowned minecraft:frozen_ocean drowned 90b0e0 hp=1.3 hit=slowness:1:3 scale=1.25
+token rime_drowned minecraft:frozen_ocean drowned 90b0e0 hp=1.3 hit=slowness:1:3

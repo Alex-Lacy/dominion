@@ -15,8 +15,12 @@ public final class TokenMobs {
         public int amplifier() { return level - 1; }
     }
 
+    /**
+     * from: the base mob whose natural spawns it replaces (usually its own base; a Peak Stray stands in for
+     * skeletons, since strays don't spawn on jagged peaks). drops: an item that replaces its base mob's bones.
+     */
     public record Token(String id, String biome, String base, int tint, double hp, double speed, double damage,
-                        double armor, double knockback, double scale, Effect spawn, Effect hit) {}
+                        double armor, double knockback, double scale, Effect spawn, Effect hit, String from, String drops) {}
 
     private final List<Token> tokens;
     private final List<String> problems;
@@ -52,6 +56,7 @@ public final class TokenMobs {
             try {
                 double hp = 1, speed = 1, damage = 1, armor = 0, kb = 0, scale = 1;
                 Effect spawn = null, hit = null;
+                String from = f[3], drops = null;
                 for (int i = 5; i < f.length; i++) {
                     String[] kv = f[i].split("=", 2);
                     if (kv.length != 2) throw new IllegalArgumentException("bad setting " + f[i]);
@@ -64,13 +69,16 @@ public final class TokenMobs {
                         case "scale" -> scale = Double.parseDouble(kv[1]);
                         case "spawn" -> spawn = effect(kv[1], false);
                         case "hit" -> hit = effect(kv[1], true);
+                        case "from" -> from = kv[1];
+                        case "drops" -> drops = kv[1].contains(":") ? kv[1] : "minecraft:" + kv[1];
                         default -> throw new IllegalArgumentException("unknown setting " + kv[0]);
                     }
                 }
                 if (!BASES.contains(f[3])) throw new IllegalArgumentException("unknown base " + f[3]);
+                if (!BASES.contains(from)) throw new IllegalArgumentException("unknown from " + from);
                 if (!f[1].matches("[a-z0-9_]+")) throw new IllegalArgumentException("bad id " + f[1]);
                 String biome = f[2].contains(":") ? f[2] : "minecraft:" + f[2];
-                out.add(new Token(f[1], biome, f[3], Integer.parseInt(f[4], 16), hp, speed, damage, armor, kb, scale, spawn, hit));
+                out.add(new Token(f[1], biome, f[3], Integer.parseInt(f[4], 16), hp, speed, damage, armor, kb, scale, spawn, hit, from, drops));
             } catch (RuntimeException e) {
                 problems.add("line " + n + ": " + e.getMessage());
             }

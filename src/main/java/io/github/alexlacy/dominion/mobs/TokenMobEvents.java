@@ -35,6 +35,7 @@ public final class TokenMobEvents {
         gameBus.addListener(TokenMobEvents::onFinalizeSpawn);
         gameBus.addListener(TokenMobEvents::onJoin);
         gameBus.addListener(TokenMobEvents::onHurt);
+        gameBus.addListener(TokenMobEvents::onIncoming);
         gameBus.addListener(TokenMobEvents::onXp);
     }
 
@@ -53,7 +54,7 @@ public final class TokenMobEvents {
         Optional<String> biome = level.getBiome(pos).unwrapKey().map(k -> k.identifier().toString());
         if (biome.isEmpty()) return null;
         TokenMobs.Token t = TokenMobRegistry.TABLE.byBiome().get(biome.get());
-        return t != null && TokenMobRegistry.baseType(t.base()) == spawning ? t : null;
+        return t != null && TokenMobRegistry.baseType(t.from()) == spawning ? t : null;
     }
 
     /** Swaps a mob for its token: same place and facing. Returns the token, or null if it couldn't be made. */
@@ -118,6 +119,20 @@ public final class TokenMobEvents {
         if (t == null || t.hit() == null) return;
         Holder<MobEffect> effect = effect(t.hit().id());
         if (effect != null) event.getEntity().addEffect(new MobEffectInstance(effect, t.hit().seconds() * 20, t.hit().amplifier()), attacker);
+    }
+
+    /**
+     * Damage a token deals, times tokenMobStrength; arrows and other shots also get its damage multiplier
+     * (the attack-damage attribute only covers melee).
+     */
+    static void onIncoming(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        Entity attacker = event.getSource().getEntity();
+        if (attacker == null) return;
+        TokenMobs.Token t = token(attacker.getType());
+        if (t == null) return;
+        double m = DominionConfig.TOKEN_MOB_STRENGTH.getAsDouble();
+        if (event.getSource().getDirectEntity() != attacker) m *= t.damage();
+        event.setAmount((float) (event.getAmount() * m));
     }
 
     static void onXp(LivingExperienceDropEvent event) {
