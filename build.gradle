@@ -32,6 +32,7 @@ repositories {
     // Optional map integrations, compile-time only: Dominion runs without them.
     maven { url = 'https://repo.bluecolored.de/releases'; content { includeGroup 'de.bluecolored' } }
     maven { url = 'https://jm.gserv.me/repository/maven-public/'; content { includeGroup 'info.journeymap' } }
+    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
 }
 
 base {
@@ -131,6 +132,9 @@ dependencies {
     // Optional: BlueMap web map markers (server) and JourneyMap minimap overlays (client).
     compileOnly 'de.bluecolored:bluemap-api:2.8.2'
     compileOnly 'info.journeymap:journeymap-api-neoforge:26.2-2.0.0-SNAPSHOT'
+    // Optional: JEI info pages (client). The API is compile-time only; Dominion runs without JEI.
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

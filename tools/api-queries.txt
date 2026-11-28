@@ -1,4 +1,4 @@
-grep:net/minecraft/client/Options:KeyMapping key(Up|Down|Left|Right)
-grep:net/minecraft/client/KeyMapping:public boolean matches
-data:assets/minecraft/items/zombie_spawn_egg.json
-datagrep:assets/minecraft/models/item/(zombie|husk|drowned|skeleton|stray|bogged|spider|creeper)_spawn_egg.json
+jars:
+mezz/jei/api/IModPlugin
+mezz/jei/api/JeiPlugin
+grep:mezz/jei/api/registration/IRecipeRegistration:Info

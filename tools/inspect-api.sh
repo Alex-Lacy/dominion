@@ -10,7 +10,8 @@ set -uo pipefail
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
 NEO=$(find "$HOME/.gradle" build -name 'neoforge-*-universal.jar' 2>/dev/null | head -1)
 MIX=$(find "$HOME/.gradle" -name '*mixin*.jar' 2>/dev/null | grep -v sources | tr '\n' ':')
-CP="$JAR:$NEO:$MIX"
+EXTRA=$(find "$HOME/.gradle" -name "jei-*-api-*.jar" 2>/dev/null | grep -v sources | tr '\n' ':')
+CP="$JAR:$NEO:$MIX:$EXTRA"
 for a in "$@"; do
   case "$a" in
     find:*) n=${a#find:}; echo "### find $n"; { unzip -Z1 "$JAR"; unzip -Z1 "$NEO"; } | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
@@ -22,7 +23,7 @@ for a in "$@"; do
     datagrep:*) r=${a#datagrep:}; echo "### datagrep $r"; for f in $(unzip -Z1 "$JAR" | grep -E "$r"); do printf '%s: ' "${f##*/}"; unzip -p "$JAR" "$f" | grep -oE '"(minecraft:[a-z0-9_/]+|#minecraft:[a-z0-9_/]+)"' | sort -u | tr -d '"' | tr '\n' ' '; echo; done ;;
     method:*) r=${a#method:}; c=${r%%:*}; m=${r#*:}; echo "### method $c $m"; javap -c -p -cp "$CP" "$c" 2>&1 | awk -v m="$m" '/^  [a-z].*\(/{p=index($0," " m "(")>0} p' | grep -E 'invoke|Method|areturn|aconst_null|^  [a-z]' | head -120 ;;
     strings:*) pk=${a#strings:}; echo "### strings $pk"; for c in $(unzip -Z1 "$NEO" | grep "^$pk/.*\.class$" | sed 's/\.class$//'); do javap -c -p -cp "$CP" "$c" 2>/dev/null | grep -oE '// String .*' | sed "s|^|${c##*/}: |"; done | sort -u | head -150 ;;
-    jars:*) echo "### mixin jars"; echo "$MIX" | tr ':' '\n' ;;
+    jars:*) echo "### mixin jars"; echo "$MIX:$EXTRA" | tr ':' '\n' ;;
     full:*) r=${a#full:}; c=${r%%:*}; m=${r#*:}; echo "### full $c $m"; javap -c -p -cp "$CP" "$c" 2>&1 | awk -v m="$m" '/^  [a-z].*\(/{p=index($0," " m "(")>0} p' | head -500 ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
