@@ -24,6 +24,8 @@ public final class ClaimTableScreen extends Screen {
     private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Stronghold commons", "Sea"};
 
     private ClaimMapPayload map;
+    /** The claim table screen while it is open, so a fresh map redraws it instead of opening a new one. */
+    static ClaimTableScreen current;
     private int selX, selZ;
 
     public ClaimTableScreen(ClaimMapPayload map) {
@@ -39,7 +41,14 @@ public final class ClaimTableScreen extends Screen {
     }
 
     @Override
+    public void removed() {
+        if (current == this) current = null;
+        super.removed();
+    }
+
+    @Override
     protected void init() {
+        current = this;
         int side = map.side();
         int size = Math.max(9, Math.min(16, (height - 40) / side));
         int gridW = side * size;
