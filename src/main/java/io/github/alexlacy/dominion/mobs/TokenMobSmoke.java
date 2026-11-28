@@ -63,11 +63,13 @@ public final class TokenMobSmoke {
             BlockPos where = findBiome(level, plan, t.biome());
             if (where == null) continue;
             biomesFound++;
-            if (TokenMobEvents.tokenFor(level, where, base) != t) {
-                bad.add(t.id() + " not chosen for a " + t.base() + " in " + t.biome());
+            // Usually the token's own base; a Peak Stray stands in for skeletons.
+            EntityType<?> from = TokenMobRegistry.baseType(t.from());
+            if (TokenMobEvents.tokenFor(level, where, from) != t) {
+                bad.add(t.id() + " not chosen for a " + t.from() + " in " + t.biome());
                 continue;
             }
-            Mob natural = (Mob) base.create(level, EntitySpawnReason.NATURAL);
+            Mob natural = (Mob) from.create(level, EntitySpawnReason.NATURAL);
             natural.snapTo(where.getX() + 0.5, where.getY(), where.getZ() + 0.5, 0, 0);
             Mob token = TokenMobEvents.swap(level, natural, t);
             if (token != null && token.getType() == type) swapped++;
