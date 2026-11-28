@@ -63,12 +63,15 @@ public final class ExplosionSmoke {
             ok &= expect(out, "outsider's TNT in someone's land", level, inLand, tnt(level, inLand, outsider), false);
             ok &= expect(out, "dispenser TNT (no one lit it) in someone's land", level, inLand, tnt(level, inLand, null), true);
             ok &= expect(out, "creeper chasing no one in someone's land", level, inLand, creeper(level, inLand, null), true);
-            ok &= expect(out, "creeper chasing the owner in their land", level, inLand, creeper(level, inLand, ownerPlayer), true);
-            ok &= expect(out, "creeper chasing an outsider in someone's land", level, inLand, creeper(level, inLand, outsider), false);
+            // Who it's chasing (real players only: fake ones can't be targeted), straight through the rule.
+            boolean chasingOwner = Territory.mobBlastMayBreak(inLand, ownerPlayer.getUUID()), chasingOutsider = Territory.mobBlastMayBreak(inLand, outsider.getUUID());
+            out.append("explosion: creeper chasing the owner may break their land ").append(chasingOwner)
+                    .append(", chasing an outsider may break it ").append(chasingOutsider).append(chasingOwner && !chasingOutsider ? "" : " FAIL").append('\n');
+            ok &= chasingOwner && !chasingOutsider;
             ok &= expect(out, "owner's TNT in the wilderness", level, inWild, tnt(level, inWild, ownerPlayer), false);
             ok &= expect(out, "outsider's TNT in the wilderness", level, inWild, tnt(level, inWild, outsider), false);
             ok &= expect(out, "dispenser TNT in the wilderness", level, inWild, tnt(level, inWild, null), false);
-            ok &= expect(out, "creeper in the wilderness", level, inWild, creeper(level, inWild, outsider), true);
+            ok &= expect(out, "creeper in the wilderness", level, inWild, creeper(level, inWild, null), true);
             // At the border: the owner's TNT may open their side, never the neighbour's.
             int[] mineSide = new int[1], theirSide = new int[1];
             boom(level, atBorder, tnt(level, atBorder, ownerPlayer), pos -> {
@@ -129,10 +132,7 @@ public final class ExplosionSmoke {
     private static Entity creeper(ServerLevel level, BlockPos at, net.minecraft.world.entity.LivingEntity target) {
         var c = EntityTypes.CREEPER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         c.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-        if (target != null) {
-            c.setTarget(target);
-            if (c.getTarget() != target) io.github.alexlacy.dominion.Dominion.LOGGER.warn("Explosion smoke: creeper target not kept ({})", c.getTarget());
-        }
+        if (target != null) c.setTarget(target);
         return c;
     }
 }

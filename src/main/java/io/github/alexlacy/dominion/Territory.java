@@ -205,17 +205,22 @@ public final class Territory {
         if (cause != null && mobBlast(cause)) {
             // A creeper or ghast breaks blocks like vanilla, in the wilderness or in claims, except in land whose
             // people it isn't after: one led onto someone else's land by a player can't blow it open.
-            if (owner.isEmpty()) return true;
             Entity target = cause instanceof net.minecraft.world.entity.Mob m ? m.getTarget() : null;
             if (!(target instanceof net.minecraft.world.entity.player.Player)) {
                 // Not chasing anyone (or a ghast's fireball): the nearest player stands in for whoever it was after.
                 target = cause.level().getNearestPlayer(center.x, center.y, center.z, 16, false);
             }
-            return !(target instanceof net.minecraft.world.entity.player.Player p) || owner.get().equals(p.getUUID());
+            return mobBlastMayBreak(pos, target instanceof net.minecraft.world.entity.player.Player p ? p.getUUID() : null);
         }
         if (owner.isEmpty()) return false;
         if (cause != null) return owner.get().equals(cause.getUUID());
         return owner.equals(ownerAt(BlockPos.containing(center)));
+    }
+
+    /** May a creeper or ghast blast, after the player chasing (or null), break this block? Not in land that isn't theirs. */
+    public static boolean mobBlastMayBreak(BlockPos pos, @Nullable UUID chasing) {
+        Optional<UUID> owner = ownerAt(pos);
+        return owner.isEmpty() || chasing == null || owner.get().equals(chasing);
     }
 
     /** Creepers and ghasts (and a ghast's fireball), whose explosions break blocks while mobExplosionsBreakBlocks is on. */
