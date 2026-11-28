@@ -50,6 +50,11 @@ public final class DominionConfig {
             .comment("Chance that a monster spawning naturally in a biome is that biome's token instead (0.02 = 1 in 50).")
             .defineInRange("tokenMobChance", 0.02, 0.0, 1.0);
 
+    public static final ModConfigSpec.ConfigValue<String> TOKEN_MOB_CHANCE_OVERRIDES = BUILDER
+            .comment("Per-mob token chance, overriding tokenMobChance, separated by ';', e.g. \"frost_zombie=0.05; dune_husk=0\" (0 = never).",
+                    "Mob names are listed in data/dominion/token_mobs/token_mobs.txt inside the mod jar (and in the README).")
+            .define("tokenMobChanceOverrides", "");
+
     public static final ModConfigSpec.IntValue OUTLINE_RANGE = BUILDER
             .comment("Territory borders show as a low glowing wall and a line on the ground in the owner's colour within this many blocks of each player (0 = off). Players can hide it for themselves with /claim outline.")
             .defineInRange("outlineRange", 32, 0, 64);

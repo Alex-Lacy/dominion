@@ -66,13 +66,37 @@ public final class TokenMobEvents {
         return token;
     }
 
+    private static String parsedOverrides = null;
+    private static Map<String, Double> overrides = Map.of();
+
+    /** The chance a natural spawn becomes this token: its override in tokenMobChanceOverrides, else tokenMobChance. */
+    public static double chance(TokenMobs.Token t) {
+        String raw = DominionConfig.TOKEN_MOB_CHANCE_OVERRIDES.get();
+        if (!raw.equals(parsedOverrides)) {
+            Map<String, Double> m = new HashMap<>();
+            for (String part : raw.split(";")) {
+                String[] kv = part.strip().split("=", 2);
+                if (kv.length != 2) continue;
+                try {
+                    m.put(kv[0].strip().replace("dominion:", ""), Math.max(0, Math.min(1, Double.parseDouble(kv[1].strip()))));
+                } catch (NumberFormatException e) {
+                    io.github.alexlacy.dominion.Dominion.LOGGER.warn("tokenMobChanceOverrides: bad chance in '{}'", part.strip());
+                }
+            }
+            overrides = Map.copyOf(m);
+            parsedOverrides = raw;
+        }
+        Double o = overrides.get(t.id());
+        return o != null ? o : DominionConfig.TOKEN_MOB_CHANCE.getAsDouble();
+    }
+
     static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         if (!DominionConfig.TOKEN_MOBS.getAsBoolean() || event.getSpawnType() != EntitySpawnReason.NATURAL) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Mob mob = event.getEntity();
         if (token(mob.getType()) != null) return;
         TokenMobs.Token t = tokenFor(level, mob.blockPosition(), mob.getType());
-        if (t == null || level.getRandom().nextDouble() >= DominionConfig.TOKEN_MOB_CHANCE.getAsDouble()) return;
+        if (t == null || level.getRandom().nextDouble() >= chance(t)) return;
         event.setSpawnCancelled(true);
         swap(level, mob, t);
     }

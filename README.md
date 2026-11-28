@@ -46,7 +46,7 @@ Each region is rich in some things and short of others, from the design's scarci
 ### Token mobs
 
 - Each biome that spawns monsters has its own rare variant of a common one: a Snow Creeper in snowy taiga (tougher and faster), a Swamp Zombie (hits harder, more armour), an invisible Jungle Spider, a Frost Zombie that slows you, and so on, 42 in all. They're the vanilla mob recoloured, with a few stats or an effect changed (`data/dominion/token_mobs/token_mobs.txt`; run `tools/gen-token-mobs.py` after editing).
-- About 1 in 50 natural spawns of the base mob in that biome is the token (`tokenMobChance`, or `tokenMobs = false` to turn them off). Killed by a player, they drop their base mob's loot, a 50% chance of an emerald, and triple xp.
+- About 1 in 50 natural spawns of the base mob in that biome is the token (`tokenMobChance`, or `tokenMobs = false` to turn them off). `tokenMobChanceOverrides` sets a chance per mob, such as `frost_zombie=0.05; dune_husk=0`. The mobs are: frost_zombie, shard_stray, snow_creeper, hoarfrost_spider, drift_skeleton, glacier_zombie, peak_stray, pine_spider, moss_zombie, bark_skeleton, gale_creeper, gravel_zombie, thorn_spider, dapple_skeleton, field_zombie, sunburst_creeper, oakheart_zombie, pollen_spider, birch_skeleton, pale_creeper, gloom_zombie, ashen_skeleton, meadow_creeper, blossom_spider, granite_zombie, jungle_spider, vine_zombie, bamboo_skeleton, swamp_zombie, mangrove_bogged, dune_husk, acacia_creeper, plateau_skeleton, dust_spider, terracotta_zombie, mesa_creeper, ochre_skeleton, coral_drowned, reef_drowned, tide_drowned, brine_drowned, rime_drowned. Killed by a player, they drop their base mob's loot, a 50% chance of an emerald, and triple xp.
 
 ### Looking around a Dominion world (operators)
 
@@ -107,6 +107,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `settlerSupplies` | true | Founding gives a crafting table, a claim table, wooden tools and bread |
 | `foundingGapScale` | 1.0 | Multiplies the minimum distance between territories (raise it when fewer people play than the world was made for) |
 | `tokenMobs`, `tokenMobChance` | true, 0.02 | Biome token mobs and how often they replace a natural spawn |
+| `tokenMobChanceOverrides` | (empty) | Per-mob chance, e.g. `frost_zombie=0.05; dune_husk=0` |
 | `playtestLogs` | true | The CSV logs above |
 
 ## Run a server for your group
