@@ -749,10 +749,8 @@ public final class WorldgenSmoke {
         double after = before;
         if (v != null) {
             v.setPos(x + 0.5, y, z + 0.5);
-            level.addFreshEntity(v);
-            io.github.alexlacy.dominion.claims.Villagers.scan(level);
+            io.github.alexlacy.dominion.claims.Villagers.scan(level, java.util.List.of(v));
             after = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID());
-            v.discard();
             io.github.alexlacy.dominion.claims.Villagers.clear();
         }
         // Offline decay: off, nothing goes; on, a player 8 days away loses one cell (bought first), then not again the same day.

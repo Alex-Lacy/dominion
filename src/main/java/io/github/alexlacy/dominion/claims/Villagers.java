@@ -39,8 +39,13 @@ public final class Villagers {
     }
 
     public static void scan(ServerLevel level) {
+        scan(level, level.getEntities(EntityTypes.VILLAGER, e -> e.isAlive()));
+    }
+
+    /** Counts these villagers (the smoke test passes its own, since its test chunks may not be ticking yet). */
+    public static void scan(ServerLevel level, Iterable<? extends net.minecraft.world.entity.Entity> villagers) {
         Map<Long, Map<UUID, Integer>> seen = new HashMap<>();
-        for (var v : level.getEntities(EntityTypes.VILLAGER, e -> e.isAlive())) {
+        for (var v : villagers) {
             UUID owner = Claims.owner(Claims.cellAt(v.blockPosition()));
             if (owner == null) continue;
             seen.computeIfAbsent(key(v.getBlockX() >> 4, v.getBlockZ() >> 4), k -> new HashMap<>()).merge(owner, 1, Integer::sum);
