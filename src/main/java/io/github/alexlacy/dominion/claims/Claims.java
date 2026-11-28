@@ -287,7 +287,7 @@ public final class Claims {
         return took;
     }
 
-    private static Session requireSession() {
+    static Session requireSession() {
         Session s = session;
         if (s == null) throw new IllegalStateException("not a Dominion world");
         return s;
