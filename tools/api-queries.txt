@@ -21,3 +21,16 @@ grep:net/minecraft/client/renderer/entity/layers/DrownedOuterLayer:Drowned|Ident
 grep:net/minecraft/world/entity/monster/Creeper:explosionRadius|ExplosionRadius
 data:data/minecraft/loot_table/entities/skeleton.json
 find:VanillaClientListeners
+b64:assets/minecraft/textures/entity/zombie/zombie.png
+b64:assets/minecraft/textures/entity/zombie/husk.png
+b64:assets/minecraft/textures/entity/zombie/drowned.png
+b64:assets/minecraft/textures/entity/zombie/drowned_outer_layer.png
+b64:assets/minecraft/textures/entity/skeleton/skeleton.png
+b64:assets/minecraft/textures/entity/skeleton/stray.png
+b64:assets/minecraft/textures/entity/skeleton/stray_overlay.png
+b64:assets/minecraft/textures/entity/skeleton/bogged.png
+b64:assets/minecraft/textures/entity/skeleton/bogged_overlay.png
+b64:assets/minecraft/textures/entity/spider/spider.png
+b64:assets/minecraft/textures/entity/spider_eyes.png
+b64:assets/minecraft/textures/entity/spider/spider_eyes.png
+b64:assets/minecraft/textures/entity/creeper/creeper.png
