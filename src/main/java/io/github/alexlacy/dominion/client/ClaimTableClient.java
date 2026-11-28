@@ -8,6 +8,8 @@ public final class ClaimTableClient {
     private ClaimTableClient() {}
 
     public static void open(ClaimMapPayload map) {
-        Minecraft.getInstance().setScreenAndShow(new ClaimTableScreen(map));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof ClaimTableScreen open) open.update(map);
+        else mc.setScreenAndShow(new ClaimTableScreen(map));
     }
 }

@@ -23,7 +23,7 @@ public final class ClaimTableScreen extends Screen {
             ChatFormatting.RED, ChatFormatting.LIGHT_PURPLE, ChatFormatting.BLUE};
     private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Stronghold commons", "Sea"};
 
-    private final ClaimMapPayload map;
+    private ClaimMapPayload map;
     private int selX, selZ;
 
     public ClaimTableScreen(ClaimMapPayload map) {
@@ -46,7 +46,7 @@ public final class ClaimTableScreen extends Screen {
         int panelW = Math.min(170, Math.max(110, width - gridW - 30));
         int left = Math.max(6, (width - gridW - 10 - panelW) / 2);
         int top = Math.max(20, (height - gridW) / 2);
-        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal("Claim table: north is up. Arrows move the map."), font));
+        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal("Claim table: north is up. WASD or arrows move the map."), font));
 
         for (int dz = 0; dz < side; dz++) {
             for (int dx = 0; dx < side; dx++) {
@@ -116,6 +116,30 @@ public final class ClaimTableScreen extends Screen {
                         .append(Component.literal("~ sea").withStyle(ChatFormatting.BLUE)), font));
         y += 14;
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(px, y, panelW, 20).build());
+    }
+
+    /** A fresh map from the server (after panning or paying): redraw in place, no new screen, no flicker. */
+    public void update(ClaimMapPayload fresh) {
+        this.map = fresh;
+        this.selX = fresh.selX();
+        this.selZ = fresh.selZ();
+        rebuildWidgets();
+    }
+
+    /** WASD and the arrow keys pan the map a few cells at a time. */
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int step = 3;
+        switch (event.key()) {
+            case 87, 265 -> pan(map.centreX(), map.centreZ() - step); // W, up
+            case 83, 264 -> pan(map.centreX(), map.centreZ() + step); // S, down
+            case 65, 263 -> pan(map.centreX() - step, map.centreZ()); // A, left
+            case 68, 262 -> pan(map.centreX() + step, map.centreZ()); // D, right
+            default -> {
+                return super.keyPressed(event);
+            }
+        }
+        return true;
     }
 
     private void pan(int centreX, int centreZ) {
