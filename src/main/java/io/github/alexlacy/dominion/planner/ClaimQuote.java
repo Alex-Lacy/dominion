@@ -39,6 +39,17 @@ public final class ClaimQuote {
     }
 
     /** A multiplier on every price (the claimPriceScale setting). */
+    /** Open sea (far from land): claimable like any cell when true; the layout and fair share still count only land and near sea. */
+    private volatile java.util.function.BooleanSupplier openSea = () -> true;
+
+    public void setOpenSea(java.util.function.BooleanSupplier openSea) {
+        this.openSea = openSea;
+    }
+
+    public boolean openSea() {
+        return openSea.getAsBoolean();
+    }
+
     public void setScale(java.util.function.DoubleSupplier scale) {
         this.scale = scale;
     }
@@ -57,7 +68,7 @@ public final class ClaimQuote {
 
     public Quote quote(ClaimMap map, UUID player, CellPos cell) {
         ClaimMap.Result check = map.check(player, cell);
-        if (check == ClaimMap.Result.OK && !survey.cell(cell).claimable()) check = ClaimMap.Result.NOT_CLAIMABLE;
+        if (check == ClaimMap.Result.OK && !survey.cell(cell).claimable() && !openSea.getAsBoolean()) check = ClaimMap.Result.NOT_CLAIMABLE;
         int n = map.extraClaims(player);
         double fair = survey.layout().fairShare();
         double value = survey.cellValue(cell, economy);

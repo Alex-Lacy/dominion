@@ -61,11 +61,11 @@ public class TradingPostScreen extends AbstractContainerScreen<TradingPostMenu> 
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int dark = 0xFF404040;
         String visitor = menu.visitorName.isEmpty() ? "Visitor" : menu.visitorName;
-        g.text(font, Component.literal(menu.ownerName + "'s side" + (menu.asOwner ? " (yours)" : "")), 8, TradingPostMenu.OWNER_Y - 11, dark, false);
-        g.text(font, Component.literal((menu.asOwner ? "Visitor" : visitor + " (yours)") + ""), 8, TradingPostMenu.VISITOR_Y - 11, dark, false);
+        g.text(font, Component.literal(Fit.trim(font, menu.ownerName + "'s side" + (menu.asOwner ? " (yours)" : ""), 160)), 8, TradingPostMenu.OWNER_Y - 11, dark, false);
+        g.text(font, Component.literal(Fit.trim(font, menu.asOwner ? "Visitor" : visitor + " (yours)", 160)), 8, TradingPostMenu.VISITOR_Y - 11, dark, false);
         int sy = TradingPostMenu.VISITOR_Y + 42;
-        g.text(font, Component.literal("Owner: " + (menu.ownerAccepts() ? "accepted" : "not yet")).withStyle(menu.ownerAccepts() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 8, sy - 4, dark, false);
-        g.text(font, Component.literal("Visitor: " + (menu.visitorAccepts() ? "accepted" : "not yet")).withStyle(menu.visitorAccepts() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 8, sy + 6, dark, false);
+        g.text(font, Component.literal(Fit.trim(font, "Owner: " + (menu.ownerAccepts() ? "accepted" : "not yet"), 96)).withStyle(menu.ownerAccepts() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 8, sy - 4, dark, false);
+        g.text(font, Component.literal(Fit.trim(font, "Visitor: " + (menu.visitorAccepts() ? "accepted" : "not yet"), 96)).withStyle(menu.visitorAccepts() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 8, sy + 6, dark, false);
         g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, dark, false);
     }
 }

@@ -89,13 +89,17 @@ public final class ClaimTable {
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
                     detail = owner.equals(me) ? "" : "§7Owned by §f" + Claims.nameOf(owner) + "§7 (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
-                } else if (!info.claimable()) {
+                } else if (!info.claimable() && !s.quotes().openSea()) {
                     kind = ClaimMapPayload.SEA;
                     detail = "§9Open sea can't be claimed.";
                 } else {
                     ClaimMap.Result r = map.check(me, c);
                     ClaimQuote.Quote q = r == ClaimMap.Result.OK ? s.quotes().quote(map, me, c) : null;
-                    if (q == null || !q.ok()) {
+                    if ((q == null || !q.ok()) && !info.claimable()) {
+                        // Open sea out of reach: still drawn as sea.
+                        kind = ClaimMapPayload.SEA;
+                        detail = "§9Open sea. Claim it cell by cell out from your own land.";
+                    } else if (q == null || !q.ok()) {
                         kind = ClaimMapPayload.WILD;
                         detail = "§7" + Claims.why(q == null ? r : q.check());
                     } else {

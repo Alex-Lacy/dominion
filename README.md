@@ -113,6 +113,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `animalCrowdLimit` | 32 | Animals won't breed or hatch with this many farm animals within 16 blocks (0 = no limit) |
 | `wildernessDecayMinMinutes`, `wildernessDecayMaxMinutes` | 10, 30 | How long a block placed in the wilderness lasts |
 | `claimPriceScale` | 1.0 | Multiplies every claim price |
+| `openSeaClaims` | true | Open sea far from land can be claimed too (cell by cell out from your land), to mine monuments and ocean ruins |
 | `settlerSupplies` | true | Founding gives a crafting table, a claim table, wooden tools and bread |
 | `foundingGapScale` | 1.0 | Multiplies the minimum distance between territories (raise it when fewer people play than the world was made for) |
 | `tokenMobs`, `tokenMobChance` | true, 0.02 | Biome token mobs and how often they replace a natural spawn |

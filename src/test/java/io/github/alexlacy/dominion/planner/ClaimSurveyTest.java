@@ -108,7 +108,7 @@ class ClaimSurveyTest {
     }
 
     @Test
-    void oceanFarFromLandCantBeClaimed() {
+    void oceanFarFromLandDoesntCountTowardTheLayout() {
         ContinentPlan plan = ContinentPlan.create(5, world(4, 1));
         ClaimSurvey survey = ClaimSurvey.create(plan, 4);
         int edge = (int) (plan.borderSide() / 2) - 8;

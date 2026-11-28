@@ -23,6 +23,10 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> {
     private Button tierButton, sign;
     private EditBox termsBox;
+    /** Laid out from the text each tick, so it fits any font and GUI scale. */
+    private java.util.List<String> descLines = java.util.List.of(), labelLines = java.util.List.of();
+    private int descY = 42, labelY = 64, statusY = 92;
+    private static final int TEXT_W = 160, STATUS_X = 84, STATUS_W = 176 - 84 - 6;
 
     public TreatyTableScreen(TreatyTableMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, 176, TreatyTableMenu.INV_Y + 82);
@@ -61,6 +65,24 @@ public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> 
                 .tooltip(Tooltip.create(Component.literal("When you both sign, the paper becomes two copies of the treaty, one each. Any change to the draft takes both signatures back.")))
                 .build();
         addRenderableWidget(sign);
+        layout();
+    }
+
+    /** Tier text, terms label, terms box, then Sign and the two signatures, each below the last. */
+    private void layout() {
+        String guest = menu.guestName.isEmpty() ? "a guest" : menu.guestName;
+        descLines = Fit.wrap(font, guest + " may use " + menu.tier().allows + " in " + menu.hostName + "'s land.", TEXT_W);
+        labelLines = Fit.wrap(font, menu.asHost ? "Terms (yours to write; not enforced):" : "Terms (the owner writes them):", TEXT_W);
+        int lh = font.lineHeight + 1;
+        int y = TreatyTableMenu.PAPER_Y + 21;
+        descY = y;
+        y += descLines.size() * lh + 2;
+        labelY = y;
+        y += labelLines.size() * lh;
+        termsBox.setY(topPos + y);
+        y += 17;
+        sign.setY(topPos + y);
+        statusY = y;
     }
 
     private void click(int id) {
@@ -82,6 +104,7 @@ public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> 
         tierButton.setMessage(Component.literal("Tier: " + menu.tier().title()));
         boolean mine = menu.asHost ? menu.hostSigned() : menu.guestSigned();
         sign.setMessage(Component.literal(mine ? "Signed" : "Sign").withStyle(mine ? ChatFormatting.GREEN : ChatFormatting.WHITE));
+        layout();
     }
 
     @Override
@@ -99,13 +122,14 @@ public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int dark = 0xFF404040;
-        g.text(font, title, titleLabelX, titleLabelY, dark, false);
-        String guest = menu.guestName.isEmpty() ? "a guest" : menu.guestName;
-        g.textWithWordWrap(font, Component.literal(guest + " may use " + menu.tier().allows + " in " + menu.hostName + "'s land."), 8, 42, 160, dark, false);
-        g.text(font, Component.literal(menu.asHost ? "Terms (yours to write; not enforced):" : "Terms (the owner writes them):"), 8, 64, dark, false);
-        g.text(font, Component.literal("Owner: " + (menu.hostSigned() ? "signed" : "not yet")).withStyle(menu.hostSigned() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 84, 92, dark, false);
-        g.text(font, Component.literal((menu.guestName.isEmpty() ? "Guest: none here" : menu.guestName + ": " + (menu.guestSigned() ? "signed" : "not yet")))
-                .withStyle(menu.guestSigned() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 84, 102, dark, false);
+        g.text(font, Component.literal(Fit.trim(font, title.getString(), TEXT_W)), titleLabelX, titleLabelY, dark, false);
+        int lh = font.lineHeight + 1;
+        for (int i = 0; i < descLines.size(); i++) g.text(font, Component.literal(descLines.get(i)), 8, descY + i * lh, dark, false);
+        for (int i = 0; i < labelLines.size(); i++) g.text(font, Component.literal(labelLines.get(i)), 8, labelY + i * lh, dark, false);
+        String owner = Fit.trim(font, "Owner: " + (menu.hostSigned() ? "signed" : "not yet"), STATUS_W);
+        String guestLine = Fit.trim(font, menu.guestName.isEmpty() ? "Guest: none here" : menu.guestName + ": " + (menu.guestSigned() ? "signed" : "not yet"), STATUS_W);
+        g.text(font, Component.literal(owner).withStyle(menu.hostSigned() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), STATUS_X, statusY, dark, false);
+        g.text(font, Component.literal(guestLine).withStyle(menu.guestSigned() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), STATUS_X, statusY + lh, dark, false);
         g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, dark, false);
     }
 }

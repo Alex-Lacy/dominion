@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The treaty table's menu: the paper slot (the owner's), then the player's inventory. Buttons: 0 sign, 1 next tier. */
 public class TreatyTableMenu extends AbstractContainerMenu {
-    public static final int PAPER_X = 8, PAPER_Y = 20, INV_Y = 124;
+    public static final int PAPER_X = 8, PAPER_Y = 20, INV_Y = 146;
 
     public final boolean asHost;
     public final BlockPos pos;

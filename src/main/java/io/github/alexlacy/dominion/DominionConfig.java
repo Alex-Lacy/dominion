@@ -104,6 +104,11 @@ public final class DominionConfig {
             .comment("The most villagers can take off your claim prices, in percent.")
             .defineInRange("villagerDiscountMax", 20, 0, 90);
 
+    public static final ModConfigSpec.BooleanValue OPEN_SEA_CLAIMS = BUILDER
+            .comment("Open sea far from land can be claimed like any other cell (next to your land, priced like an average cell), so",
+                    "players can mine ocean monuments and ruins. Off: only land and the sea near it can be claimed.")
+            .define("openSeaClaims", true);
+
     public static final ModConfigSpec.BooleanValue SIEGE_CAMPS = BUILDER
             .comment("Siege camps (for testing): a camp in the wilderness beside someone's bought cell takes it after siegeHours of the",
                     "defender's (or an Alliance ally's) online time, eating siegeFoodPerHour food each hour. Off: camps can't be set and stop.")
