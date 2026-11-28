@@ -44,21 +44,21 @@ public final class DominionWorldScreen extends Screen {
     protected void init() {
         int x = width / 2 - 155, w = 310, y = 28;
         addRenderableWidget(new StringWidget(x, 12, w, 12, title, font));
-        addRenderableWidget(slider(x, y, w, "Players", 1, 64, v -> players, v -> players = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))));
+        addRenderableWidget(slider(x, y, w, "Players", 1, 64, 1, v -> players, v -> players = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "World size", 0.5, 2.0, v -> worldSize, v -> worldSize = round(v, 0.05), v -> pct(v)));
+        addRenderableWidget(slider(x, y, w, "World size", 0.5, 2.0, 0.05, v -> worldSize, v -> worldSize = v, v -> pct(v)));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Land vs ocean", 0.3, 0.8, v -> landFraction, v -> landFraction = round(v, 0.01), v -> pct(v) + " of the map is land"));
+        addRenderableWidget(slider(x, y, w, "Land vs ocean", 0.3, 0.8, 0.01, v -> landFraction, v -> landFraction = v, v -> pct(v) + " of the map is land"));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Total ore", 0.25, 4.0, v -> oreAmount, v -> oreAmount = round(v, 0.05), v -> pct(v)));
+        addRenderableWidget(slider(x, y, w, "Total ore", 0.25, 4.0, 0.05, v -> oreAmount, v -> oreAmount = v, v -> pct(v)));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Vein spread", 0.5, 2.0, v -> veinSize, v -> veinSize = round(v, 0.05),
+        addRenderableWidget(slider(x, y, w, "Vein spread", 0.5, 2.0, 0.05, v -> veinSize, v -> veinSize = v,
                 v -> pct(v) + (v < 0.95 ? " (packed tighter)" : v > 1.05 ? " (spread thinner)" : "")));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Number of veins", 0.25, 2.0, v -> veinCount, v -> veinCount = round(v, 0.05),
+        addRenderableWidget(slider(x, y, w, "Number of veins", 0.25, 2.0, 0.05, v -> veinCount, v -> veinCount = v,
                 v -> pct(v) + (v < 0.95 ? " (fewer, richer)" : v > 1.05 ? " (more, poorer)" : "")));
         y += 24;
-        addRenderableWidget(slider(x, y, w, "Vein shape", 0.0, 1.0, v -> veinShape, v -> veinShape = round(v, 0.1),
+        addRenderableWidget(slider(x, y, w, "Vein shape", 0.0, 1.0, 0.1, v -> veinShape, v -> veinShape = v,
                 v -> (v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between") + ", " + pct(v) + " upright"));
         y += 30;
         summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
@@ -87,7 +87,8 @@ public final class DominionWorldScreen extends Screen {
         summary.setMessage(Component.literal("Continent about " + across + " blocks across, " + veins + " ore veins (" + diamonds + " diamond)"));
     }
 
-    private AbstractSliderButton slider(int x, int y, int w, String label, double min, double max,
+    /** A slider that snaps to whole steps of the setting, so the handle only rests on values it can take. */
+    private AbstractSliderButton slider(int x, int y, int w, String label, double min, double max, double step,
                                         ToDoubleFunction<Void> get, java.util.function.DoubleConsumer set, DoubleFunction<String> text) {
         double start = (get.applyAsDouble(null) - min) / (max - min);
         return new AbstractSliderButton(x, y, w, 20, Component.empty(), Math.max(0, Math.min(1, start))) {
@@ -102,7 +103,9 @@ public final class DominionWorldScreen extends Screen {
 
             @Override
             protected void applyValue() {
-                set.accept(min + value * (max - min));
+                double real = Math.max(min, Math.min(max, Math.round((min + round(value * (max - min), step)) * 1e6) / 1e6));
+                value = (real - min) / (max - min);
+                set.accept(real);
                 updateSummary();
             }
         };
