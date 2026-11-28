@@ -79,8 +79,7 @@ public final class Deeds {
     /** A dropped Founding or Outpost Stone is indestructible: no fire, lava, cactus, explosion or despawning. */
     static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity item) || !isStone(item.getItem())) return;
-        item.setInvulnerable(true);
-        item.setUnlimitedLifetime();
+        item.setUnlimitedLifetime(); // the item's damage_resistant component (see ClaimEvents) keeps fire, lava, cactus and blasts off it
     }
 
     /** Deeds and treaty copies in a stack, including inside bundles and shulker boxes (and those inside them). */
@@ -125,7 +124,12 @@ public final class Deeds {
         if (s == null) return;
         ServerLevel level = event.getServer().overworld();
         checkAltars(level);
-        if (event.getServer().getTickCount() % 1200 == 0) decay(event.getServer(), now());
+        if (event.getServer().getTickCount() % 1200 == 0) {
+            long t = now();
+            for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) Claims.requireSession().state().seen(p.getUUID(), t);
+            decay(event.getServer(), t);
+            offlineDecay(event.getServer(), t);
+        }
     }
 
     /** An altar whose block is gone (mined: the stone comes back) starts that 3x3's grace clock. */
@@ -180,6 +184,42 @@ public final class Deeds {
             ServerPlayer p = server.getPlayerList().getPlayer(a.owner);
             if (p != null) p.sendSystemMessage(Component.literal("Without its " + (a.home ? "Founding Altar" : "outpost altar") + " your land is falling away: the "
                     + DeedItem.describe(gone) + " is wilderness again. Set the altar down to stop it.").withStyle(ChatFormatting.RED));
+        }
+        return released;
+    }
+
+    /**
+     * Offline decay (offlineDecay, off by default): a player away for offlineDecayDays loses a cell, then one more
+     * every offlineDecayEveryDays, bought cells first (farthest from home first), then founding cells. Logging in
+     * stops it. Returns how many cells went.
+     */
+    public static int offlineDecay(MinecraftServer server, long now) {
+        if (!DominionConfig.OFFLINE_DECAY.getAsBoolean()) return 0;
+        var st = Claims.requireSession().state();
+        long first = DominionConfig.OFFLINE_DECAY_DAYS.getAsInt() * 86_400_000L, every = DominionConfig.OFFLINE_DECAY_EVERY_DAYS.getAsInt() * 86_400_000L;
+        int released = 0;
+        for (UUID owner : new java.util.HashSet<>(st.map().all().values())) {
+            if (server.getPlayerList().getPlayer(owner) != null) continue;
+            long seen = st.lastSeen(owner);
+            if (seen == 0) {
+                st.seen(owner, now); // land from before this was tracked: start the clock now
+                continue;
+            }
+            if (now - seen < first) continue;
+            long last = st.lastOfflineDecay(owner);
+            if (last != 0 && now - last < every) continue;
+            List<CellPos> cells = new ArrayList<>(st.map().cellsOf(owner));
+            if (cells.isEmpty()) continue;
+            CellPos home = cells.get(0);
+            for (var a : st.anchors()) if (a.owner.equals(owner) && a.home) home = a.centre;
+            final CellPos h = home;
+            cells.sort(Comparator.<CellPos>comparingInt(c -> st.anchorOf(c) == null ? 0 : 1)
+                    .thenComparing(Comparator.comparingLong((CellPos c) -> c.chebyshevDistance(h)).reversed()));
+            CellPos gone = cells.get(0);
+            release(gone);
+            st.forgetCore(gone);
+            st.offlineDecayed(owner, now);
+            released++;
         }
         return released;
     }

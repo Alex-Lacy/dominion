@@ -31,6 +31,27 @@ public final class ClaimState extends SavedData {
     private final Set<UUID> givenStone = new HashSet<>();
     private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
     private final Map<UUID, String> names = new java.util.HashMap<>();
+    /** When each player was last online (ms), and when offline decay last took a cell from them. */
+    private final Map<UUID, Long> lastSeen = new java.util.HashMap<>(), lastOfflineDecay = new java.util.HashMap<>();
+
+    public void seen(UUID player, long now) {
+        lastSeen.put(player, now);
+        lastOfflineDecay.remove(player);
+        setDirty();
+    }
+
+    public long lastSeen(UUID player) {
+        return lastSeen.getOrDefault(player, 0L);
+    }
+
+    public long lastOfflineDecay(UUID player) {
+        return lastOfflineDecay.getOrDefault(player, 0L);
+    }
+
+    public void offlineDecayed(UUID player, long now) {
+        lastOfflineDecay.put(player, now);
+        setDirty();
+    }
     private final Set<UUID> hideOutline = new HashSet<>();
     /** The live deed for each bought cell: a deed item counts only if it carries this serial. */
     private final Map<CellPos, Long> deeds = new java.util.HashMap<>();
@@ -207,6 +228,8 @@ public final class ClaimState extends SavedData {
         for (UUID u : hideOutline) sb.append("nooutline ").append(u).append('\n');
         names.forEach((u, n) -> sb.append("name ").append(u).append(' ').append(n).append('\n'));
         sb.append("serial ").append(nextSerial).append('\n');
+        lastSeen.forEach((u, t) -> sb.append("seen ").append(u).append(' ').append(t).append('\n'));
+        lastOfflineDecay.forEach((u, t) -> sb.append("offdecay ").append(u).append(' ').append(t).append('\n'));
         deeds.forEach((c, n) -> sb.append("deed ").append(c.x()).append(' ').append(c.z()).append(' ').append(n).append('\n'));
         anchors.values().forEach(a -> sb.append("anchor ").append(a.centre.x()).append(' ').append(a.centre.z()).append(' ').append(a.owner)
                 .append(' ').append(a.home ? "home" : "outpost").append(' ').append(a.altar == null ? "-" : a.altar.getX() + "," + a.altar.getY() + "," + a.altar.getZ())
@@ -227,6 +250,8 @@ public final class ClaimState extends SavedData {
                 case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
                 case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
                 case "serial" -> s.nextSerial = Long.parseLong(f[1]);
+                case "seen" -> s.lastSeen.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
+                case "offdecay" -> s.lastOfflineDecay.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
                 case "deed" -> s.deeds.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), Long.parseLong(f[3]));
                 case "core" -> s.core.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), new CellPos(Integer.parseInt(f[3]), Integer.parseInt(f[4])));
                 case "anchor" -> {

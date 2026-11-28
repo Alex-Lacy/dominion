@@ -83,6 +83,19 @@ public final class DominionConfig {
             .comment("While an altar is away past its grace time, its land loses one cell every this many real hours (bought cells first).")
             .defineInRange("altarDecayHours", 24, 1, 24 * 30);
 
+    public static final ModConfigSpec.BooleanValue OFFLINE_DECAY = BUILDER
+            .comment("Offline decay: land of a player who hasn't logged in for offlineDecayDays starts to fall away, one cell every",
+                    "offlineDecayEveryDays (bought cells first, farthest first), until they log in again. Off by default.")
+            .define("offlineDecay", false);
+
+    public static final ModConfigSpec.IntValue OFFLINE_DECAY_DAYS = BUILDER
+            .comment("Real days offline before a player's land loses its first cell (with offlineDecay on).")
+            .defineInRange("offlineDecayDays", 7, 1, 365);
+
+    public static final ModConfigSpec.IntValue OFFLINE_DECAY_EVERY_DAYS = BUILDER
+            .comment("After the first, real days between each further cell lost while the player stays offline.")
+            .defineInRange("offlineDecayEveryDays", 1, 1, 365);
+
     public static final ModConfigSpec.IntValue VILLAGER_DISCOUNT = BUILDER
             .comment("Each villager living in your land takes this many percent off your claim prices (0 = off).")
             .defineInRange("villagerDiscount", 2, 0, 20);

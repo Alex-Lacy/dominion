@@ -16,9 +16,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ClaimEvents {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Dominion.MODID);
     public static final DeferredItem<FoundingStoneItem> FOUNDING_STONE =
-            ITEMS.registerItem("founding_stone", FoundingStoneItem::new, p -> p.stacksTo(1));
+            ITEMS.registerItem("founding_stone", FoundingStoneItem::new, p -> p.stacksTo(1).component(net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT, stoneProof()));
     public static final DeferredItem<OutpostStoneItem> OUTPOST_STONE =
-            ITEMS.registerItem("outpost_stone", OutpostStoneItem::new, p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+            ITEMS.registerItem("outpost_stone", OutpostStoneItem::new, p -> p.stacksTo(1).component(net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT, stoneProof()).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<DeedItem> DEED = ITEMS.registerItem("land_deed", DeedItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<Treaties.TreatyItem> TREATY = ITEMS.registerItem("treaty", Treaties.TreatyItem::new, p -> p.stacksTo(1));
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
@@ -71,6 +71,12 @@ public final class ClaimEvents {
 
     private ClaimEvents() {}
 
+    /** Damage a dropped Founding or Outpost Stone shrugs off: data/dominion/tags/damage_type/stone_proof.json. */
+    static net.minecraft.world.item.component.DamageResistant stoneProof() {
+        return new net.minecraft.world.item.component.DamageResistant(net.minecraft.tags.TagKey.create(
+                net.minecraft.core.registries.Registries.DAMAGE_TYPE, net.minecraft.resources.Identifier.fromNamespaceAndPath(Dominion.MODID, "stone_proof")));
+    }
+
     public static void register(IEventBus modBus, IEventBus gameBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -96,6 +102,10 @@ public final class ClaimEvents {
         gameBus.addListener(Deeds::onTick);
         gameBus.addListener(Treaties::register);
         gameBus.addListener(ClaimEvents::onLogin);
+        gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            var s = Claims.session();
+            if (s != null) s.state().seen(e.getEntity().getUUID(), System.currentTimeMillis());
+        });
         gameBus.addListener(ClaimEvents::onRespawn);
         gameBus.addListener(ClaimEvents::onServerTick);
     }
@@ -134,6 +144,7 @@ public final class ClaimEvents {
         if (event.getEntity() instanceof ServerPlayer p) {
             var s = Claims.session();
             if (s != null) s.state().setName(p.getUUID(), p.getName().getString());
+            if (s != null) s.state().seen(p.getUUID(), System.currentTimeMillis());
             giveStoneIfHomeless(p, true);
             TerritorySync.onLogin(p);
             if (s != null) Parcels.onLogin(p);

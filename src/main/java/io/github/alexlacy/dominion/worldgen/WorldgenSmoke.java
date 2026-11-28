@@ -734,7 +734,7 @@ public final class WorldgenSmoke {
         var stone = new net.minecraft.world.entity.item.ItemEntity(level, a.getX(), a.getY() + 1, a.getZ(),
                 new net.minecraft.world.item.ItemStack(io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_STONE.get()));
         level.addFreshEntity(stone);
-        boolean safe = stone.isInvulnerable();
+        boolean safe = stone.getItem().has(net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT);
         stone.setItem(net.minecraft.world.item.ItemStack.EMPTY);
         stone.discard();
         var s = io.github.alexlacy.dominion.claims.Claims.session();
@@ -755,8 +755,26 @@ public final class WorldgenSmoke {
             v.discard();
             io.github.alexlacy.dominion.claims.Villagers.clear();
         }
-        boolean ok = safe && spawned && after < before;
-        out.append("stones: dropped Founding Stone invulnerable ").append(safe).append("; villagers: A's price factor ")
+        // Offline decay: off, nothing goes; on, a player 8 days away loses one cell (bought first), then not again the same day.
+        var st = s.state();
+        var server = level.getServer();
+        long now = System.currentTimeMillis();
+        var snapshot = new java.util.HashMap<>(st.map().all());
+        for (java.util.UUID u : new java.util.HashSet<>(snapshot.values())) st.seen(u, now - 8 * 86_400_000L);
+        int whenOff = io.github.alexlacy.dominion.claims.Deeds.offlineDecay(server, now);
+        io.github.alexlacy.dominion.DominionConfig.OFFLINE_DECAY.set(true);
+        int owners = new java.util.HashSet<>(snapshot.values()).size();
+        int whenOn = io.github.alexlacy.dominion.claims.Deeds.offlineDecay(server, now);
+        int again = io.github.alexlacy.dominion.claims.Deeds.offlineDecay(server, now + 3_600_000L);
+        io.github.alexlacy.dominion.DominionConfig.OFFLINE_DECAY.set(false);
+        snapshot.forEach((c, u) -> st.map().forceClaim(u, c));
+        for (java.util.UUID u : new java.util.HashSet<>(snapshot.values())) st.seen(u, now);
+        st.setDirty();
+        boolean decayOk = whenOff == 0 && whenOn == owners && again == 0;
+        out.append("offline decay: off ").append(whenOff).append(" cells, on ").append(whenOn).append(" (one each for ").append(owners)
+                .append(" owners), an hour later ").append(again).append(decayOk ? " ok" : " FAIL").append('\n');
+        boolean ok = safe && spawned && after < before && decayOk;
+        out.append("stones: dropped Founding Stone damage-proof ").append(safe).append("; villagers: A's price factor ")
                 .append(String.format("%.2f -> %.2f", before, after)).append(" with a villager").append(ok ? " ok" : " FAIL").append('\n');
         return ok;
     }

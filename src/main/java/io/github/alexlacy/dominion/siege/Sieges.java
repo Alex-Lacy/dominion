@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
  * bought cell takes that cell after siegeHours of the defender's online time (or an Alliance ally's), eating
  * food from its supplies each hour. Anyone can break it or empty its supplies; out of food it collapses.
  * Rules that keep it from being spammed: one camp per attacker, one siege per defender at a time, a cooldown
- * for both after any siege ends, no siege against someone who has granted you a treaty, and founding and
+ * for both after any siege ends, and founding and
  * outpost cells (the altar's) can never be taken.
  *
  * <p>This class keeps the register of camps and cooldowns; {@link SiegeCampBlockEntity} runs each camp.
@@ -125,9 +125,7 @@ public final class Sieges {
         CellPos target = targetFor(pos, me);
         if (target == null) return "No one's bought land within " + REACH + " blocks. (Founding and outpost cells can't be besieged.)";
         UUID defender = Claims.owner(target);
-        if (io.github.alexlacy.dominion.claims.Treaties.tier(defender, me) != io.github.alexlacy.dominion.core.Treaty.Tier.NONE) {
-            return Claims.nameOf(defender) + " has a treaty with you. End it (/treaty end) before laying siege.";
-        }
+        // A treaty grants rights, not safety: it's upheld by honour alone, so a guest may still besiege the host.
         Data d = data(attacker.level().getServer());
         Camp old = d.camps.get(me);
         // A camp removed without breaking (commands, other mods) leaves a ghost entry: clear it.
