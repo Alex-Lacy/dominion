@@ -188,10 +188,15 @@ public final class ProtectionEvents {
                 bucket.getFluidContext(), player));
     }
 
+    /**
+     * In claimed land, monsters can't grief (endermen taking blocks, zombies breaking doors, withers), except that
+     * creepers and ghasts may explode as in vanilla: the explosion rule then picks which blocks break. Animals and
+     * villagers act as in vanilla (sheep eat grass, villagers farm).
+     */
     static void onMobGriefing(EntityMobGriefingEvent event) {
-        if (Territory.isClaimed(event.getEntity().blockPosition())) {
-            event.setCanGrief(false);
-        }
+        var e = event.getEntity();
+        if (e == null || e.getType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER || Territory.mobBlast(e)) return;
+        if (Territory.isClaimed(e.blockPosition())) event.setCanGrief(false);
     }
 
     /** Chests, doors, buttons, beds and the like in someone else's land. */

@@ -62,11 +62,13 @@ public final class ExplosionSmoke {
             ok &= expect(out, "owner's TNT in their land", level, inLand, tnt(level, inLand, ownerPlayer), true);
             ok &= expect(out, "outsider's TNT in someone's land", level, inLand, tnt(level, inLand, outsider), false);
             ok &= expect(out, "dispenser TNT (no one lit it) in someone's land", level, inLand, tnt(level, inLand, null), true);
-            ok &= expect(out, "creeper in someone's land", level, inLand, creeper(level, inLand), false);
+            ok &= expect(out, "creeper chasing no one in someone's land", level, inLand, creeper(level, inLand, null), true);
+            ok &= expect(out, "creeper chasing the owner in their land", level, inLand, creeper(level, inLand, ownerPlayer), true);
+            ok &= expect(out, "creeper chasing an outsider in someone's land", level, inLand, creeper(level, inLand, outsider), false);
             ok &= expect(out, "owner's TNT in the wilderness", level, inWild, tnt(level, inWild, ownerPlayer), false);
             ok &= expect(out, "outsider's TNT in the wilderness", level, inWild, tnt(level, inWild, outsider), false);
             ok &= expect(out, "dispenser TNT in the wilderness", level, inWild, tnt(level, inWild, null), false);
-            ok &= expect(out, "creeper in the wilderness", level, inWild, creeper(level, inWild), false);
+            ok &= expect(out, "creeper in the wilderness", level, inWild, creeper(level, inWild, outsider), true);
             // At the border: the owner's TNT may open their side, never the neighbour's.
             int[] mineSide = new int[1], theirSide = new int[1];
             boom(level, atBorder, tnt(level, atBorder, ownerPlayer), pos -> {
@@ -124,9 +126,10 @@ public final class ExplosionSmoke {
         return new PrimedTnt(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, litBy);
     }
 
-    private static Entity creeper(ServerLevel level, BlockPos at) {
+    private static Entity creeper(ServerLevel level, BlockPos at, net.minecraft.world.entity.LivingEntity target) {
         var c = EntityTypes.CREEPER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         c.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        if (target != null) c.setTarget(target);
         return c;
     }
 }

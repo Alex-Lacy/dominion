@@ -11,6 +11,11 @@ public final class DominionConfig {
                     "(Was enforceProtection, which builds before 40 wrote as false; renamed so old config files don't switch protection off.)")
             .define("claimProtection", true);
 
+    public static final ModConfigSpec.BooleanValue MOB_EXPLOSIONS_BREAK_BLOCKS = BUILDER
+            .comment("Creeper and ghast explosions break blocks as in vanilla, in claims too, except in land whose owner",
+                    "they aren't chasing (a creeper led onto someone's land breaks nothing there). Off: they break nothing.")
+            .define("mobExplosionsBreakBlocks", true);
+
     public static final ModConfigSpec.BooleanValue WILDERNESS_RULES = BUILDER
             .comment("In Dominion worlds, unclaimed land is wilderness: natural blocks can't be broken, placed blocks vanish after 10 to 30 minutes, and containers can't be placed.")
             .define("wildernessRules", true);

@@ -202,9 +202,24 @@ public final class Territory {
             return true;
         }
         Optional<UUID> owner = ownerAt(pos);
+        if (cause != null && mobBlast(cause)) {
+            // A creeper or ghast breaks blocks like vanilla, in the wilderness or in claims, except in land whose
+            // people it isn't after: one led onto someone else's land by a player can't blow it open.
+            if (owner.isEmpty()) return true;
+            Entity target = cause instanceof net.minecraft.world.entity.Mob m ? m.getTarget() : null;
+            return !(target instanceof net.minecraft.world.entity.player.Player p) || owner.get().equals(p.getUUID());
+        }
         if (owner.isEmpty()) return false;
         if (cause != null) return owner.get().equals(cause.getUUID());
         return owner.equals(ownerAt(BlockPos.containing(center)));
+    }
+
+    /** Creepers and ghasts (and a ghast's fireball), whose explosions break blocks while mobExplosionsBreakBlocks is on. */
+    public static boolean mobBlast(@Nullable Entity e) {
+        if (e == null || !DominionConfig.MOB_EXPLOSIONS_BREAK_BLOCKS.getAsBoolean()) return false;
+        var t = e.getType();
+        return t == net.minecraft.world.entity.EntityTypes.CREEPER || t == net.minecraft.world.entity.EntityTypes.GHAST
+                || t == net.minecraft.world.entity.EntityTypes.FIREBALL;
     }
 
     public static boolean isClaimed(BlockPos pos) {
