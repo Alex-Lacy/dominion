@@ -1,1 +1,10 @@
-datagrep:^data/minecraft/advancement/(adventure|husbandry|nether|end|story)/.*\.json$
+net/minecraft/world/level/levelgen/structure/placement/RandomSpreadStructurePlacement
+method:net/minecraft/world/level/levelgen/structure/placement/RandomSpreadStructurePlacement:getPotentialStructureChunk
+grep:net/minecraft/world/level/levelgen/structure/placement/StructurePlacement:salt|frequency|protected|public
+grep:net/minecraft/world/level/levelgen/structure/placement/RandomSpreadType:evaluate|public
+grep:net/minecraft/world/level/levelgen/WorldgenRandom:setLargeFeatureWithSalt|public WorldgenRandom
+method:net/minecraft/world/level/chunk/ChunkGenerator:getNearestGeneratedStructure
+data:data/minecraft/worldgen/structure_set/villages.json
+data:data/minecraft/worldgen/structure_set/woodland_mansions.json
+data:data/minecraft/worldgen/structure_set/buried_treasures.json
+datagrep:^data/minecraft/worldgen/structure_set/.*\.json$
