@@ -1,3 +1,5 @@
-grep:net/minecraft/client/gui/screens/Screen:keyPressed|mouseScrolled
-grep:net/minecraft/client/input/KeyEvent:public
-grep:net/minecraft/client/Minecraft:setScreen
+grep:net/minecraft/world/item/SpawnEggItem:public
+grep:net/minecraft/world/item/Item$Properties:spawnEgg|public net
+grep:net/minecraft/world/item/CreativeModeTab$Builder:public
+grep:net/minecraft/world/item/CreativeModeTab$Output:public
+find:SpawnEgg
