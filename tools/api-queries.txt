@@ -1,3 +1,2 @@
-grep:net/minecraft/server/level/ServerLevel:areEntitiesLoaded|isPositionEntityTicking|EntityTicking
-grep:net/minecraft/server/level/ServerChunkCache:pollTask|public void tick|runDistanceManagerUpdates
-grep:net/minecraft/world/level/ChunkPos:public static long|public long
+strings:net/neoforged/neoforge/client/gui/modlist
+find:ModList
