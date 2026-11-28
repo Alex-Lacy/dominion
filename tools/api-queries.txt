@@ -1,4 +1,4 @@
 jars:
 mezz/jei/api/IModPlugin
 mezz/jei/api/JeiPlugin
-grep:mezz/jei/api/registration/IRecipeRegistration:Info
+grep:mezz/jei/api/registration/IRecipeRegistration:Info|public

@@ -23,7 +23,7 @@ jobs:
       - name: Decompile Minecraft
         run: |
           ./gradlew createMinecraftArtifacts
-          ./gradlew dependencies --configuration compileClasspath -q > /dev/null || true
+          ./gradlew compileJava -q > /dev/null || true
       - name: Inspect
         run: |
           tools/inspect-vanilla.sh
