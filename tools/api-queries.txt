@@ -1,21 +1,19 @@
-grep:net/minecraft/world/inventory/AbstractContainerMenu:protected|public boolean|public abstract|public net.minecraft.world.item.ItemStack|AbstractContainerMenu\(
-grep:net/minecraft/world/inventory/Slot:public
-grep:net/minecraft/client/gui/screens/inventory/AbstractContainerScreen:protected|public
-grep:net/minecraft/client/gui/GuiGraphicsExtractor:public void|public int
-grep:net/neoforged/neoforge/common/extensions/IMenuTypeExtension:static
-grep:net/neoforged/neoforge/client/event/RegisterMenuScreensEvent:public
-grep:net/minecraft/server/level/ServerPlayer:openMenu
-grep:net/neoforged/neoforge/common/extensions/IPlayerExtension:openMenu
-grep:net/minecraft/world/level/block/entity/BlockEntity:protected void|public void|loadAdditional|saveAdditional|BlockEntity\(
-grep:net/minecraft/world/level/block/entity/BlockEntityType:public|BlockEntityType\(
-grep:net/minecraft/world/level/block/EntityBlock:public
-grep:net/minecraft/world/level/storage/ValueOutput:public|abstract
-grep:net/minecraft/world/level/storage/ValueInput:abstract
-grep:net/minecraft/world/ContainerHelper:public static
-grep:net/minecraft/world/entity/Entity$RemovalReason:public
-grep:net/neoforged/neoforge/event/entity/EntityLeaveLevelEvent:public
-grep:net/minecraft/client/gui/components/EditBox:public void|public String|EditBox\(
-grep:net/minecraft/world/level/block/Block:protected void affectNeighborsAfterRemoval|onRemove|playerWillDestroy|protected .*useWithoutItem|protected .*useItemOn
-grep:net/neoforged/neoforge/client/event/RenderLevelStageEvent:public|class
-net/neoforged/neoforge/client/event/RenderLevelStageEvent$Stage
-find:RenderLevelStageEvent
+grep:net/minecraft/world/level/block/entity/BlockEntityType:BlockEntityType
+grep:net/minecraft/world/level/block/entity/BlockEntity:preRemove|BlockEntity.net|setChanged|getUpdate|Packet
+grep:net/minecraft/world/level/block/state/BlockBehaviour:affectNeighborsAfterRemoval|useWithoutItem|useItemOn|getMenuProvider|onPlace
+grep:net/minecraft/world/inventory/ChestMenu:public
+grep:net/minecraft/world/SimpleContainer:public
+grep:net/minecraft/world/Containers:public
+grep:net/minecraft/world/MenuProvider:abstract
+grep:net/minecraft/world/SimpleMenuProvider:SimpleMenuProvider
+grep:net/neoforged/neoforge/network/IContainerFactory:create
+grep:net/minecraft/client/gui/screens/MenuScreens$ScreenConstructor:create
+grep:net/minecraft/client/renderer/rendertype/RenderTypes:static
+find:RenderPipelines
+grep:net/minecraft/client/gui/screens/Screen:extractBackground|extractMenuBackground|extractTransparent
+grep:net/minecraft/client/gui/screens/inventory/ContainerScreen:public|protected
+grep:net/minecraft/world/inventory/MenuType:GENERIC|public
+grep:net/minecraft/world/entity/player/Player:containerMenu|closeContainer
+grep:net/minecraft/server/level/ServerPlayer:closeContainer|doCloseContainer|containerMenu
+grep:net/minecraft/world/item/component/ItemContainerContents:public
+grep:net/minecraft/world/item/component/BundleContents:public
