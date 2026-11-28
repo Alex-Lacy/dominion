@@ -129,7 +129,7 @@ public final class ClaimTable {
 
     /** The new deed goes in the table's deed slot when bought at a table with the slot free, else to the buyer. */
     static void deliverDeed(ServerPlayer p, @Nullable BlockPos table, net.minecraft.world.item.ItemStack deed) {
-        if (table != null && p.level().getBlockEntity(table) instanceof ClaimTableBlockEntity be && be.offer(deed)) {
+        if (table != null && ClaimTableBlockEntity.at(p.level(), table) instanceof ClaimTableBlockEntity be && be.offer(deed)) {
             p.sendSystemMessage(net.minecraft.network.chat.Component.literal("The deed is in the claim table's deed slot. Take it out and keep it safe: whoever holds and uses it owns the cell.")
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
             return;
@@ -186,7 +186,7 @@ public final class ClaimTable {
 
     /** Opens a table's deed tray for someone who may use it: anyone on unclaimed land, else the owner or a Trust ally. */
     public static void openTray(ServerPlayer p, @Nullable BlockPos table) {
-        if (!atTable(p, table) || !(p.level().getBlockEntity(table) instanceof ClaimTableBlockEntity be)) {
+        if (!atTable(p, table) || !(ClaimTableBlockEntity.at(p.level(), table) instanceof ClaimTableBlockEntity be)) {
             p.sendSystemMessage(Component.literal("Stand at the claim table to open its deed tray.").withStyle(net.minecraft.ChatFormatting.RED));
             return;
         }

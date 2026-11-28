@@ -129,11 +129,24 @@ public final class Sieges {
             return Claims.nameOf(defender) + " has a treaty with you. End it (/treaty end) before laying siege.";
         }
         Data d = data(attacker.level().getServer());
+        Camp old = d.camps.get(me);
+        // A camp removed without breaking (commands, other mods) leaves a ghost entry: clear it.
+        if (old != null && attacker.level().isLoaded(old.pos)
+                && !(attacker.level().getBlockEntity(old.pos) instanceof SiegeCampBlockEntity)) {
+            forget(attacker.level().getServer(), me);
+        }
         if (d.camps.containsKey(me)) return "You already have a siege camp at " + d.camps.get(me).pos.toShortString() + ".";
         long t = now();
         if (d.cooldown.getOrDefault(me, 0L) > t) return "Your last siege was too recent. You can lay another in " + hours(d.cooldown.get(me) - t) + ".";
         if (d.shield.getOrDefault(defender, 0L) > t) return Claims.nameOf(defender) + " was besieged recently. They can be besieged again in " + hours(d.shield.get(defender) - t) + ".";
-        for (Camp c : d.camps.values()) if (c.defender.equals(defender)) return Claims.nameOf(defender) + " is already under siege.";
+        for (Camp c : java.util.List.copyOf(d.camps.values())) {
+            if (!c.defender.equals(defender)) continue;
+            if (attacker.level().isLoaded(c.pos) && !(attacker.level().getBlockEntity(c.pos) instanceof SiegeCampBlockEntity)) {
+                forget(attacker.level().getServer(), c.attacker); // a ghost
+                continue;
+            }
+            return Claims.nameOf(defender) + " is already under siege.";
+        }
         return null;
     }
 
@@ -153,6 +166,12 @@ public final class Sieges {
         ServerPlayer a = server.getPlayerList().getPlayer(camp.attacker);
         if (a != null) a.sendSystemMessage(Component.literal("Siege begun. Keep food in the camp: it eats " + DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt()
                 + " each hour of progress, and progress only counts while " + Claims.nameOf(camp.defender) + " or an ally is online. Anyone can break the camp.").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Drops a camp from the register without cooldowns (it vanished without being broken). */
+    static void forget(MinecraftServer server, UUID attacker) {
+        Data d = data(server);
+        if (d.camps.remove(attacker) != null) d.setDirty();
     }
 
     /** A siege is over, won or not: both get their cooldown. */

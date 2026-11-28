@@ -42,6 +42,16 @@ public class ClaimTableBlockEntity extends BlockEntity {
         super(ClaimEvents.CLAIM_TABLE_ENTITY.get(), pos, state);
     }
 
+    /** The table's block entity, made on the spot for a table placed before tables had deed trays. */
+    public static @org.jspecify.annotations.Nullable ClaimTableBlockEntity at(net.minecraft.world.level.Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof ClaimTableBlockEntity be) return be;
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(ClaimEvents.CLAIM_TABLE.get())) return null;
+        ClaimTableBlockEntity be = new ClaimTableBlockEntity(pos, state);
+        level.setBlockEntity(be);
+        return level.getBlockEntity(pos) instanceof ClaimTableBlockEntity made ? made : null;
+    }
+
     public SimpleContainer tray() {
         return tray;
     }
