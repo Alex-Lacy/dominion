@@ -36,6 +36,14 @@ public final class ClaimCommands {
                 .then(Commands.literal("map").executes(ClaimCommands::map))
                 .then(Commands.literal("outline").executes(ClaimCommands::outline))
                 .then(Commands.literal("score").executes(ClaimCommands::score))
+                .then(Commands.literal("start").executes(c -> {
+                    String why = ClaimTable.openStart(c.getSource().getPlayerOrException());
+                    if (why != null) {
+                        c.getSource().sendFailure(Component.literal(why));
+                        return 0;
+                    }
+                    return 1;
+                }))
                 .then(Commands.literal("refound").executes(c -> {
                     var p = c.getSource().getPlayerOrException();
                     String why = Claims.refound(p);
@@ -73,7 +81,7 @@ public final class ClaimCommands {
         CellPos cell = Claims.cellAt(p.blockPosition());
         UUID owner = Claims.owner(cell);
         ClaimSurvey.CellInfo info = Claims.session().survey().cell(cell);
-        String where = "§6Cell " + cell.x() + ", " + cell.z() + " §7(" + Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "") + ")";
+        String where = "§6Cell " + cell.x() + ", " + cell.z() + " §7(" + ClaimTable.mix(info) + (info.coastal() ? ", coast" : "") + ")";
         if (owner != null) {
             String who = owner.equals(p.getUUID()) ? "§ayours" : "§cowned by " + Claims.nameOf(owner);
             s.sendSuccess(() -> Component.literal(where + "§7 is " + who + "§7."), false);

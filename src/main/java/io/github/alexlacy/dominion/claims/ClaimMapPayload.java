@@ -10,15 +10,16 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the cells around a claim table, row by row from the north-west corner.
- * canPay is true when the player stands at a table and may pay for any open cell shown.
+ * canPay is true when the player stands at a table and may pay for any open cell shown. picker: a new player's
+ * start map (pick a cell to drop into; cells with ore veins marked, not named).
  */
 public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, int hereZ, int selX, int selZ,
-                              boolean canPay, String note, List<Cell> cells) implements CustomPacketPayload {
+                              boolean canPay, String note, List<Cell> cells, boolean picker) implements CustomPacketPayload {
     /** Cell kinds, in the order the screen's legend lists them. */
     public static final byte MINE = 0, OPEN = 1, WILD = 2, OTHER = 3, STRONGHOLD = 4, SEA = 5;
 
     /** owner is the owner's name ("" if none) and rgb their territory colour, so the map can tell players apart. */
-    public record Cell(byte kind, String biome, String detail, String owner, int rgb) {}
+    public record Cell(byte kind, String biome, String detail, String owner, int rgb, boolean vein) {}
 
     public static final Type<ClaimMapPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Dominion.MODID, "claim_map"));
     public static final StreamCodec<FriendlyByteBuf, ClaimMapPayload> CODEC = StreamCodec.of(ClaimMapPayload::write, ClaimMapPayload::read);
@@ -45,7 +46,9 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
             buf.writeUtf(c.detail);
             buf.writeUtf(c.owner);
             buf.writeInt(c.rgb);
+            buf.writeBoolean(c.vein);
         }
+        buf.writeBoolean(p.picker);
     }
 
     static ClaimMapPayload read(FriendlyByteBuf buf) {
@@ -56,8 +59,8 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
         int n = buf.readVarInt();
         if (n < 0 || n > 4096) throw new IllegalArgumentException("bad claim map size " + n);
         List<Cell> cells = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) cells.add(new Cell(buf.readByte(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readInt()));
-        return new ClaimMapPayload(cx, cz, r, hx, hz, sx, sz, canPay, note, List.copyOf(cells));
+        for (int i = 0; i < n; i++) cells.add(new Cell(buf.readByte(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readBoolean()));
+        return new ClaimMapPayload(cx, cz, r, hx, hz, sx, sz, canPay, note, List.copyOf(cells), buf.readBoolean());
     }
 
     @Override

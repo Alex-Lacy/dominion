@@ -90,25 +90,73 @@ public final class GrowthRules {
             {"gold", "gold"}, {"redstone", "redstone"}, {"lapis", "lapis"}, {"diamond", "diamonds"}};
 
     /**
-     * What's at home at x, z, for scouting: biome and band, the staple crops that grow and animals that breed,
-     * and the ores that have a vein in this biome's region. Null outside Dominion worlds.
+     * What's at home at x, z, for scouting: biome and band, the staple crops that grow and animals that breed
+     * there, and the ore veins that actually reach this spot (not every vein of the biome: a biome's veins sit at
+     * a few places in its region). Null outside Dominion worlds.
      */
     public static @Nullable String describePlace(LevelAccessor level, double x, double z) {
         HomeLocator loc = locator(level);
         if (loc == null) return null;
         var place = loc.at(x, z);
+        List<String> here = veinsWithin(x, z, x, z);
+        return Claims.shortName(place.biome()) + " (" + place.band() + " lands). " + staples(place)
+                + " Ore veins here: " + (here.isEmpty() ? "none" : String.join(", ", here)) + ".";
+    }
+
+    /**
+     * The same for a whole cell (block box x0..x1, z0..z1), whose ground can span two biome regions: each biome in
+     * it with its share and what grows and breeds there, then the ore veins that reach into the cell.
+     */
+    public static @Nullable String describeCell(LevelAccessor level, java.util.Map<String, Integer> biomes, double x0, double z0, double x1, double z1) {
+        HomeLocator loc = locator(level);
+        if (loc == null) return null;
+        int total = biomes.values().stream().mapToInt(Integer::intValue).sum();
+        StringBuilder sb = new StringBuilder();
+        var sorted = biomes.entrySet().stream().sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed()).toList();
+        for (var e : sorted) {
+            int pct = total == 0 ? 100 : (int) Math.round(100.0 * e.getValue() / total);
+            if (pct < 5) continue;
+            HomeLocator.Place place = loc.placeOf(e.getKey());
+            if (place == null) continue; // a river or beach strip: farmed by the region around it
+            if (sorted.size() > 1) sb.append(Claims.shortName(e.getKey())).append(" (").append(pct).append("%): ");
+            sb.append(staples(place)).append('\n');
+        }
+        List<String> ores = veinsWithin(x0, z0, x1, z1);
+        sb.append("Ore veins in this cell: ").append(ores.isEmpty() ? "none" : String.join(", ", ores)).append('.');
+        return sb.toString();
+    }
+
+    private static String staples(HomeLocator.Place place) {
         Scarcity s = scarcity();
-        List<String> grows = new java.util.ArrayList<>(), breeds = new java.util.ArrayList<>(), ores = new java.util.ArrayList<>();
+        List<String> grows = new java.util.ArrayList<>(), breeds = new java.util.ArrayList<>();
         s.crops().forEach((item, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) grows.add(Claims.shortName(item)); });
         s.animals().forEach((a, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) breeds.add(Claims.shortName(a)); });
-        // Ore from the world's plan: an ore with fewer veins than homes has none in some of its homes.
+        return "Crops: " + (grows.isEmpty() ? "none" : String.join(", ", grows)) + ". Animals: " + (breeds.isEmpty() ? "none" : String.join(", ", breeds)) + ".";
+    }
+
+    /** Ores whose planned vein (centre and radius, from the world's plan) reaches into the box x0..x1, z0..z1. */
+    public static List<String> veinsWithin(double x0, double z0, double x1, double z1) {
+        List<String> out = new java.util.ArrayList<>();
         var plan = io.github.alexlacy.dominion.worldgen.ActivePlan.get();
-        for (String[] o : ORES) {
-            if (plan != null && plan.veinBiomes(o[0]).contains(place.biome())) ores.add(o[1]);
+        if (plan == null) return out;
+        for (var v : plan.config().veins()) {
+            var chunks = plan.veinChunks().get(v.name());
+            if (chunks == null) continue;
+            for (long c : chunks) {
+                double cx = io.github.alexlacy.dominion.planner.ContinentPlan.unpackX(c) * 16 + 8, cz = io.github.alexlacy.dominion.planner.ContinentPlan.unpackZ(c) * 16 + 8;
+                double dx = Math.max(0, Math.max(x0 - cx, cx - x1)), dz = Math.max(0, Math.max(z0 - cz, cz - z1));
+                if (dx * dx + dz * dz <= (double) v.radius() * v.radius()) {
+                    out.add(oreName(v.name()));
+                    break;
+                }
+            }
         }
-        return Claims.shortName(place.biome()) + " (" + place.band() + " lands). Crops: " + (grows.isEmpty() ? "none" : String.join(", ", grows))
-                + ". Animals: " + (breeds.isEmpty() ? "none" : String.join(", ", breeds))
-                + ". Ore veins: " + (ores.isEmpty() ? "none" : String.join(", ", ores)) + ".";
+        return out;
+    }
+
+    private static String oreName(String vein) {
+        for (String[] o : ORES) if (o[0].equals(vein)) return o[1];
+        return vein;
     }
 
     /** A plain-words list of homes, for messages: "temperate lands, savanna". */

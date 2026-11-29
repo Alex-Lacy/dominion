@@ -19,6 +19,8 @@ public final class ClaimEvents {
             ITEMS.registerItem("founding_stone", FoundingStoneItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<OutpostStoneItem> OUTPOST_STONE =
             ITEMS.registerItem("outpost_stone", OutpostStoneItem::new, p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+    public static final DeferredItem<DowsingRodItem> DOWSING_ROD =
+            ITEMS.registerItem("dowsing_rod", DowsingRodItem::new, p -> p.durability(DowsingRodItem.USES));
     public static final DeferredItem<DeedItem> DEED = ITEMS.registerItem("land_deed", DeedItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<Treaties.TreatyItem> TREATY = ITEMS.registerItem("treaty", Treaties.TreatyItem::new, p -> p.stacksTo(1));
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
@@ -114,6 +116,9 @@ public final class ClaimEvents {
                 .playToServer(ClaimPayPayload.TYPE, ClaimPayPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onPay(p, msg);
                 })
+                .playToServer(ClaimActionPayload.TYPE, ClaimActionPayload.CODEC, (msg, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer p) ClaimTable.onAction(p, msg);
+                })
                 .playToServer(ClaimViewPayload.TYPE, ClaimViewPayload.CODEC, (msg, ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) ClaimTable.onView(p, msg);
                 })
@@ -130,7 +135,17 @@ public final class ClaimEvents {
         var server = event.getServer();
         TerritoryOutline.tick(server);
         TerritorySync.tick(server);
+        DowsingRodItem.tick(server);
         if (Claims.session() == null) return;
+        // A new player's start map opens a few seconds after they join, once their client has the world on screen.
+        if (!START_MAP_DUE.isEmpty()) {
+            START_MAP_DUE.entrySet().removeIf(e -> {
+                if (server.getTickCount() < e.getValue()) return false;
+                ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+                if (p != null) ClaimTable.openStart(p);
+                return true;
+            });
+        }
         if (server.getTickCount() % 20 == 0) {
             // Scouting: a player holding their Founding Stone sees whether they may found here and where others are.
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -146,6 +161,9 @@ public final class ClaimEvents {
         if (server.getTickCount() % 600 == 0) Villagers.scan(level);
         Wilderness.of(level).decay(level, level.getGameTime());
     }
+
+    /** Players whose start map opens at a given server tick. */
+    private static final java.util.Map<java.util.UUID, Integer> START_MAP_DUE = new java.util.HashMap<>();
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
@@ -173,12 +191,12 @@ public final class ClaimEvents {
         s.state().markStoneGiven(p.getUUID());
         int dirt = io.github.alexlacy.dominion.DominionConfig.STARTER_DIRT.getAsInt();
         if (first && dirt > 0) p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, dirt));
-        if (first && io.github.alexlacy.dominion.DominionConfig.SCOUT_START.getAsBoolean()) ScoutWings.start(p);
+        if (first && io.github.alexlacy.dominion.DominionConfig.START_MAP.getAsBoolean()) START_MAP_DUE.put(p.getUUID(), p.level().getServer().getTickCount() + 60);
         if (greet || first) {
             p.sendSystemMessage(Component.literal("You have a Founding Stone. Explore first: /claim tells you what grows, breeds and lies underground "
                     + "wherever you stand. Then use the stone on the ground where you want to live: it claims a block of 3 x 3 cells ("
                     + 3 * s.layout().cellBlocks() + " blocks across) and gives you settler's supplies. Until then the land is "
-                    + "wilderness: you can't dig it (the dirt you carry is for climbing out of holes). Founded in the wrong place? /claim refound gives "
+                    + "wilderness: you can't dig it (the dirt you carry is for climbing out of holes). The claims map (the button in your inventory, or /claim map) shows whose land is where. Founded in the wrong place? /claim refound gives "
                     + "the land up once, before you buy more.").withStyle(net.minecraft.ChatFormatting.YELLOW));
         }
     }

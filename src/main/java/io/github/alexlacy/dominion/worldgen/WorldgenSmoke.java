@@ -393,6 +393,13 @@ public final class WorldgenSmoke {
                 .append(io.github.alexlacy.dominion.claims.SettlerKit.describe(kit)).append('\n');
         out.append("claims: /claim scouting line there: ").append(io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(level, home.x(), home.z())).append('\n');
         if (kit.size() < 5) ok = false;
+        // The start map: cells with veins are marked, but no cell names an ore.
+        var startMap = io.github.alexlacy.dominion.claims.ClaimTable.startView(b, io.github.alexlacy.dominion.claims.Claims.cellAt(BlockPos.containing(home.x(), 64, home.z())),
+                io.github.alexlacy.dominion.claims.Claims.cellAt(BlockPos.containing(home.x(), 64, home.z())));
+        long veinCells = startMap.cells().stream().filter(io.github.alexlacy.dominion.claims.ClaimMapPayload.Cell::vein).count();
+        boolean leaks = startMap.cells().stream().anyMatch(c -> c.detail().contains("Ore veins"));
+        out.append("claims: start map ").append(startMap.cells().size()).append(" cells, ").append(veinCells).append(" with a vein, names an ore: ").append(leaks).append('\n');
+        if (!startMap.picker() || leaks || startMap.cells().isEmpty()) ok = false;
 
         // Wilderness: B can't break natural ground, can break what was placed, can't place a chest; placed blocks decay.
         BlockPos wild = null;
@@ -706,7 +713,8 @@ public final class WorldgenSmoke {
         io.github.alexlacy.dominion.claims.Deeds.mint(target);
         io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
         var c2 = camp.get();
-        c2.advance(level, 1);
+        // A new camp is provisioned for its first minutes; run past them so it must eat from its empty supplies.
+        c2.advance(level, io.github.alexlacy.dominion.DominionConfig.SIEGE_START_MINUTES.getAsInt() * 60L + 1);
         boolean starved = !level.getBlockState(at).is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())
                 && io.github.alexlacy.dominion.siege.Sieges.campOf(server, b.getUUID()) == null
                 && a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));

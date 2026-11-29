@@ -57,7 +57,8 @@ public final class ClaimTableScreen extends Screen {
         int panelW = Math.min(170, Math.max(110, width - gridW - 30));
         int left = Math.max(6, (width - gridW - 10 - panelW) / 2);
         int top = Math.max(20, (height - gridW) / 2);
-        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal("Claim table: north is up. WASD or arrows move the map."), font));
+        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal(map.picker()
+                ? "Pick where to start: north is up. WASD or arrows move the map." : "Claims map: north is up. WASD or arrows move the map."), font));
 
         for (int dz = 0; dz < side; dz++) {
             for (int dx = 0; dx < side; dx++) {
@@ -68,14 +69,14 @@ public final class ClaimTableScreen extends Screen {
                 boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
                 // Someone else's land shows their initial in their territory colour, so neighbours are told apart.
                 String sym = here ? "@" : cell.kind() == ClaimMapPayload.OTHER && owned
-                        ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT) : SYMBOL[cell.kind()];
+                        ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT) : cell.vein() ? "\u2726" : SYMBOL[cell.kind()];
                 MutableComponent label = Component.literal(sym);
                 label = owned ? label.withStyle(st -> st.withColor(net.minecraft.network.chat.TextColor.fromRgb(cell.rgb())))
                         : label.withStyle(COLOUR[cell.kind()]);
                 if (sel) label = label.withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE);
                 Button b = Button.builder(label, btn -> select(cx, cz))
                         .bounds(left + dx * size, top + dz * size, size, size)
-                        .tooltip(Tooltip.create(Component.literal((cell.kind() == ClaimMapPayload.OTHER && owned ? cell.owner() + "'s land" : KIND[cell.kind()])
+                        .tooltip(Tooltip.create(Component.literal((cell.kind() == ClaimMapPayload.OTHER && owned ? cell.owner() + "'s land" : kindName(cell.kind()))
                                 + ": " + cell.biome() + (here ? " (you are here)" : ""))))
                         .build();
                 addRenderableWidget(b);
@@ -88,7 +89,7 @@ public final class ClaimTableScreen extends Screen {
         List<String> lines = new ArrayList<>();
         lines.add("§7Cell " + selX + ", " + selZ + (selX == map.hereX() && selZ == map.hereZ() ? " (you are here)" : ""));
         if (cell != null) {
-            lines.addAll(wrap(CODE[cell.kind()] + (cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty() ? cell.owner() + "'s land" : KIND[cell.kind()]), panelW));
+            lines.addAll(wrap(CODE[cell.kind()] + (cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty() ? cell.owner() + "'s land" : kindName(cell.kind())), panelW));
             lines.addAll(wrap("§7Biome: §f" + cell.biome(), panelW));
             if (!cell.detail().isEmpty()) for (String para : cell.detail().split("\n")) lines.addAll(wrap(para, panelW));
         }
@@ -116,14 +117,28 @@ public final class ClaimTableScreen extends Screen {
                 .bounds(px + 4 * (bw + 2), y, panelW - 4 * (bw + 2), 20).tooltip(Tooltip.create(Component.literal("Centre the map on where you stand"))).build();
         addRenderableWidget(home);
         y += 24;
-        boolean open = cell != null && cell.kind() == ClaimMapPayload.OPEN;
-        boolean standingIn = selX == map.hereX() && selZ == map.hereZ();
-        Button pay = Button.builder(Component.literal("Pay for this cell"), b -> ClientPacketDistributor.sendToServer(new ClaimPayPayload(selX, selZ)))
-                .bounds(px, y, panelW, 20).build();
-        pay.active = open && (map.canPay() || standingIn);
-        if (open && !pay.active) pay.setTooltip(Tooltip.create(Component.literal("Stand at a claim table, or in the cell, to pay for it.")));
-        addRenderableWidget(pay);
-        y += 24;
+        if (map.picker()) {
+            boolean land = cell != null && cell.kind() != ClaimMapPayload.SEA && cell.kind() != ClaimMapPayload.OTHER;
+            Button go = Button.builder(Component.literal("Start here"), b -> {
+                        ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimActionPayload(
+                                io.github.alexlacy.dominion.claims.ClaimActionPayload.START, selX, selZ));
+                        onClose();
+                    })
+                    .bounds(px, y, panelW, 20).build();
+            go.active = land;
+            if (!land) go.setTooltip(Tooltip.create(Component.literal("Pick a wilderness cell on land.")));
+            addRenderableWidget(go);
+            y += 24;
+        } else {
+            boolean open = cell != null && cell.kind() == ClaimMapPayload.OPEN;
+            boolean standingIn = selX == map.hereX() && selZ == map.hereZ();
+            Button pay = Button.builder(Component.literal("Pay for this cell"), b -> ClientPacketDistributor.sendToServer(new ClaimPayPayload(selX, selZ)))
+                    .bounds(px, y, panelW, 20).build();
+            pay.active = open && (map.canPay() || standingIn);
+            if (open && !pay.active) pay.setTooltip(Tooltip.create(Component.literal("Stand at a claim table, or in the cell, to pay for it.")));
+            addRenderableWidget(pay);
+            y += 24;
+        }
         if (map.canPay()) {
             addRenderableWidget(Button.builder(Component.literal("Deed tray"), b -> ClientPacketDistributor.sendToServer(io.github.alexlacy.dominion.claims.ClaimTrayPayload.INSTANCE))
                     .bounds(px, y, panelW, 20).tooltip(Tooltip.create(Component.literal("Deeds you buy here wait in the tray. Sneak and right-click the table to open it too."))).build());
@@ -131,12 +146,13 @@ public final class ClaimTableScreen extends Screen {
         }
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("■ yours  ").withStyle(ChatFormatting.GREEN)
-                        .append(Component.literal("+ open  ").withStyle(ChatFormatting.YELLOW))
+                        .append(Component.literal(map.picker() ? "+ can found  " : "+ open  ").withStyle(ChatFormatting.YELLOW))
                         .append(Component.literal("A others").withStyle(ChatFormatting.RED)), font));
         y += 10;
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("· wild  ").withStyle(ChatFormatting.GRAY)
-                        .append(Component.literal("~ sea").withStyle(ChatFormatting.BLUE)), font));
+                        .append(Component.literal("~ sea  ").withStyle(ChatFormatting.BLUE))
+                        .append(Component.literal(map.picker() ? "\u2726 ore" : "").withStyle(ChatFormatting.AQUA)), font));
         y += 10;
         // Whose land is on this map, each name in its territory colour.
         java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
@@ -152,6 +168,12 @@ public final class ClaimTableScreen extends Screen {
         }
         y += 4;
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(px, y, panelW, 20).build());
+    }
+
+    private String kindName(int kind) {
+        if (map.picker() && kind == ClaimMapPayload.OPEN) return "Far enough from others to found";
+        if (map.picker() && kind == ClaimMapPayload.WILD) return "Too close to others to found";
+        return KIND[kind];
     }
 
     /** A fresh map from the server (after panning or paying): redraw in place, no new screen, no flicker. */

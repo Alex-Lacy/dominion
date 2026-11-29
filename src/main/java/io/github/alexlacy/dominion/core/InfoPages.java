@@ -31,7 +31,9 @@ public final class InfoPages {
                 + "if it stays down for over 2 days, your land falls away one cell a day.");
         add(pages, "dominion:land_deed", "Ownership of one bought cell. Every cell you pay for comes with its deed (at a claim table, in its deed tray). "
                 + "Whoever right-clicks with it owns the cell. Destroy it and the cell goes back to the wilderness. A carried deed always drops when you die.");
-        add(pages, "dominion:trading_post", "Set it on the border of your land. You and one visitor each put goods on your own side and press Accept; "
+        add(pages, "dominion:dowsing_rod", "Use it and pillars of light rise over every ore vein within 192 blocks for 20 seconds, seen only by you. "
+                + "It doesn't say which ore. Breaks after 12 uses. Every settler gets one; craft another from sticks and a copper ingot.");
+        add(pages, "dominion:trading_post", "Set it anywhere in your land (or on its border, if the server asks for that). You and one visitor each put goods on your own side and press Accept; "
                 + "when both accept, the sides swap. Any change takes both accepts back.");
         add(pages, "dominion:treaty_table", "Set it in your land. Put in paper, pick the tier and write terms; when you and your guest both sign, "
                 + "you each get a copy and the guest gets those rights in your land only. Destroy either copy and the treaty is void.");

@@ -59,11 +59,14 @@ ore minecraft:coal_block minecraft:swamp minecraft:old_growth_pine_taiga minecra
 ore minecraft:raw_iron minecraft:badlands minecraft:windswept_hills minecraft:savanna_plateau
 ore minecraft:iron_ingot minecraft:badlands minecraft:windswept_hills minecraft:savanna_plateau
 ore minecraft:iron_block minecraft:badlands minecraft:windswept_hills minecraft:savanna_plateau
+ore minecraft:iron_nugget minecraft:badlands minecraft:windswept_hills minecraft:savanna_plateau
 ore minecraft:raw_copper minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna
 ore minecraft:copper_block minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna
+ore minecraft:copper_ingot minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna
 ore minecraft:raw_gold minecraft:wooded_badlands minecraft:jagged_peaks
 ore minecraft:gold_ingot minecraft:wooded_badlands minecraft:jagged_peaks
 ore minecraft:gold_block minecraft:wooded_badlands minecraft:jagged_peaks
+ore minecraft:gold_nugget minecraft:wooded_badlands minecraft:jagged_peaks
 ore minecraft:redstone minecraft:desert minecraft:dark_forest
 ore minecraft:redstone_block minecraft:desert minecraft:dark_forest
 ore minecraft:lapis_lazuli minecraft:snowy_slopes minecraft:jungle
