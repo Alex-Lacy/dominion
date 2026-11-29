@@ -226,8 +226,10 @@ public final class Territory {
     /** Creepers and ghasts (and a ghast's fireball), whose explosions break blocks while mobExplosionsBreakBlocks is on. */
     public static boolean mobBlast(@Nullable Entity e) {
         if (e == null || !DominionConfig.MOB_EXPLOSIONS_BREAK_BLOCKS.getAsBoolean()) return false;
+        // Any creeper, modded ones included (Dark Torch's dark and abyssal creepers subclass Creeper).
+        if (e instanceof net.minecraft.world.entity.monster.Creeper) return true;
         var t = e.getType();
-        return t == net.minecraft.world.entity.EntityTypes.CREEPER || t == net.minecraft.world.entity.EntityTypes.GHAST
+        return t == net.minecraft.world.entity.EntityTypes.GHAST
                 || t == net.minecraft.world.entity.EntityTypes.FIREBALL;
     }
 

@@ -14,14 +14,14 @@ item minecraft:cherry_log minecraft:cherry_grove
 item minecraft:pale_oak_log minecraft:pale_garden
 item minecraft:poplar_log minecraft:dappled_forest
 item minecraft:bamboo_block minecraft:bamboo_jungle minecraft:jungle
-item minecraft:wheat band:temperate minecraft:savanna
-item minecraft:carrot band:temperate band:boreal
-item minecraft:potato band:boreal band:frozen
-item minecraft:beetroot band:boreal band:frozen
+item minecraft:wheat band:temperate band:boreal band:arid
+item minecraft:carrot band:temperate band:frozen band:arid
+item minecraft:potato band:frozen band:boreal
+item minecraft:beetroot band:frozen band:wet
 item minecraft:pumpkin band:temperate band:boreal
 item minecraft:melon band:wet
 item minecraft:cocoa_beans minecraft:jungle minecraft:sparse_jungle minecraft:bamboo_jungle
-item minecraft:sugar_cane band:wet band:temperate
+item minecraft:sugar_cane band:wet band:arid
 item minecraft:cactus band:arid
 item minecraft:sweet_berries band:boreal
 item minecraft:glow_berries band:wet
@@ -70,15 +70,15 @@ ore minecraft:lapis_lazuli minecraft:snowy_slopes minecraft:jungle
 ore minecraft:lapis_block minecraft:snowy_slopes minecraft:jungle
 ore minecraft:diamond minecraft:frozen_peaks minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga
 ore minecraft:diamond_block minecraft:frozen_peaks minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga
-crop minecraft:wheat band:temperate minecraft:savanna
-crop minecraft:carrot band:temperate band:boreal
-crop minecraft:potato band:boreal band:frozen
-crop minecraft:beetroot band:boreal band:frozen
+crop minecraft:wheat band:temperate band:boreal band:arid
+crop minecraft:carrot band:temperate band:frozen band:arid
+crop minecraft:potato band:frozen band:boreal
+crop minecraft:beetroot band:frozen band:wet
 crop minecraft:melon band:wet
 crop minecraft:sweet_berries band:boreal
 crop minecraft:glow_berries band:wet
-animal minecraft:cow band:temperate band:boreal
-animal minecraft:sheep band:frozen band:boreal band:temperate
-animal minecraft:pig band:temperate band:wet
-animal minecraft:chicken band:temperate band:wet band:arid
-animal minecraft:rabbit band:arid band:frozen
+animal minecraft:cow band:temperate band:boreal band:arid
+animal minecraft:sheep band:temperate band:boreal
+animal minecraft:pig band:frozen band:boreal band:wet
+animal minecraft:chicken band:frozen band:temperate band:wet band:arid
+animal minecraft:rabbit band:frozen band:arid

@@ -18,7 +18,7 @@ class InfoPagesTest {
         for (String id : List.of("dominion:founding_stone", "dominion:claim_table", "dominion:outpost_stone", "dominion:land_deed")) {
             assertTrue(pages.containsKey(id), id);
         }
-        assertTrue(pages.get("minecraft:wheat_seeds").get(0).contains("temperate lands and savanna"), pages.get("minecraft:wheat_seeds").toString());
+        assertTrue(pages.get("minecraft:wheat_seeds").get(0).contains("temperate lands, boreal lands and arid lands"), pages.get("minecraft:wheat_seeds").toString());
         assertTrue(pages.get("minecraft:cow_spawn_egg").get(0).contains("cows only breed in"));
         for (TokenMobs.Token tok : t.tokens()) assertTrue(pages.containsKey("dominion:" + tok.id() + "_spawn_egg"), tok.id());
     }

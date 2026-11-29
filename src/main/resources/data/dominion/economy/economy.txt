@@ -89,20 +89,20 @@ item minecraft:sponge 15.0 finite
 item minecraft:heart_of_the_sea 30.0 finite
 item minecraft:echo_shard 10.0 finite
 item minecraft:goat_horn 5.0 finite
-biome minecraft:snowy_plains frozen land 0.9 minecraft:snow_block,minecraft:potato,minecraft:beetroot,minecraft:white_wool,minecraft:rabbit_hide
-biome minecraft:ice_spikes frozen land 0.8 minecraft:packed_ice,minecraft:blue_ice,minecraft:snow_block
-biome minecraft:snowy_taiga frozen land 1.0 minecraft:spruce_log,minecraft:potato,minecraft:beetroot,minecraft:white_wool
-biome minecraft:grove frozen land 0.9 minecraft:spruce_log,minecraft:packed_ice,minecraft:snow_block,minecraft:snowball
-biome minecraft:snowy_slopes frozen land 0.9 minecraft:packed_ice,minecraft:snow_block,minecraft:lapis_lazuli,minecraft:lapis_block,minecraft:snowball
-biome minecraft:frozen_peaks frozen land 1.0 minecraft:packed_ice,minecraft:blue_ice,minecraft:diamond,minecraft:diamond_block,minecraft:emerald
+biome minecraft:snowy_plains frozen land 0.9 minecraft:snow_block,minecraft:potato,minecraft:beetroot,minecraft:carrot,minecraft:rabbit_hide
+biome minecraft:ice_spikes frozen land 0.8 minecraft:snow_block,minecraft:snowball,minecraft:carrot,minecraft:rabbit_hide
+biome minecraft:snowy_taiga frozen land 1.0 minecraft:spruce_log,minecraft:potato,minecraft:beetroot,minecraft:rabbit_hide
+biome minecraft:grove frozen land 0.9 minecraft:spruce_log,minecraft:snow_block,minecraft:snowball,minecraft:potato
+biome minecraft:snowy_slopes frozen land 0.9 minecraft:snow_block,minecraft:lapis_lazuli,minecraft:lapis_block,minecraft:snowball,minecraft:calcite
+biome minecraft:frozen_peaks frozen land 1.0 minecraft:snow_block,minecraft:diamond,minecraft:diamond_block,minecraft:emerald
 biome minecraft:jagged_peaks frozen land 1.0 minecraft:snow_block,minecraft:raw_gold,minecraft:gold_ingot,minecraft:gold_block,minecraft:emerald
-biome minecraft:taiga boreal land 1.0 minecraft:spruce_log,minecraft:sweet_berries,minecraft:potato,minecraft:beetroot,minecraft:leather
+biome minecraft:taiga boreal land 1.0 minecraft:spruce_log,minecraft:sweet_berries,minecraft:potato,minecraft:wheat,minecraft:leather
 biome minecraft:old_growth_pine_taiga boreal land 1.0 minecraft:spruce_log,minecraft:podzol,minecraft:sweet_berries,minecraft:coal,minecraft:coal_block
 biome minecraft:old_growth_spruce_taiga boreal land 1.0 minecraft:spruce_log,minecraft:podzol,minecraft:brown_mushroom,minecraft:sweet_berries,minecraft:diamond,minecraft:diamond_block
 biome minecraft:windswept_hills boreal land 1.0 minecraft:spruce_log,minecraft:emerald,minecraft:raw_iron,minecraft:iron_ingot,minecraft:iron_block
 biome minecraft:windswept_gravelly_hills boreal land 0.8 minecraft:spruce_log,minecraft:gravel,minecraft:flint,minecraft:emerald,minecraft:potato
 biome minecraft:windswept_forest boreal land 1.0 minecraft:spruce_log,minecraft:oak_log,minecraft:emerald,minecraft:sweet_berries
-biome minecraft:dappled_forest boreal land 1.0 minecraft:poplar_log,minecraft:shelf_mushroom,minecraft:sweet_berries,minecraft:beetroot
+biome minecraft:dappled_forest boreal land 1.0 minecraft:poplar_log,minecraft:shelf_mushroom,minecraft:sweet_berries,minecraft:wheat
 biome minecraft:plains temperate land 1.0 minecraft:oak_log,minecraft:wheat,minecraft:carrot,minecraft:honeycomb,minecraft:coal,minecraft:coal_block
 biome minecraft:sunflower_plains temperate land 1.0 minecraft:sunflower,minecraft:wheat,minecraft:carrot,minecraft:honeycomb,minecraft:leather
 biome minecraft:forest temperate land 1.0 minecraft:oak_log,minecraft:birch_log,minecraft:pumpkin,minecraft:wheat
@@ -131,4 +131,4 @@ biome minecraft:warm_ocean wet sea 0.5 minecraft:sea_pickle,minecraft:tropical_f
 biome minecraft:lukewarm_ocean wet sea 0.5 minecraft:tropical_fish,minecraft:kelp,minecraft:prismarine_shard
 biome minecraft:ocean temperate sea 0.4 minecraft:kelp,minecraft:ink_sac,minecraft:salmon
 biome minecraft:cold_ocean boreal sea 0.4 minecraft:kelp,minecraft:salmon,minecraft:ink_sac
-biome minecraft:frozen_ocean frozen sea 0.4 minecraft:packed_ice,minecraft:blue_ice,minecraft:salmon
+biome minecraft:frozen_ocean frozen sea 0.4 minecraft:salmon,minecraft:ink_sac,minecraft:snow_block
