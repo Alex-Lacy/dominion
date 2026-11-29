@@ -1336,6 +1336,20 @@ public final class WorldgenSmoke {
         out.append("scarcity: nether and end loot keeps ").append(netherLoot.stream().map(st -> st.getItem().toString()).toList())
                 .append(netherOk ? " ok" : " FAIL").append('\n');
         if (!netherOk) ok = false;
+
+        // At home, a mob's homed drops are thinned: half the iron, no gold ingots (nuggets only), open items kept.
+        var mobLoot = new java.util.ArrayList<>(java.util.List.of(
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 4),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 2),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH, 3)));
+        io.github.alexlacy.dominion.scarcity.HomeOnlyLoot.thinMobDrops(mobLoot, level.getRandom());
+        java.util.Map<String, Integer> left = new java.util.TreeMap<>();
+        mobLoot.forEach(st -> left.merge(st.getItem().toString(), st.getCount(), Integer::sum));
+        boolean thinOk = left.getOrDefault("minecraft:iron_ingot", 0) == 2 && !left.containsKey("minecraft:gold_ingot")
+                && left.getOrDefault("minecraft:gold_nugget", 0) == 1 && left.getOrDefault("minecraft:rotten_flesh", 0) == 3;
+        out.append("scarcity: a mob killed at home drops ").append(left).append(thinOk ? " ok" : " FAIL").append('\n');
+        if (!thinOk) ok = false;
         return ok;
     }
 

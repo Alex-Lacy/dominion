@@ -44,7 +44,7 @@ Each region is rich in some things and short of others, from the design's scarci
 
 - Crops, saplings and plants grow only in their home biomes or climate bands (wheat in temperate lands and savanna, melons in wet lands, cactus in arid lands, each log type in its forests). Planting one elsewhere tells you where it does grow.
 - Cows, sheep, pigs, chickens, rabbits, bees, armadillos and goats breed only in their homes.
-- Chest loot, mob drops and fishing give a homed item only at its home (an iron golem drops iron only in iron country, a chest has diamonds only in diamond country). The Nether and the End are nobody's home: their chests, mobs and piglin bartering give no homed item. Nether gold ore still drops its nuggets, the one gold source open to all.
+- Chest loot, mob drops and fishing give a homed item only at its home (an iron golem drops iron only in iron country, a chest has diamonds only in diamond country). A mob killed at home still drops its homed goods at half the rate (`homedMobDropRate`), and never gold ingots (zombified piglins give nuggets only), so nobody floods their own resource. The Nether and the End are nobody's home: their chests, mobs and piglin bartering give no homed item. Nether gold ore still drops its nuggets, the one gold source open to all.
 - Wandering traders never sell homed goods; villagers sell them only where they're at home.
 - The Nether stays a commons.
 

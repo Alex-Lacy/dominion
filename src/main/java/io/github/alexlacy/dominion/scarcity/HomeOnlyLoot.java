@@ -55,7 +55,28 @@ public final class HomeOnlyLoot extends LootModifier {
         HomeLocator loc = GrowthRules.locator(context.getLevel());
         if (origin == null || loc == null) return loot;
         filter(loot, loc, origin.x, origin.z);
+        // A mob killed at home drops its homed goods at a reduced rate, so owners can't flood their own resource.
+        if (context.hasParameter(LootContextParams.DAMAGE_SOURCE)) thinMobDrops(loot, context.getRandom());
         return loot;
+    }
+
+    /**
+     * Homed items from a mob's death loot: ingots and blocks of an ore whose nuggets exist go (gold ingots from
+     * zombified piglins: nuggets only); everything else homed is cut to homedMobDropRate, rounded at random
+     * (an iron golem's 3 to 5 ingots become 1 to 3 at the default half).
+     */
+    public static void thinMobDrops(List<ItemStack> loot, net.minecraft.util.RandomSource random) {
+        double rate = io.github.alexlacy.dominion.DominionConfig.HOMED_MOB_DROP_RATE.getAsDouble();
+        loot.removeIf(stack -> {
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            if (GrowthRules.scarcity().itemHomes(id) == null) return false;
+            if (id.equals("minecraft:gold_ingot") || id.equals("minecraft:gold_block")) return true;
+            double want = stack.getCount() * rate;
+            int n = (int) want + (random.nextDouble() < want - (int) want ? 1 : 0);
+            if (n <= 0) return true;
+            stack.setCount(n);
+            return false;
+        });
     }
 
     /** Removes homed items that aren't at home here. Returns how many stacks went. */

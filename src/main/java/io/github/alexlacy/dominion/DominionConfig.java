@@ -117,6 +117,10 @@ public final class DominionConfig {
             .comment("Housed villagers (bed and workstation claimed) take villagerDiscount off again each, up to this many percent more.")
             .defineInRange("villagerHousedDiscountCap", 10, 0, 90);
 
+    public static final ModConfigSpec.DoubleValue HOMED_MOB_DROP_RATE = BUILDER
+            .comment("Share of homed goods a mob still drops when killed at their home (iron from golems, slime balls, redstone from witches). Gold ingots from mobs are always removed: nuggets only. 1 = vanilla.")
+            .defineInRange("homedMobDropRate", 0.5, 0.0, 1.0);
+
     public static final ModConfigSpec.BooleanValue OPEN_SEA_CLAIMS = BUILDER
             .comment("Open sea far from land can be claimed like any other cell (next to your land, priced like an average cell), so",
                     "players can mine ocean monuments and ruins. Off: only land and the sea near it can be claimed.")
