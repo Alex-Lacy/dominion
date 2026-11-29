@@ -118,7 +118,7 @@ public final class ClaimTableScreen extends Screen {
         addRenderableWidget(home);
         y += 24;
         if (map.picker()) {
-            boolean land = cell != null && cell.kind() != ClaimMapPayload.SEA;
+            boolean land = cell != null && cell.kind() != ClaimMapPayload.SEA && cell.kind() != ClaimMapPayload.OTHER;
             Button go = Button.builder(Component.literal("Start here"), b -> {
                         ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimActionPayload(
                                 io.github.alexlacy.dominion.claims.ClaimActionPayload.START, selX, selZ));
@@ -126,7 +126,7 @@ public final class ClaimTableScreen extends Screen {
                     })
                     .bounds(px, y, panelW, 20).build();
             go.active = land;
-            if (!land) go.setTooltip(Tooltip.create(Component.literal("Pick a cell on land.")));
+            if (!land) go.setTooltip(Tooltip.create(Component.literal("Pick a wilderness cell on land.")));
             addRenderableWidget(go);
             y += 24;
         } else {

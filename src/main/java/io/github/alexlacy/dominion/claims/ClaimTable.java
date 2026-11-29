@@ -180,7 +180,7 @@ public final class ClaimTable {
                 boolean vein = false;
                 if (owner != null) {
                     kind = ClaimMapPayload.OTHER;
-                    detail = "§7" + Claims.nameOf(owner) + "'s land. You can start here and walk out to found elsewhere.";
+                    detail = "§7" + Claims.nameOf(owner) + "'s land. You can't start here.";
                 } else if (!info.claimable() || info.landShare() < 0.5) {
                     kind = ClaimMapPayload.SEA;
                     detail = "§9Sea. Pick a cell on land.";
@@ -224,6 +224,8 @@ public final class ClaimTable {
             return "You've already picked where to start.";
         }
         if (p.level().dimension() != Level.OVERWORLD) return "Pick your start in the overworld.";
+        // Nobody drops into someone else's land: start in the wilderness.
+        if (s.state().map().owner(cell).isPresent()) return "That cell is someone's land. Pick one in the wilderness.";
         var info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Pick a cell on land.";
         int cb = s.layout().cellBlocks();

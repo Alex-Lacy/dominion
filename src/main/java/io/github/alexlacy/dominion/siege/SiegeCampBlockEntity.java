@@ -57,7 +57,8 @@ public class SiegeCampBlockEntity extends BlockEntity {
         this.defender = defender;
         this.target = target;
         // The camp comes provisioned: its first hours are paid for, so the attacker has time to stock it.
-        this.grace = DominionConfig.SIEGE_START_MINUTES.getAsInt() * 60L;
+        // At most half the siege, so a camp always has to be fed at least once whatever the config says.
+        this.grace = Math.min(DominionConfig.SIEGE_START_MINUTES.getAsInt() * 60L, needed() / 2);
         setChanged();
     }
 

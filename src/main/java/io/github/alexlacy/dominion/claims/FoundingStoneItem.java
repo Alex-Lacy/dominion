@@ -53,7 +53,8 @@ public final class FoundingStoneItem extends Item {
         player.sendSystemMessage(Component.literal("Territory founded: 9 cells of " + side + " x " + side
                 + " blocks around here are yours, and the Founding Altar marks its heart. To see what the cells around you cost, use your claim table or type /claim map.").withStyle(net.minecraft.ChatFormatting.GREEN));
         var loc = io.github.alexlacy.dominion.scarcity.GrowthRules.locator(player.level());
-        if (loc != null && io.github.alexlacy.dominion.DominionConfig.SETTLER_SUPPLIES.getAsBoolean()) {
+        // A refounded territory gets no second kit: otherwise /claim refound would hand out free supplies twice.
+        if (loc != null && io.github.alexlacy.dominion.DominionConfig.SETTLER_SUPPLIES.getAsBoolean() && !st.hasRefounded(player.getUUID())) {
             var kit = SettlerKit.forPlace(loc, clicked.getX(), clicked.getZ());
             SettlerKit.give(player, kit);
             player.sendSystemMessage(Component.literal("Settler's supplies: " + SettlerKit.describe(kit) + ".").withStyle(net.minecraft.ChatFormatting.GRAY));
