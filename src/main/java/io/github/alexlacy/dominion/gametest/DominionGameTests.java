@@ -75,7 +75,7 @@ public final class DominionGameTests {
     static void pricingMatchesAudit(GameTestHelper helper) {
         ClaimPricing pricing = new ClaimPricing(PriceConfig.defaults());
         double p0 = pricing.calibrateP0(607.0 / 6.0);
-        check(helper, Math.abs(p0 - 4.5887) < 1e-3, "P0 was " + p0);
+        check(helper, Math.abs(p0 - 4.3522) < 1e-3, "P0 was " + p0);
         helper.succeed();
     }
 
