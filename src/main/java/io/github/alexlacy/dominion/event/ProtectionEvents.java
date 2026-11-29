@@ -196,7 +196,23 @@ public final class ProtectionEvents {
     static void onMobGriefing(EntityMobGriefingEvent event) {
         var e = event.getEntity();
         if (e == null || e.getType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER || Territory.mobBlast(e)) return;
-        if (Territory.isClaimed(e.blockPosition())) event.setCanGrief(false);
+        if (claimedNear(e.blockPosition(), GRIEF_REACH)) event.setCanGrief(false);
+    }
+
+    /**
+     * How far a monster's griefing may reach (Dark Torch's Abaddon burns out a sphere of radius 6 around where
+     * it's summoned): a monster this close to claimed land can't grief at all, so one in the wilderness by a
+     * border can't break blocks inside the claim.
+     */
+    static final int GRIEF_REACH = 8;
+
+    static boolean claimedNear(net.minecraft.core.BlockPos pos, int reach) {
+        for (int dx = -reach; dx <= reach; dx += reach) {
+            for (int dz = -reach; dz <= reach; dz += reach) {
+                if (Territory.isClaimed(pos.offset(dx, 0, dz))) return true;
+            }
+        }
+        return false;
     }
 
     /** Chests, doors, buttons, beds and the like in someone else's land. */
