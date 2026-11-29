@@ -22,10 +22,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The dowsing rod: use it and pillars of light rise over every ore vein within {@link #RANGE} blocks for
- * {@link #SHOW_SECONDS} seconds, seen only by you. It doesn't say which ore: dig, or ask /claim in that cell.
+ * {@link #SHOW_SECONDS} seconds, seen only by you. It doesn't say which ore. It breaks after {@link #USES} uses.
  */
 public class DowsingRodItem extends Item {
-    public static final int RANGE = 192, SHOW_SECONDS = 20, COOLDOWN_SECONDS = 60, PILLAR = 40;
+    /** Uses before it breaks: a handful for finding a home and a few veins, then craft another. */
+    public static final int USES = 12;
+    public static final int RANGE = 192, SHOW_SECONDS = 20, PILLAR = 40;
 
     private record Showing(long until, List<long[]> spots) {}
 
@@ -51,7 +53,9 @@ public class DowsingRodItem extends Item {
                 if (dx * dx + dz * dz <= (double) RANGE * RANGE) spots.add(new long[] {x, z});
             }
         }
-        p.getCooldowns().addCooldown(p.getItemInHand(hand), COOLDOWN_SECONDS * 20);
+        p.getCooldowns().addCooldown(p.getItemInHand(hand), 40); // just enough to stop a double click spending two uses
+        p.getItemInHand(hand).hurtAndBreak(1, p, hand == InteractionHand.MAIN_HAND
+                ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
         if (spots.isEmpty()) {
             p.sendOverlayMessage(Component.literal("The rod is still: no ore vein within " + RANGE + " blocks.").withStyle(ChatFormatting.GRAY));
             return InteractionResult.SUCCESS_SERVER;

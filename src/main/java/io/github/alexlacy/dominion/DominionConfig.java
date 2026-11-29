@@ -135,10 +135,10 @@ public final class DominionConfig {
             .comment("Dirt a new player gets with their Founding Stone, to climb out of holes in the wilderness (where natural blocks can't be broken).")
             .defineInRange("starterDirt", 32, 0, 64);
 
-    public static final ModConfigSpec.BooleanValue SCOUT_START = BUILDER
-            .comment("A new player starts high in the sky with Slow Falling and worn Scout's Wings (an elytra with about two minutes of"
-                    + " gliding that can't be repaired), to look for a place to live. The wings crumble when they found their territory.")
-            .define("scoutStart", true);
+    public static final ModConfigSpec.BooleanValue START_MAP = BUILDER
+            .comment("A new player is shown the claims map on first login: everyone's land, where they may found, and which cells hold an"
+                    + " ore vein (not which ore). They pick a cell and drop in above it with Slow Falling. /claim start reopens it until they pick.")
+            .define("startMap", true);
 
     public static final ModConfigSpec.BooleanValue TRADING_POST_ON_BORDER = BUILDER
             .comment("Must a trading post stand within 2 blocks of its land's border? Off: anywhere in the owner's land.")

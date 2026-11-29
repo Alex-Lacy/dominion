@@ -36,6 +36,14 @@ public final class ClaimCommands {
                 .then(Commands.literal("map").executes(ClaimCommands::map))
                 .then(Commands.literal("outline").executes(ClaimCommands::outline))
                 .then(Commands.literal("score").executes(ClaimCommands::score))
+                .then(Commands.literal("start").executes(c -> {
+                    String why = ClaimTable.openStart(c.getSource().getPlayerOrException());
+                    if (why != null) {
+                        c.getSource().sendFailure(Component.literal(why));
+                        return 0;
+                    }
+                    return 1;
+                }))
                 .then(Commands.literal("refound").executes(c -> {
                     var p = c.getSource().getPlayerOrException();
                     String why = Claims.refound(p);

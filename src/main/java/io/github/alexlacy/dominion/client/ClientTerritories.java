@@ -21,8 +21,21 @@ public final class ClientTerritories {
         l.accept(latest);
     }
 
+    /** Has this server sent territories since we joined (it's a Dominion world)? */
+    private static boolean dominion;
+
+    public static boolean inDominion() {
+        return dominion;
+    }
+
+    /** Leaving a server: forget it was a Dominion world. */
+    public static void reset() {
+        dominion = false;
+    }
+
     public static void update(TerritoryPayload t) {
         latest = t;
+        dominion = true;
         for (var l : LISTENERS) {
             try {
                 l.accept(t);

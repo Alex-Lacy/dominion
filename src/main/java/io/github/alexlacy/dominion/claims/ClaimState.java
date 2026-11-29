@@ -29,6 +29,8 @@ public final class ClaimState extends SavedData {
     private @Nullable ClaimLayout layout;
     private final ClaimMap map = new ClaimMap();
     private final Set<UUID> givenStone = new HashSet<>();
+    /** Players who have picked their start cell on the start map. */
+    private final Set<UUID> started = new HashSet<>();
     /** Players who have used their one /claim refound. */
     private final Set<UUID> refounded = new HashSet<>();
     private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
@@ -95,6 +97,14 @@ public final class ClaimState extends SavedData {
 
     public boolean hasHadStone(UUID player) {
         return givenStone.contains(player);
+    }
+
+    public boolean hasStarted(UUID player) {
+        return started.contains(player);
+    }
+
+    public void markStarted(UUID player) {
+        if (started.add(player)) setDirty();
     }
 
     public boolean hasRefounded(UUID player) {
@@ -236,6 +246,7 @@ public final class ClaimState extends SavedData {
         }
         for (UUID u : givenStone) sb.append("stone ").append(u).append('\n');
         for (UUID u : refounded) sb.append("refounded ").append(u).append('\n');
+        for (UUID u : started) sb.append("started ").append(u).append('\n');
         colours.forEach((u, c) -> sb.append("colour ").append(u).append(' ').append(c).append('\n'));
         for (UUID u : hideOutline) sb.append("nooutline ").append(u).append('\n');
         names.forEach((u, n) -> sb.append("name ").append(u).append(' ').append(n).append('\n'));
@@ -259,6 +270,7 @@ public final class ClaimState extends SavedData {
                 case "cell" -> s.map.forceClaim(UUID.fromString(f[3]), new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])));
                 case "stone" -> s.givenStone.add(UUID.fromString(f[1]));
                 case "refounded" -> s.refounded.add(UUID.fromString(f[1]));
+                case "started" -> s.started.add(UUID.fromString(f[1]));
                 case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
                 case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
                 case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
