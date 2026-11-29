@@ -143,8 +143,12 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        // Shader packs skip the debug render type; lightning's (same vertex format) goes through their pipeline.
-        var type = shadersOn() ? RenderTypes.lightning() : RenderTypes.debugQuads();
+        // Shader packs skip the debug render type, so with shaders the wall goes through the dragon rays' pipeline
+        // (same vertex format, drawn as triangles). Lightning's would do too, but it writes depth: ice and other
+        // see-through blocks drawn after it vanished behind the wall.
+        boolean shaders = shadersOn();
+        TRIANGLES = shaders;
+        var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
         event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
             for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i]);
         });
@@ -163,11 +167,15 @@ public final class BorderRenderer {
         flat(pose, vc, e.axis(), wall, inner, a0, a1, y0, r, g, b, 210);
     }
 
+    /** Emit each quad as two triangles (the dragon rays' pipeline draws triangles). */
+    private static boolean TRIANGLES;
+    private static final int[] QUAD = {0, 1, 2, 3}, TRIS = {0, 1, 2, 0, 2, 3};
+
     private static void quad(PoseStack.Pose pose, VertexConsumer vc, int axis, float line, float a0, float a1,
                              float y0, float y1, int r, int g, int b, int alphaLow, int alphaHigh) {
         float[][] v = {{a0, y0, alphaLow}, {a1, y0, alphaLow}, {a1, y1, alphaHigh}, {a0, y1, alphaHigh}};
         for (int pass = 0; pass < 2; pass++) {
-            for (int k = 0; k < 4; k++) {
+            for (int k : TRIANGLES ? TRIS : QUAD) {
                 float[] p = v[pass == 0 ? k : 3 - k];
                 float x = axis == 0 ? line : p[0], z = axis == 0 ? p[0] : line;
                 vc.addVertex(pose, x, p[1], z).setColor(r, g, b, (int) p[2]);
@@ -179,7 +187,7 @@ public final class BorderRenderer {
                              float y, int r, int g, int b, int alpha) {
         float[][] v = {{from, a0}, {from, a1}, {to, a1}, {to, a0}};
         for (int pass = 0; pass < 2; pass++) {
-            for (int k = 0; k < 4; k++) {
+            for (int k : TRIANGLES ? TRIS : QUAD) {
                 float[] p = v[pass == 0 ? k : 3 - k];
                 float x = axis == 0 ? p[0] : p[1], z = axis == 0 ? p[1] : p[0];
                 vc.addVertex(pose, x, y, z).setColor(r, g, b, alpha);
