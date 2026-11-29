@@ -1,9 +1,3 @@
-grep:net/minecraft/sounds/SoundEvents:GRAVEL_BREAK|GRAVEL_FALL|GRAVEL_STEP
-grep:net/minecraft/world/level/Level:void.playSound\(
-grep:net/minecraft/world/entity/Mob:setBaby|isBaby
-grep:net/minecraft/world/entity/monster/zombie/Zombie:setBaby|isBaby
-grep:net/minecraft/core/particles/ParticleTypes:POOF|DUST_PLUME|BLOCK\b
-grep:net/minecraft/world/entity/monster/Creeper:maxSwell|explosionRadius
-grep:net/minecraft/world/entity/EntitySpawnReason:MOB_SUMMONED|REINFORCEMENT
-grep:net/minecraft/core/particles/BlockParticleOption:public
-assets:textures/entity/(creeper|zombie)/
+b64:assets/minecraft/textures/entity/creeper/creeper.png
+b64:assets/minecraft/textures/entity/zombie/zombie.png
+b64:assets/minecraft/textures/entity/zombie/zombie_baby.png
