@@ -12,9 +12,9 @@ class ClaimPricingTest {
 
     @Test
     void basePriceMatchesAudit() {
-        assertEquals(4.5887215771302685, pricing.calibrateP0(F), 1e-6);
-        assertEquals(49.78629135780412, pricing.calibrateP0(10), 1e-5);
-        assertEquals(2.3057984415386255, pricing.calibrateP0(200), 1e-6);
+        assertEquals(4.352189537072011, pricing.calibrateP0(F), 1e-6);
+        assertEquals(47.2199876795668, pricing.calibrateP0(10), 1e-5);
+        assertEquals(2.1869428517685936, pricing.calibrateP0(200), 1e-6);
     }
 
     @Test
@@ -26,7 +26,7 @@ class ClaimPricingTest {
     @Test
     void ladderMatchesAudit() {
         double p0 = pricing.calibrateP0(F);
-        double[] expected = {4.5887215771302685, 5.490848451345565, 6.08257706986558, 6.550952532727862, 6.953963357295809, 7.31717961917652};
+        double[] expected = {4.352189537072011, 5.207815026018478, 5.769042169357049, 6.213274567123339, 6.595511637847577, 6.940005412002479};
         for (int n = 0; n < expected.length; n++) {
             assertEquals(expected[n], pricing.priceVp(n, F, p0), 1e-6, "claim " + (n + 1));
         }
@@ -59,6 +59,7 @@ class ClaimPricingTest {
         assertEquals(2.0, pricing.clampValue(9));
         assertEquals(0.5, pricing.clampValue(0.1));
         double p0 = pricing.calibrateP0(F);
-        assertEquals(pricing.priceVp(10, F, p0) * 0.6, pricing.priceVp(10, F, p0, 1.0, true), 1e-9);
+        assertEquals(pricing.priceVp(10, F, p0) * 0.8, pricing.priceVp(10, F, p0, 1.0, true), 1e-9);
+        assertEquals(pricing.priceVp(10, F, p0) * 1.1, pricing.priceVp(10, F, p0, 1.0, ClaimMap.Shape.FINGER), 1e-9);
     }
 }

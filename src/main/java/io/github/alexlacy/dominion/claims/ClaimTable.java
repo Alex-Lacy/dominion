@@ -119,7 +119,7 @@ public final class ClaimTable {
                         List<String> missing = Claims.missing(p.getInventory(), q, storage(p, table));
                         // The colour codes (§) are drawn by the screen; gold is the price, green/red what you have.
                         detail = "§7Your claim #" + q.claimNumber() + " (each claim costs a little more).\n"
-                                + "§7Price" + (q.infill() ? " (infill discount)" : "") + ":§6 " + ClaimCommands.items(q) + "."
+                                + "§7Price" + Claims.priceNotes(q) + ":§6 " + ClaimCommands.items(q) + "."
                                 + (missing.isEmpty() ? "\n§aYou have everything. Press Pay." : "\n§cStill needed:§f " + String.join(", ", missing) + ".");
                     }
                 }

@@ -106,12 +106,16 @@ public final class DominionConfig {
             .defineInRange("offlineDecayEveryDays", 1, 1, 365);
 
     public static final ModConfigSpec.IntValue VILLAGER_DISCOUNT = BUILDER
-            .comment("Each villager living in your land takes this many percent off your claim prices (0 = off).")
+            .comment("Each villager living in one of your cells takes this many percent off the price of the cells next to it (0 = off).")
             .defineInRange("villagerDiscount", 2, 0, 20);
 
     public static final ModConfigSpec.IntValue VILLAGER_DISCOUNT_MAX = BUILDER
-            .comment("The most villagers can take off your claim prices, in percent.")
-            .defineInRange("villagerDiscountMax", 20, 0, 90);
+            .comment("The most villagers next to a cell can take off its price, in percent.")
+            .defineInRange("villagerDiscountCap", 5, 0, 90);
+
+    public static final ModConfigSpec.IntValue VILLAGER_HOUSED_DISCOUNT_MAX = BUILDER
+            .comment("Housed villagers (bed and workstation claimed) take villagerDiscount off again each, up to this many percent more.")
+            .defineInRange("villagerHousedDiscountCap", 10, 0, 90);
 
     public static final ModConfigSpec.BooleanValue OPEN_SEA_CLAIMS = BUILDER
             .comment("Open sea far from land can be claimed like any other cell (next to your land, priced like an average cell), so",

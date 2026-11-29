@@ -49,6 +49,22 @@ class ClaimMapTest {
         map.claim(alice, new CellPos(4, -1));
         map.claim(alice, new CellPos(4, 0));
         assertTrue(map.isInfill(alice, new CellPos(3, 0)));
+        assertEquals(ClaimMap.Shape.INFILL, map.shape(alice, new CellPos(3, 0)));
+    }
+
+    @Test
+    void onlyANarrowSpurIsAFinger() {
+        ClaimMap map = new ClaimMap();
+        map.found(alice, new CellPos(0, 0), 4);
+        // Off the founding block's edge: touches 3 (side and both corners), plain.
+        assertEquals(ClaimMap.Shape.PLAIN, map.shape(alice, new CellPos(2, 0)));
+        // Beside the block's corner: touches 2, plain.
+        assertEquals(ClaimMap.Shape.PLAIN, map.shape(alice, new CellPos(2, 1)));
+        map.claim(alice, new CellPos(2, 0));
+        // Straight out from a one-cell spur: touches only the spur's tip.
+        assertEquals(ClaimMap.Shape.FINGER, map.shape(alice, new CellPos(3, 0)));
+        // Widening the spur instead touches the spur and the block's corner: plain.
+        assertEquals(ClaimMap.Shape.PLAIN, map.shape(alice, new CellPos(2, -1)));
     }
 
     @Test

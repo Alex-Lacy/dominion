@@ -28,7 +28,7 @@ class EconomyTest {
         assertEquals(14, l.cellChunks());
         assertEquals(607, l.claimableCells());
         assertEquals(101.2, l.fairShare(), 0.1);
-        assertEquals(4.589, new ClaimPricing(PriceConfig.defaults()).calibrateP0(l.fairShare()), 0.002);
+        assertEquals(4.352, new ClaimPricing(PriceConfig.defaults()).calibrateP0(l.fairShare()), 0.002);
     }
 
     @Test

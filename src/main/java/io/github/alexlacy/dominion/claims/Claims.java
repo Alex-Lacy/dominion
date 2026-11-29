@@ -108,6 +108,19 @@ public final class Claims {
         Territory.unbind();
     }
 
+    /** What changed this price, e.g. " (infill 20% off, villagers 7% off)", or "" when nothing did. */
+    public static String priceNotes(ClaimQuote.Quote q) {
+        PriceConfig pc = PriceConfig.defaults();
+        List<String> notes = new ArrayList<>();
+        switch (q.shape()) {
+            case INFILL -> notes.add("infill " + Math.round((1 - pc.infillDiscount()) * 100) + "% off");
+            case FINGER -> notes.add("narrow spur " + Math.round((pc.fingerSurcharge() - 1) * 100) + "% more");
+            case PLAIN -> { }
+        }
+        if (q.villagerOff() > 0.0005) notes.add("villagers next door " + Math.round(q.villagerOff() * 100) + "% off");
+        return notes.isEmpty() ? "" : " (" + String.join(", ", notes) + ")";
+    }
+
     public static CellPos cellAt(BlockPos pos) {
         return Territory.grid().cellOfBlock(pos.getX(), pos.getZ());
     }

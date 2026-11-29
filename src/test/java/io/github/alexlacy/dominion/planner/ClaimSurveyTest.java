@@ -88,10 +88,12 @@ class ClaimSurveyTest {
             }
             assertEquals(k >= 3, q.slots().stream().anyMatch(TributePicker.Slot::foreign), "foreign goods from claim 3: " + q);
             ladder.add(String.format("%d: %.1f VP %s", k, q.vp(), q.slots().stream().map(s -> s.qty() + " " + s.item().replace("minecraft:", "")).toList()));
-            if (!q.infill()) {
+            if (q.shape() != io.github.alexlacy.dominion.core.ClaimMap.Shape.INFILL) {
                 assertTrue(q.vp() / q.cellValue() > last, "prices rise");
                 last = q.vp() / q.cellValue();
             }
+            assertEquals(k == 1 ? io.github.alexlacy.dominion.core.ClaimMap.Shape.PLAIN : io.github.alexlacy.dominion.core.ClaimMap.Shape.FINGER,
+                    q.shape(), "a straight one-cell spur is a finger from its second cell");
             map.claim(me, next);
             next = new CellPos(next.x() + 1, next.z());
         }

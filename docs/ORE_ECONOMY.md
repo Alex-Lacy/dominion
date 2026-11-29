@@ -15,7 +15,7 @@ Supply is 2.5x need on purpose. Scarcity in Dominion comes from **where** ore is
 | Coal | 1,500 | Smelting, torches, claim prices | 1 | 3,750 |
 | Iron | 1,200 | Tools, armour, buckets, rails, hoppers, anvils | 1 | 3,000 |
 | Copper | 600 | Building blocks, lightning rods, bulbs | 3.5 | 429 |
-| Gold | 300 | Golden food, powered rails, clocks | 1 | 750 |
+| Gold | 250 | Golden food, powered rails, clocks (kept under need: nether gold ore is open to all) | 1 | 625 |
 | Redstone | 600 | Contraptions, rails, compasses | 4.5 | 334 |
 | Lapis | 400 | Enchanting, claim prices | 6.5 | 154 |
 | Diamond | 100 | A full set of tools and armour, enchanting table, trades | 1 | 250 |
@@ -42,7 +42,7 @@ Settings (Customize screen and `config/dominion-worldgen.toml`):
 | Coal | 6 | 32 x 22 x 52 | 2,500 |
 | Iron | 4 | 34 x 24 x 54 | 3,000 |
 | Copper | 3 | 20 x 14 x 32 | 572 |
-| Gold | 2 | 26 x 18 x 42 | 1,500 |
+| Gold | 2 | 24 x 17 x 40 | 1,250 |
 | Redstone | 2 | 20 x 14 x 32 | 668 |
 | Lapis | 2 | 16 x 11 x 26 | 308 |
 | Diamond | 2 | 18 x 13 x 28 | 500 |

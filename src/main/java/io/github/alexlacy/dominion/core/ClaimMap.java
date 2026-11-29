@@ -100,6 +100,26 @@ public final class ClaimMap {
         return r;
     }
 
+    /** How a new cell sits against the player's land, for the price's shape multiplier. */
+    public enum Shape { PLAIN, INFILL, FINGER }
+
+    /**
+     * Infill: 3 or more of the 4 edge neighbours are the player's. Finger: of the 8 cells around it (corners
+     * included) only one is the player's, so it sticks out as a one-cell-wide spur. Growing off the 3x3 founding
+     * block or along a broad edge always touches two or more, so only long thin spurs pay it.
+     */
+    public Shape shape(UUID player, CellPos cell) {
+        if (isInfill(player, cell)) return Shape.INFILL;
+        Set<CellPos> mine = byOwner.getOrDefault(player, Set.of());
+        int around = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && mine.contains(new CellPos(cell.x() + dx, cell.z() + dz))) around++;
+            }
+        }
+        return around == 1 ? Shape.FINGER : Shape.PLAIN;
+    }
+
     /** Infill: 3 or more of the 4 edge neighbours already belong to the player. */
     public boolean isInfill(UUID player, CellPos cell) {
         Set<CellPos> mine = byOwner.getOrDefault(player, Set.of());

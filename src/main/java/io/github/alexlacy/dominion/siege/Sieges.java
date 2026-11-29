@@ -19,7 +19,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Siege camps (behind the siegeCamps config switch, for testing). A camp set in the wilderness beside someone's
+ * Siege camps (behind the siegeCamps config switch, for testing). A camp set in the wilderness or the attacker's own
+ * land, beside someone's
  * bought cell takes that cell after siegeHours of the defender's online time (or an Alliance ally's), eating
  * food from its supplies each hour. Anyone can break it or empty its supplies; out of food it collapses.
  * Rules that keep it from being spammed: one camp per attacker, one siege per defender at a time, a cooldown
@@ -119,8 +120,9 @@ public final class Sieges {
         var s = Claims.session();
         if (s == null) return "Siege camps only work in a Dominion world.";
         if (attacker.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) return "Siege camps only work in the overworld.";
-        if (Claims.owner(Claims.cellAt(pos)) != null) return "A siege camp is pitched in the wilderness, beside the land it besieges.";
         UUID me = attacker.getUUID();
+        UUID here = Claims.owner(Claims.cellAt(pos));
+        if (here != null && !here.equals(me)) return "A siege camp is pitched in the wilderness or your own land, beside the land it besieges.";
         if (s.state().map().cellsOf(me).isEmpty()) return "Found your own territory before besieging someone else's.";
         CellPos target = targetFor(pos, me);
         if (target == null) return "No one's bought land within " + REACH + " blocks. (Founding and outpost cells can't be besieged.)";

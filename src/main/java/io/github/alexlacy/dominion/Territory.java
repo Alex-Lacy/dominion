@@ -120,8 +120,10 @@ public final class Territory {
     public static io.github.alexlacy.dominion.core.Treaty.Tier needed(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         var state = level.getBlockState(pos);
         // Meeting places: anyone may open a trading post or treaty table (their own rules guard them).
+        // A siege camp too, even in the attacker's land: raiding its supplies is the defence against it.
         if (state.is(io.github.alexlacy.dominion.claims.ClaimEvents.TRADING_POST.get())
-                || state.is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY_TABLE.get())) return io.github.alexlacy.dominion.core.Treaty.Tier.NONE;
+                || state.is(io.github.alexlacy.dominion.claims.ClaimEvents.TREATY_TABLE.get())
+                || state.is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())) return io.github.alexlacy.dominion.core.Treaty.Tier.NONE;
         if (state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS) || state.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS)
                 || state.is(net.minecraft.tags.BlockTags.FENCE_GATES)) return io.github.alexlacy.dominion.core.Treaty.Tier.PASSAGE;
         if (state.is(net.minecraft.tags.BlockTags.BUTTONS) || state.is(net.minecraft.world.level.block.Blocks.LEVER)) return io.github.alexlacy.dominion.core.Treaty.Tier.TRUST;

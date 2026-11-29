@@ -94,7 +94,7 @@ public final class ClaimCommands {
         }
         List<String> missing = Claims.missing(p.getInventory(), q);
         String items = items(q);
-        s.sendSuccess(() -> Component.literal(where + "§7: your claim #" + q.claimNumber() + (q.infill() ? " (infill discount)" : "")
+        s.sendSuccess(() -> Component.literal(where + "§7: your claim #" + q.claimNumber() + Claims.priceNotes(q)
                 + "\n§7Price: §6" + items
                 + (missing.isEmpty() ? "\n§aYou have everything: /claim pay to take it." : "\n§cStill needed: §f" + String.join(", ", missing) + ".")), false);
         return 1;

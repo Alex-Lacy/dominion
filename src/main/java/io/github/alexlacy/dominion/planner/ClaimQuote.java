@@ -18,7 +18,7 @@ import java.util.UUID;
  * Everything the claim command and the claim table show comes from here.
  */
 public final class ClaimQuote {
-    public record Quote(ClaimMap.Result check, int claimNumber, double vp, double cellValue, boolean infill, List<TributePicker.Slot> slots) {
+    public record Quote(ClaimMap.Result check, int claimNumber, double vp, double cellValue, ClaimMap.Shape shape, List<TributePicker.Slot> slots, double villagerOff) {
         public boolean ok() {
             return check == ClaimMap.Result.OK;
         }
@@ -31,10 +31,10 @@ public final class ClaimQuote {
     private final long worldSeed;
     private volatile java.util.function.DoubleSupplier scale = () -> 1.0;
 
-    private volatile java.util.function.ToDoubleFunction<UUID> discount = u -> 1.0;
+    private volatile java.util.function.ToDoubleBiFunction<UUID, CellPos> discount = (u, c) -> 1.0;
 
-    /** A per-player multiplier on prices (villagers living in their land). */
-    public void setDiscount(java.util.function.ToDoubleFunction<UUID> discount) {
+    /** A per-player, per-cell multiplier on prices (villagers living next to the cell). */
+    public void setDiscount(java.util.function.ToDoubleBiFunction<UUID, CellPos> discount) {
         this.discount = discount;
     }
 
@@ -72,11 +72,12 @@ public final class ClaimQuote {
         int n = map.extraClaims(player);
         double fair = survey.layout().fairShare();
         double value = survey.cellValue(cell, economy);
-        boolean infill = map.isInfill(player, cell);
-        double vp = pricing.priceVp(n, fair, p0, value, infill) * scale.getAsDouble() * discount.applyAsDouble(player);
+        ClaimMap.Shape shape = map.shape(player, cell);
+        double villagers = discount.applyAsDouble(player, cell);
+        double vp = pricing.priceVp(n, fair, p0, value, shape) * scale.getAsDouble() * villagers;
         List<TributePicker.Slot> slots = new TributePicker(economy, pricing)
                 .pick(vp, n + 1, fair, ownedMix(map, player), foreignPool(map, player), worldSeed, player.toString(), n);
-        return new Quote(check, n + 1, vp, pricing.clampValue(value), infill, slots);
+        return new Quote(check, n + 1, vp, pricing.clampValue(value), shape, slots, 1.0 - villagers);
     }
 
     /** The player's cells by main biome. */

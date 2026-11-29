@@ -23,6 +23,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * Global loot modifier: chest loot, mob drops, fishing and gifts drop a homed item only at its home
  * (an iron ingot from a zombie only in the iron biomes, diamonds in a chest only in diamond country).
  * Block drops are left alone: what's in the ground is already where worldgen put it.
+ * The Nether and the End are nobody's home: no homed item comes from their chests, mobs or bartering
+ * (nether gold ore still drops its nuggets, the one slow gold source open to all).
  */
 public final class HomeOnlyLoot extends LootModifier {
     public static final MapCodec<HomeOnlyLoot> CODEC = RecordCodecBuilder.mapCodec(i -> codecStart(i).apply(i, HomeOnlyLoot::new));
@@ -45,6 +47,10 @@ public final class HomeOnlyLoot extends LootModifier {
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         if (context.hasParameter(LootContextParams.BLOCK_STATE)) return loot;
+        if (context.getLevel().dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            if (io.github.alexlacy.dominion.worldgen.ActivePlan.get() != null) filterAll(loot);
+            return loot;
+        }
         Vec3 origin = context.getOptional(LootContextParams.ORIGIN);
         HomeLocator loc = GrowthRules.locator(context.getLevel());
         if (origin == null || loc == null) return loot;
@@ -59,6 +65,13 @@ public final class HomeOnlyLoot extends LootModifier {
             List<String> homes = GrowthRules.scarcity().itemHomes(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
             return homes != null && !loc.isHome(homes, x, z);
         });
+        return before - loot.size();
+    }
+
+    /** Removes every homed item (loot from a dimension that is nobody's home). Returns how many stacks went. */
+    public static int filterAll(List<ItemStack> loot) {
+        int before = loot.size();
+        loot.removeIf(stack -> GrowthRules.scarcity().itemHomes(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) != null);
         return before - loot.size();
     }
 

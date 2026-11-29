@@ -688,6 +688,11 @@ public final class WorldgenSmoke {
         String inside = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, inLand);
         String byOwner = io.github.alexlacy.dominion.siege.Sieges.whyNot(a, at);
         String okHere = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at);
+        // From B's own land bordering A's cell: allowed too; a defender can still open and break it there.
+        var atCell = io.github.alexlacy.dominion.claims.Claims.cellAt(at);
+        map.forceClaim(b.getUUID(), atCell);
+        String ownLand = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at);
+        map.release(atCell);
         var camp = (java.util.function.Supplier<io.github.alexlacy.dominion.siege.SiegeCampBlockEntity>) () -> {
             level.setBlockAndUpdate(at, io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get().defaultBlockState());
             var be = (io.github.alexlacy.dominion.siege.SiegeCampBlockEntity) level.getBlockEntity(at);
@@ -696,6 +701,7 @@ public final class WorldgenSmoke {
             return be;
         };
         var c1 = camp.get();
+        boolean raidable = io.github.alexlacy.dominion.Territory.needed(level, at) == io.github.alexlacy.dominion.core.Treaty.Tier.NONE;
         String second = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at.offset(dir[1], 0, dir[0]));
         int perHour = io.github.alexlacy.dominion.DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt();
         int hours = io.github.alexlacy.dominion.DominionConfig.SIEGE_HOURS.getAsInt();
@@ -727,10 +733,10 @@ public final class WorldgenSmoke {
         io.github.alexlacy.dominion.claims.Parcels.onLogin(b);
         b.getInventory().clearContent();
         st.setDirty();
-        boolean ok = inside != null && byOwner != null && okHere == null && second != null && halfway && taken && campGone && deedOwed == 1
+        boolean ok = inside != null && byOwner != null && okHere == null && ownLand == null && raidable && second != null && halfway && taken && campGone && deedOwed == 1
                 && cooldown != null && starved && brokenEnds;
         out.append("siege: in land refused ").append(inside != null).append(", by the owner refused ").append(byOwner != null)
-                .append(", beside A's cell ").append(okHere == null ? "ok" : okHere).append(", second camp refused ").append(second != null)
+                .append(", beside A's cell ").append(okHere == null ? "ok" : okHere).append(", from B's own land ").append(ownLand == null ? "ok" : ownLand).append(", anyone may open it ").append(raidable).append(", second camp refused ").append(second != null)
                 .append(", halfway still A's ").append(halfway).append(", after ").append(hours).append("h taken ").append(taken)
                 .append(" (camp gone ").append(campGone).append(", deed owed ").append(deedOwed).append("), then cooldown ").append(cooldown != null)
                 .append(", no food collapses ").append(starved).append(", broken ends it ").append(brokenEnds).append(ok ? " ok" : " FAIL").append('\n');
@@ -752,14 +758,14 @@ public final class WorldgenSmoke {
         int x = cell.x() * cb + cb / 2, z = cell.z() * cb + cb / 2;
         level.getChunk(x >> 4, z >> 4);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        double before = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID());
+        double before = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID(), new io.github.alexlacy.dominion.core.CellPos(cell.x() + 1, cell.z()));
         var v = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         boolean spawned = v != null;
         double after = before;
         if (v != null) {
             v.setPos(x + 0.5, y, z + 0.5);
             io.github.alexlacy.dominion.claims.Villagers.scan(level, java.util.List.of(v));
-            after = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID());
+            after = io.github.alexlacy.dominion.claims.Villagers.factor(a.getUUID(), new io.github.alexlacy.dominion.core.CellPos(cell.x() + 1, cell.z()));
             io.github.alexlacy.dominion.claims.Villagers.clear();
         }
         // Offline decay: off, nothing goes; on, a player 8 days away loses one cell (bought first), then not again the same day.
@@ -1319,6 +1325,17 @@ public final class WorldgenSmoke {
         out.append("scarcity: wandering trader offered ").append(offered).append(" trades, ").append(removed)
                 .append(" removed as homed goods, ").append(homedLeft).append(" homed left\n");
         if (offered == 0 || homedLeft > 0) ok = false;
+
+        // The Nether and the End are nobody's home: their loot keeps no homed item.
+        var netherLoot = new java.util.ArrayList<>(java.util.List.of(
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH)));
+        io.github.alexlacy.dominion.scarcity.HomeOnlyLoot.filterAll(netherLoot);
+        boolean netherOk = netherLoot.size() == 1 && netherLoot.get(0).getItem() == net.minecraft.world.item.Items.ROTTEN_FLESH;
+        out.append("scarcity: nether and end loot keeps ").append(netherLoot.stream().map(st -> st.getItem().toString()).toList())
+                .append(netherOk ? " ok" : " FAIL").append('\n');
+        if (!netherOk) ok = false;
         return ok;
     }
 

@@ -19,7 +19,7 @@ import java.util.Map;
  * <li>coal 1,500: smelting (1 per 8 items), torches, claim prices; charcoal can't replace it where it matters
  * <li>iron 1,200: tools and armour, buckets, rails, hoppers, anvils, iron farms are off (golems drop poppies outside home regions)
  * <li>copper 600: building blocks, lightning rods, spyglasses, bulbs
- * <li>gold 300: golden apples and carrots, powered rails, clocks
+ * <li>gold 250: golden apples and carrots, powered rails, clocks (a little under need, since nether gold ore is open to all)
  * <li>redstone 600: contraptions, powered rails, compasses, clocks
  * <li>lapis 400: enchanting (up to 3 per enchant) and claim prices
  * <li>diamond 100: one full set of tools and armour (35), enchanting table, jukeboxes, trades and claim prices
@@ -50,7 +50,7 @@ public final class OreEconomy {
         NEEDS.put("coal", new Need(1500, 1.0));
         NEEDS.put("iron", new Need(1200, 1.0));
         NEEDS.put("copper", new Need(600, 3.5));
-        NEEDS.put("gold", new Need(300, 1.0));
+        NEEDS.put("gold", new Need(250, 1.0));
         NEEDS.put("redstone", new Need(600, 4.5));
         NEEDS.put("lapis", new Need(400, 6.5));
         NEEDS.put("diamond", new Need(100, 1.0));
