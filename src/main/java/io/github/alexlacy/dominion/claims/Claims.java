@@ -137,6 +137,80 @@ public final class Claims {
         };
     }
 
+    /**
+     * The scouting line shown while a homeless player holds their Founding Stone: whether they may found here, and
+     * how far and which way the nearest territory is.
+     */
+    public static @Nullable String scoutHint(ServerPlayer player) {
+        Session s = session;
+        if (s == null || player.level().dimension() != Level.OVERWORLD) return null;
+        CellPos here = cellAt(player.blockPosition());
+        int gap = foundingGap(), side = s.layout().cellBlocks();
+        CellPos best = null;
+        UUID bestOwner = null;
+        long bestD = Long.MAX_VALUE;
+        for (var e : s.state().map().all().entrySet()) {
+            long d = e.getKey().chebyshevDistance(here);
+            if (d < bestD) {
+                bestD = d;
+                best = e.getKey();
+                bestOwner = e.getValue();
+            }
+        }
+        ClaimSurvey.CellInfo info = s.survey().cell(here);
+        boolean land = info.claimable() && info.landShare() >= 0.5;
+        if (best == null) return land ? "You can found here. No one has founded a territory yet." : "At sea: found on land.";
+        double cx = (best.x() + 0.5) * side, cz = (best.z() + 0.5) * side;
+        double dx = cx - player.getX(), dz = cz - player.getZ();
+        int blocks = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+        String dir = compass(dx, dz);
+        String who = nameOf(bestOwner);
+        if (bestD <= gap) {
+            long more = (gap + 1 - bestD) * side;
+            return "Too close to found: " + who + "'s land is " + blocks + " blocks " + dir + ". Go about " + more + " blocks further away.";
+        }
+        return (land ? "You can found here. " : "At sea: found on land. ") + "Nearest: " + who + "'s land, " + blocks + " blocks " + dir + ".";
+    }
+
+    static String compass(double dx, double dz) {
+        String[] names = {"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"};
+        double a = Math.toDegrees(Math.atan2(dz, dx)); // 0 = east, 90 = south (z grows south)
+        int i = (int) Math.floorMod(Math.round(a / 45.0), 8);
+        return names[i];
+    }
+
+    /**
+     * Gives up a first territory that was founded in the wrong place: once per player, and only while they own just
+     * the 9 founding cells. The altar goes, the land goes back to the wild, and a new Founding Stone comes back.
+     * Null on success, or why not.
+     */
+    public static @Nullable String refound(ServerPlayer player) {
+        Session s = session;
+        if (s == null) return "Claims only work in a Dominion world.";
+        if (!io.github.alexlacy.dominion.DominionConfig.REFOUND.getAsBoolean()) return "Refounding is switched off on this server (refound in the config).";
+        UUID me = player.getUUID();
+        var cells = s.state().map().cellsOf(me);
+        if (cells.isEmpty()) return "You haven't founded a territory yet.";
+        if (s.state().hasRefounded(me)) return "You've already moved your territory once.";
+        for (CellPos c : cells) {
+            var a = s.state().anchorOf(c);
+            if (a == null || !a.home) return "You can only move your territory before you buy, win or found any other land. You own more than the founding cells now.";
+        }
+        var level = player.level().getServer().overworld();
+        for (var a : s.state().anchors()) {
+            if (a.owner.equals(me) && a.altar != null && level.getBlockState(a.altar).is(ClaimEvents.FOUNDING_ALTAR.get())) {
+                level.setBlock(a.altar, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        for (CellPos c : java.util.List.copyOf(cells)) s.state().forgetCore(c);
+        s.state().map().releaseAll(me);
+        s.state().markRefounded(me);
+        s.state().setDirty();
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "refound", 0, 0, 0, 0, "gave up the founding cells");
+        ClaimEvents.giveStoneIfHomeless(player, false);
+        return null;
+    }
+
     /** Why an outpost (a second start, from a crafted Outpost Stone) can't go at pos, or null if it can. */
     public static @Nullable String outpostProblem(ServerPlayer player, BlockPos pos) {
         Session s = session;

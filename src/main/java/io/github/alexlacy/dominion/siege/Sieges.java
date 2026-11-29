@@ -162,7 +162,8 @@ public final class Sieges {
                 + DominionConfig.SIEGE_HOURS.getAsInt() + " hours while " + Claims.nameOf(camp.defender) + " or an ally is online.";
         tellDefenders(server, camp.defender, Component.literal(msg).withStyle(ChatFormatting.RED));
         ServerPlayer a = server.getPlayerList().getPlayer(camp.attacker);
-        if (a != null) a.sendSystemMessage(Component.literal("Siege begun. Keep food in the camp: it eats " + DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt()
+        if (a != null) a.sendSystemMessage(Component.literal("Siege begun. The camp is provisioned for its first " + DominionConfig.SIEGE_START_MINUTES.getAsInt()
+                + " minutes; after that keep food in it (right-click): it eats " + DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt()
                 + " each hour of progress, and progress only counts while " + Claims.nameOf(camp.defender) + " or an ally is online. Anyone can break the camp.").withStyle(ChatFormatting.GOLD));
     }
 
@@ -195,6 +196,21 @@ public final class Sieges {
             d.shield.remove(u);
         }
         d.setDirty();
+    }
+
+    /** Clears every cooldown and shield on the server (/dominion siege reset). Returns how many were cleared. */
+    public static int clearAllCooldowns(MinecraftServer server) {
+        Data d = data(server);
+        int n = d.cooldown.size() + d.shield.size();
+        d.cooldown.clear();
+        d.shield.clear();
+        d.setDirty();
+        return n;
+    }
+
+    /** Every camp standing now. */
+    public static java.util.Collection<Camp> camps(MinecraftServer server) {
+        return java.util.List.copyOf(data(server).camps.values());
     }
 
     /** Is the defender, or anyone they've granted an Alliance treaty, online? Sieges only advance then. */

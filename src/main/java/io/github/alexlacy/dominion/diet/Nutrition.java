@@ -127,6 +127,11 @@ public final class Nutrition {
             p.sendSystemMessage(Component.literal(tierChange(was, now, after)).withStyle(net.minecraft.ChatFormatting.AQUA));
             apply(p);
         }
+        if (before.meals() == 0) {
+            // The first meal: the action bar fades fast, so explain once in chat too.
+            p.sendSystemMessage(Component.literal("Your diet counts here: eat from all six food groups (grain, vegetables, fruit, meat, fish, sweets)"
+                    + " for up to 3 extra hearts, and avoid eating only one kind of food. Type /diet any time to see yours.").withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
         p.sendOverlayMessage(Component.literal("Diet: " + now.title + " - " + after.healthy().size() + " of 6 food groups"
                 + (after.healthy().size() < 6 ? " (" + Diet.missing(after) + ")" : "")).withStyle(net.minecraft.ChatFormatting.AQUA));
         return now;
@@ -168,28 +173,35 @@ public final class Nutrition {
     private static int show(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         String text = describe(p);
-        c.getSource().sendSuccess(() -> Component.literal(io.github.alexlacy.dominion.core.Pretty.report(text)), false);
+        c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
 
-    /** The /diet text: tier and effect, then each group's bar and what's in it. */
+    /**
+     * The /diet text, coloured and kept short enough not to wrap in chat: a summary, the hearts ladder, then one
+     * line per group with a bar. Groups you're missing say what to eat on the line under them.
+     */
     public static String describe(ServerPlayer p) {
         if (!active()) return "Nutrition is off (nutrition in config/dominion-synced.toml) or this isn't a Dominion world.";
         Diet.State s = state(p);
         Diet.Tier t = s.tier();
         StringBuilder sb = new StringBuilder();
         if (t == Diet.Tier.UNSETTLED) {
-            sb.append("Diet: settling in (").append(s.meals()).append(" of ").append(Diet.SETTLE_MEALS).append(" meals before it counts).\n");
+            sb.append("\u00a76\u00a7lDiet\u00a7r\u00a76: settling in \u00a77(").append(s.meals()).append(" of ").append(Diet.SETTLE_MEALS).append(" meals before it counts)\n");
         } else {
-            sb.append("Diet: ").append(t.title).append(", ").append(s.healthy().size()).append(" of 6 food groups: ").append(t.effect()).append(".\n");
+            sb.append("\u00a76\u00a7lDiet\u00a7r\u00a76: ").append(t.title).append(" \u00a77(").append(s.healthy().size()).append(" of 6 groups)\n");
+            sb.append("\u00a77").append(Character.toUpperCase(t.effect().charAt(0))).append(t.effect().substring(1)).append(".\n");
         }
-        sb.append("4 groups: +1 heart, 5: +2 hearts, all 6: +3 hearts. Only 1 group: meals fill you 25% less. A group stays in your diet for about 10 meals.\n");
+        sb.append("\u00a78Groups in your diet: 4 = +1\u2764, 5 = +2\u2764, 6 = +3\u2764. 1 = meals fill less.\n");
         Set<Diet.Group> healthy = s.healthy();
         for (Diet.Group g : Diet.Group.values()) {
             int bars = (int) Math.round(Math.min(1, s.level(g) / (2 * Diet.HEALTHY)) * 10);
-            sb.append(healthy.contains(g) ? "  [x] " : "  [ ] ").append(g.title).append(' ')
-                    .append("|".repeat(bars)).append(".".repeat(10 - bars)).append("  ").append(g.examples).append('\n');
+            boolean in = healthy.contains(g);
+            sb.append(in ? "\u00a7a\u2714 " : "\u00a7c\u2716 ").append(in ? "\u00a7f" : "\u00a77").append(g.title).append(' ')
+                    .append(in ? "\u00a7a" : "\u00a7e").append("\u25a0".repeat(bars)).append("\u00a78").append("\u25a1".repeat(10 - bars)).append('\n');
+            if (!in) sb.append("\u00a78   eat: \u00a77").append(g.examples).append('\n');
         }
-        return sb.toString().stripTrailing();
+        sb.append("\u00a78A group stays in your diet for about 10 meals.");
+        return sb.toString();
     }
 }

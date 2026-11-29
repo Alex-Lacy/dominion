@@ -130,7 +130,18 @@ public final class ClaimEvents {
         var server = event.getServer();
         TerritoryOutline.tick(server);
         TerritorySync.tick(server);
-        if (Claims.session() == null || server.getTickCount() % 100 != 0) return;
+        if (Claims.session() == null) return;
+        if (server.getTickCount() % 20 == 0) {
+            // Scouting: a player holding their Founding Stone sees whether they may found here and where others are.
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                if (!p.getMainHandItem().is(FOUNDING_STONE.get()) && !p.getOffhandItem().is(FOUNDING_STONE.get())) continue;
+                if (!Claims.session().state().map().cellsOf(p.getUUID()).isEmpty()) continue;
+                String hint = Claims.scoutHint(p);
+                if (hint != null) p.sendOverlayMessage(Component.literal(hint).withStyle(hint.startsWith("Too close") || hint.startsWith("At sea")
+                        ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GREEN));
+            }
+        }
+        if (server.getTickCount() % 100 != 0) return;
         var level = server.overworld();
         if (server.getTickCount() % 600 == 0) Villagers.scan(level);
         Wilderness.of(level).decay(level, level.getGameTime());
@@ -160,11 +171,15 @@ public final class ClaimEvents {
         p.getInventory().add(new ItemStack(FOUNDING_STONE.get()));
         boolean first = !s.state().hasHadStone(p.getUUID());
         s.state().markStoneGiven(p.getUUID());
+        int dirt = io.github.alexlacy.dominion.DominionConfig.STARTER_DIRT.getAsInt();
+        if (first && dirt > 0) p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, dirt));
+        if (first && io.github.alexlacy.dominion.DominionConfig.SCOUT_START.getAsBoolean()) ScoutWings.start(p);
         if (greet || first) {
             p.sendSystemMessage(Component.literal("You have a Founding Stone. Explore first: /claim tells you what grows, breeds and lies underground "
                     + "wherever you stand. Then use the stone on the ground where you want to live: it claims a block of 3 x 3 cells ("
                     + 3 * s.layout().cellBlocks() + " blocks across) and gives you settler's supplies. Until then the land is "
-                    + "wilderness: you can't dig it.").withStyle(net.minecraft.ChatFormatting.YELLOW));
+                    + "wilderness: you can't dig it (the dirt you carry is for climbing out of holes). Founded in the wrong place? /claim refound gives "
+                    + "the land up once, before you buy more.").withStyle(net.minecraft.ChatFormatting.YELLOW));
         }
     }
 

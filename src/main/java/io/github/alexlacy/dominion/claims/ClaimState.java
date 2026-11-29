@@ -29,6 +29,8 @@ public final class ClaimState extends SavedData {
     private @Nullable ClaimLayout layout;
     private final ClaimMap map = new ClaimMap();
     private final Set<UUID> givenStone = new HashSet<>();
+    /** Players who have used their one /claim refound. */
+    private final Set<UUID> refounded = new HashSet<>();
     private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
     private final Map<UUID, String> names = new java.util.HashMap<>();
     /** When each player was last online (ms), and when offline decay last took a cell from them. */
@@ -93,6 +95,14 @@ public final class ClaimState extends SavedData {
 
     public boolean hasHadStone(UUID player) {
         return givenStone.contains(player);
+    }
+
+    public boolean hasRefounded(UUID player) {
+        return refounded.contains(player);
+    }
+
+    public void markRefounded(UUID player) {
+        if (refounded.add(player)) setDirty();
     }
 
     public void markStoneGiven(UUID player) {
@@ -225,6 +235,7 @@ public final class ClaimState extends SavedData {
             sb.append("cell ").append(e.getKey().x()).append(' ').append(e.getKey().z()).append(' ').append(e.getValue()).append('\n');
         }
         for (UUID u : givenStone) sb.append("stone ").append(u).append('\n');
+        for (UUID u : refounded) sb.append("refounded ").append(u).append('\n');
         colours.forEach((u, c) -> sb.append("colour ").append(u).append(' ').append(c).append('\n'));
         for (UUID u : hideOutline) sb.append("nooutline ").append(u).append('\n');
         names.forEach((u, n) -> sb.append("name ").append(u).append(' ').append(n).append('\n'));
@@ -247,6 +258,7 @@ public final class ClaimState extends SavedData {
                 case "layout" -> s.layout = ClaimLayout.parse(line.strip().substring("layout".length()));
                 case "cell" -> s.map.forceClaim(UUID.fromString(f[3]), new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])));
                 case "stone" -> s.givenStone.add(UUID.fromString(f[1]));
+                case "refounded" -> s.refounded.add(UUID.fromString(f[1]));
                 case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
                 case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
                 case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }

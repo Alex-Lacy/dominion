@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * /dominion where | regions | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | lag | flyspeed <x> | strip <radius> | strip <ore> [n].
+ * /dominion where | regions | siege reset | siege advance <minutes> | tp <biome> | vein <ore> [n] | map | pregen [stop|status] | lag | flyspeed <x> | strip <radius> | strip <ore> [n].
  * For operators (cheats on), to look around a Dominion world without exploring all of it. strip can't be undone.
  */
 public final class DominionCommands {
@@ -52,6 +52,11 @@ public final class DominionCommands {
                 .then(Commands.literal("flyspeed").then(Commands.argument("multiplier", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0.1f, 20f))
                         .executes(c -> flySpeed(c, com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "multiplier")))))
                 .then(Commands.literal("nightvision").executes(DominionCommands::nightVision))
+                .then(Commands.literal("siege")
+                        .then(Commands.literal("reset").executes(c -> say(c, "Cleared " + io.github.alexlacy.dominion.siege.Sieges.clearAllCooldowns(c.getSource().getServer())
+                                + " siege cooldowns and shields. Anyone can besiege, or be besieged, now.")))
+                        .then(Commands.literal("advance").then(Commands.argument("minutes", IntegerArgumentType.integer(1, 48 * 60))
+                                .executes(c -> siegeAdvance(c, IntegerArgumentType.getInteger(c, "minutes"))))))
                 .then(Commands.literal("light")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
                                 .executes(c -> light(c, IntegerArgumentType.getInteger(c, "radius"), true)))
@@ -73,6 +78,27 @@ public final class DominionCommands {
                         .executes(c -> tpVein(c, 1))
                         .then(Commands.argument("number", IntegerArgumentType.integer(1))
                                 .executes(c -> tpVein(c, IntegerArgumentType.getInteger(c, "number")))))));
+    }
+
+    /** Runs the nearest siege camp (within 64 blocks) on by this many minutes, as if a defender were online. */
+    private static int siegeAdvance(CommandContext<CommandSourceStack> c, int minutes) {
+        ServerLevel level = c.getSource().getLevel();
+        Vec3 at = c.getSource().getPosition();
+        io.github.alexlacy.dominion.siege.Sieges.Camp best = null;
+        for (var camp : io.github.alexlacy.dominion.siege.Sieges.camps(c.getSource().getServer())) {
+            if (camp.pos().distToCenterSqr(at) > 64 * 64) continue;
+            if (best == null || camp.pos().distToCenterSqr(at) < best.pos().distToCenterSqr(at)) best = camp;
+        }
+        if (best == null || !(level.getBlockEntity(best.pos()) instanceof io.github.alexlacy.dominion.siege.SiegeCampBlockEntity be)) {
+            c.getSource().sendFailure(Component.literal("No siege camp within 64 blocks."));
+            return 0;
+        }
+        boolean was = be.forceOnline;
+        be.forceOnline = true;
+        be.advance(level, minutes * 60L);
+        be.forceOnline = was;
+        String now = level.getBlockEntity(best.pos()) instanceof io.github.alexlacy.dominion.siege.SiegeCampBlockEntity still ? still.status() : "The siege ended.";
+        return say(c, "Ran the siege camp at " + best.pos().toShortString() + " on " + minutes + " minutes. " + now);
     }
 
     private static int say(CommandContext<CommandSourceStack> c, String line) {

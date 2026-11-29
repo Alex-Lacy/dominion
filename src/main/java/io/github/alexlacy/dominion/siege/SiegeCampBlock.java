@@ -58,6 +58,9 @@ public class SiegeCampBlock extends Block implements EntityBlock {
             String why = Sieges.whyNot(sp, ctx.getClickedPos());
             if (why != null) {
                 sp.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.RED));
+                // The client already took the camp from the hand when it guessed the placement would work: resend the
+                // inventory so it shows the camp is still there.
+                sp.level().getServer().execute(() -> sp.containerMenu.sendAllDataToRemote());
                 return null;
             }
         } else if (ctx.getPlayer() == null) {

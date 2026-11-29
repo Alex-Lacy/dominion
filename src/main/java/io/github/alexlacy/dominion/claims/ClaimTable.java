@@ -88,7 +88,7 @@ public final class ClaimTable {
                 String detail;
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
-                    detail = owner.equals(me) ? "" : "§7Owned by §f" + Claims.nameOf(owner) + "§7 (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
+                    detail = owner.equals(me) ? "§7Your land." : "§7Owned by §f" + Claims.nameOf(owner) + "§7 (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
                 } else if (!info.claimable() && !s.quotes().openSea()) {
                     kind = ClaimMapPayload.SEA;
                     detail = "§9Open sea can't be claimed.";
@@ -111,8 +111,18 @@ public final class ClaimTable {
                                 + (missing.isEmpty() ? "\n§aYou have everything. Press Pay." : "\n§cStill needed:§f " + String.join(", ", missing) + ".");
                     }
                 }
+                // What grows and breeds there (and its ore), so nobody has to walk to each cell and type /claim.
+                if (kind != ClaimMapPayload.SEA) {
+                    String place = io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(p.level(), (c.x() + 0.5) * cb, (c.z() + 0.5) * cb);
+                    if (place != null) {
+                        int dot = place.indexOf(". ");
+                        detail += (detail.isEmpty() ? "" : "\n") + "§7" + (dot > 0 ? place.substring(dot + 2) : place);
+                    }
+                }
                 // Strongholds aren't marked: whoever owns the land finds out with eyes of ender, like everyone else.
-                cells.add(new ClaimMapPayload.Cell(kind, biome, detail));
+                String ownerName = owner == null ? "" : Claims.nameOf(owner);
+                int rgb = owner == null ? 0 : io.github.alexlacy.dominion.core.PlayerColours.rgb(s.state().colour(owner));
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb));
             }
         }
         return new ClaimMapPayload(centre.x(), centre.z(), RADIUS, here.x(), here.z(), selected.x(), selected.z(),

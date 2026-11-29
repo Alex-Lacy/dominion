@@ -4,3 +4,5 @@ net/minecraft/client/renderer/entity/layers/RenderLayer
 grep:net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer:public|Identifier
 find:ModifyExpressionValue
 grep:net/minecraft/client/renderer/entity/EntityRenderer:createRenderState|extractRenderState
+grep:net/minecraft/client/renderer/rendertype/RenderTypes:public static
+clinit:net/minecraft/client/renderer/RenderPipelines:String|Depth|putstatic|withBlend|withCull

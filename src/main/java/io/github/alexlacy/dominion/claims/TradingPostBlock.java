@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-/** The trading post: set on the edge of your land, it lets a visitor and you swap goods safely. See {@link TradingPostBlockEntity}. */
+/** The trading post: set in your land (on its edge if tradingPostOnBorder is on), it lets a visitor and you swap goods safely. See {@link TradingPostBlockEntity}. */
 public class TradingPostBlock extends Block implements EntityBlock {
     /** How close to the border (in blocks) the post must stand. */
     public static final int BORDER_REACH = 2;
@@ -50,8 +50,8 @@ public class TradingPostBlock extends Block implements EntityBlock {
         if (Claims.session() == null) return "Trading posts only work in a Dominion world.";
         if (player.level().dimension() != Level.OVERWORLD) return "Trading posts only work in the overworld.";
         UUID owner = Claims.owner(Claims.cellAt(pos));
-        if (owner == null) return "A trading post goes in your own land, on its border.";
-        if (!onBorder(pos)) return "A trading post must stand on the border of the land, within " + BORDER_REACH + " blocks of its edge.";
+        if (owner == null) return "A trading post goes in your own land.";
+        if (io.github.alexlacy.dominion.DominionConfig.TRADING_POST_ON_BORDER.getAsBoolean() && !onBorder(pos)) return "A trading post must stand on the border of the land, within " + BORDER_REACH + " blocks of its edge.";
         return null;
     }
 

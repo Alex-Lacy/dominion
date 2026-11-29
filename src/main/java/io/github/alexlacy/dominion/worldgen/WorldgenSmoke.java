@@ -574,7 +574,8 @@ public final class WorldgenSmoke {
         BlockPos inner = new BlockPos(edge.x() * cb + cb / 2, y, z);
         String onBorder = io.github.alexlacy.dominion.claims.TradingPostBlock.whyNot(a, at);
         String inside = io.github.alexlacy.dominion.claims.TradingPostBlock.whyNot(a, inner);
-        boolean placeOk = onBorder == null && inside != null;
+        boolean placeOk = onBorder == null
+                && (inside != null) == io.github.alexlacy.dominion.DominionConfig.TRADING_POST_ON_BORDER.getAsBoolean();
         level.setBlockAndUpdate(at, io.github.alexlacy.dominion.claims.ClaimEvents.TRADING_POST.get().defaultBlockState());
         if (!(level.getBlockEntity(at) instanceof io.github.alexlacy.dominion.claims.TradingPostBlockEntity post)) {
             out.append("trading post: no block entity FAIL\n");

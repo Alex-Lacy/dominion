@@ -65,12 +65,18 @@ public final class ClaimTableScreen extends Screen {
                 ClaimMapPayload.Cell cell = map.cells().get(dz * side + dx);
                 boolean here = cx == map.hereX() && cz == map.hereZ();
                 boolean sel = cx == selX && cz == selZ;
-                String sym = here ? "@" : SYMBOL[cell.kind()];
-                MutableComponent label = Component.literal(sym).withStyle(COLOUR[cell.kind()]);
+                boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
+                // Someone else's land shows their initial in their territory colour, so neighbours are told apart.
+                String sym = here ? "@" : cell.kind() == ClaimMapPayload.OTHER && owned
+                        ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT) : SYMBOL[cell.kind()];
+                MutableComponent label = Component.literal(sym);
+                label = owned ? label.withStyle(st -> st.withColor(net.minecraft.network.chat.TextColor.fromRgb(cell.rgb())))
+                        : label.withStyle(COLOUR[cell.kind()]);
                 if (sel) label = label.withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE);
                 Button b = Button.builder(label, btn -> select(cx, cz))
                         .bounds(left + dx * size, top + dz * size, size, size)
-                        .tooltip(Tooltip.create(Component.literal(KIND[cell.kind()] + ": " + cell.biome() + (here ? " (you are here)" : ""))))
+                        .tooltip(Tooltip.create(Component.literal((cell.kind() == ClaimMapPayload.OTHER && owned ? cell.owner() + "'s land" : KIND[cell.kind()])
+                                + ": " + cell.biome() + (here ? " (you are here)" : ""))))
                         .build();
                 addRenderableWidget(b);
             }
@@ -82,7 +88,7 @@ public final class ClaimTableScreen extends Screen {
         List<String> lines = new ArrayList<>();
         lines.add("§7Cell " + selX + ", " + selZ + (selX == map.hereX() && selZ == map.hereZ() ? " (you are here)" : ""));
         if (cell != null) {
-            lines.addAll(wrap(CODE[cell.kind()] + KIND[cell.kind()], panelW));
+            lines.addAll(wrap(CODE[cell.kind()] + (cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty() ? cell.owner() + "'s land" : KIND[cell.kind()]), panelW));
             lines.addAll(wrap("§7Biome: §f" + cell.biome(), panelW));
             if (!cell.detail().isEmpty()) for (String para : cell.detail().split("\n")) lines.addAll(wrap(para, panelW));
         }
@@ -126,12 +132,25 @@ public final class ClaimTableScreen extends Screen {
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("■ yours  ").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("+ open  ").withStyle(ChatFormatting.YELLOW))
-                        .append(Component.literal("■ taken").withStyle(ChatFormatting.RED)), font));
+                        .append(Component.literal("A others").withStyle(ChatFormatting.RED)), font));
         y += 10;
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("· wild  ").withStyle(ChatFormatting.GRAY)
                         .append(Component.literal("~ sea").withStyle(ChatFormatting.BLUE)), font));
-        y += 14;
+        y += 10;
+        // Whose land is on this map, each name in its territory colour.
+        java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
+        for (ClaimMapPayload.Cell c : map.cells()) if (c.kind() == ClaimMapPayload.OTHER && !c.owner().isEmpty()) owners.putIfAbsent(c.owner(), c.rgb());
+        if (!owners.isEmpty()) {
+            MutableComponent who = Component.literal("");
+            for (var e : owners.entrySet()) {
+                int rgb = e.getValue();
+                who.append(Component.literal(e.getKey() + "  ").withStyle(st -> st.withColor(net.minecraft.network.chat.TextColor.fromRgb(rgb))));
+            }
+            addRenderableWidget(new StringWidget(px, y, panelW, 10, who, font));
+            y += 10;
+        }
+        y += 4;
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(px, y, panelW, 20).build());
     }
 

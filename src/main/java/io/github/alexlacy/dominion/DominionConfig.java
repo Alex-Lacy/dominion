@@ -127,6 +127,27 @@ public final class DominionConfig {
             .comment("Hours of the defender's online time a siege camp needs to take its cell.")
             .defineInRange("siegeHours", 1, 1, 48);
 
+    public static final ModConfigSpec.BooleanValue REFOUND = BUILDER
+            .comment("May a player give up their first territory once with /claim refound, while they own only the 9 founding cells, and found again elsewhere?")
+            .define("refound", true);
+
+    public static final ModConfigSpec.IntValue STARTER_DIRT = BUILDER
+            .comment("Dirt a new player gets with their Founding Stone, to climb out of holes in the wilderness (where natural blocks can't be broken).")
+            .defineInRange("starterDirt", 32, 0, 64);
+
+    public static final ModConfigSpec.BooleanValue SCOUT_START = BUILDER
+            .comment("A new player starts high in the sky with Slow Falling and worn Scout's Wings (an elytra with about two minutes of"
+                    + " gliding that can't be repaired), to look for a place to live. The wings crumble when they found their territory.")
+            .define("scoutStart", true);
+
+    public static final ModConfigSpec.BooleanValue TRADING_POST_ON_BORDER = BUILDER
+            .comment("Must a trading post stand within 2 blocks of its land's border? Off: anywhere in the owner's land.")
+            .define("tradingPostOnBorder", false);
+
+    public static final ModConfigSpec.IntValue SIEGE_START_MINUTES = BUILDER
+            .comment("Minutes of progress a new siege camp is provisioned for before it first eats from its supplies, so the attacker has time to stock it.")
+            .defineInRange("siegeStartMinutes", 10, 0, 240);
+
     public static final ModConfigSpec.IntValue SIEGE_FOOD_PER_HOUR = BUILDER
             .comment("Food items a siege camp eats from its supplies at the start of each hour of progress. Out of food, it collapses.")
             .defineInRange("siegeFoodPerHour", 48, 0, 576);

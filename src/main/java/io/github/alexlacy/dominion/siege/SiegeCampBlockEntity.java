@@ -42,6 +42,8 @@ public class SiegeCampBlockEntity extends BlockEntity {
     /** Seconds of progress (counted only while a defender is online), and hours of food paid for. */
     long progress;
     int paidHours;
+    /** Seconds of progress the camp brought with it, before it first eats from its supplies. */
+    long grace;
     private int lastQuarter;
     /** Set when the camp ends itself, so removal doesn't count twice. */
     private boolean ended;
@@ -54,6 +56,8 @@ public class SiegeCampBlockEntity extends BlockEntity {
         this.attacker = attacker;
         this.defender = defender;
         this.target = target;
+        // The camp comes provisioned: its first hours are paid for, so the attacker has time to stock it.
+        this.grace = DominionConfig.SIEGE_START_MINUTES.getAsInt() * 60L;
         setChanged();
     }
 
@@ -77,9 +81,10 @@ public class SiegeCampBlockEntity extends BlockEntity {
         if (attacker == null || target == null || defender == null) return "An empty camp.";
         long need = needed();
         int pct = (int) Math.min(100, progress * 100 / Math.max(1, need));
+        long paidLeft = Math.max(0, grace + paidHours * 3600L - progress) / 60;
         return Claims.nameOf(attacker) + "'s siege of " + Claims.nameOf(defender) + "'s cell " + target.x() + ", " + target.z() + ": " + pct
                 + "% (" + (need - progress) / 60 + " minutes of " + Claims.nameOf(defender) + "'s online time left). Food: " + food()
-                + " (" + DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt() + " an hour).";
+                + " (" + DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt() + " an hour), and " + paidLeft + " minutes already provisioned.";
     }
 
     int food() {
@@ -121,7 +126,7 @@ public class SiegeCampBlockEntity extends BlockEntity {
         }
         if (!Sieges.defendersOnline(server, defender) && !forceOnline) return;
         for (long s = 0; s < seconds; s++) {
-            if (paidHours <= progress / 3600) {
+            if (progress >= grace && paidHours <= (progress - grace) / 3600) {
                 if (!eat(DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt())) {
                     collapse(sl, "it ran out of food");
                     return;
@@ -204,6 +209,7 @@ public class SiegeCampBlockEntity extends BlockEntity {
         target = in.getBooleanOr("has_target", false) ? new CellPos(in.getIntOr("target_x", 0), in.getIntOr("target_z", 0)) : null;
         progress = in.getLongOr("progress", 0);
         paidHours = in.getIntOr("paid_hours", 0);
+        grace = in.getLongOr("grace", 0);
         lastQuarter = (int) (progress * 4 / needed());
     }
 
@@ -220,5 +226,6 @@ public class SiegeCampBlockEntity extends BlockEntity {
         }
         out.putLong("progress", progress);
         out.putInt("paid_hours", paidHours);
+        out.putLong("grace", grace);
     }
 }
