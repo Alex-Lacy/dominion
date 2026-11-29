@@ -706,7 +706,8 @@ public final class WorldgenSmoke {
         io.github.alexlacy.dominion.claims.Deeds.mint(target);
         io.github.alexlacy.dominion.siege.Sieges.clearCooldowns(server, a.getUUID(), b.getUUID());
         var c2 = camp.get();
-        c2.advance(level, 1);
+        // A new camp is provisioned for its first minutes; run past them so it must eat from its empty supplies.
+        c2.advance(level, io.github.alexlacy.dominion.DominionConfig.SIEGE_START_MINUTES.getAsInt() * 60L + 1);
         boolean starved = !level.getBlockState(at).is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())
                 && io.github.alexlacy.dominion.siege.Sieges.campOf(server, b.getUUID()) == null
                 && a.getUUID().equals(io.github.alexlacy.dominion.claims.Claims.owner(target));
