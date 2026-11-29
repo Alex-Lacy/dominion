@@ -19,6 +19,8 @@ public final class ClaimEvents {
             ITEMS.registerItem("founding_stone", FoundingStoneItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<OutpostStoneItem> OUTPOST_STONE =
             ITEMS.registerItem("outpost_stone", OutpostStoneItem::new, p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+    public static final DeferredItem<DowsingRodItem> DOWSING_ROD =
+            ITEMS.registerItem("dowsing_rod", DowsingRodItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<DeedItem> DEED = ITEMS.registerItem("land_deed", DeedItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<Treaties.TreatyItem> TREATY = ITEMS.registerItem("treaty", Treaties.TreatyItem::new, p -> p.stacksTo(1));
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
@@ -130,6 +132,7 @@ public final class ClaimEvents {
         var server = event.getServer();
         TerritoryOutline.tick(server);
         TerritorySync.tick(server);
+        DowsingRodItem.tick(server);
         if (Claims.session() == null) return;
         if (server.getTickCount() % 20 == 0) {
             // Scouting: a player holding their Founding Stone sees whether they may found here and where others are.

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "tools",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "S S",
+    " S ",
+    " C "
+  ],
+  "result": {"id": "dominion:dowsing_rod"}
+}
