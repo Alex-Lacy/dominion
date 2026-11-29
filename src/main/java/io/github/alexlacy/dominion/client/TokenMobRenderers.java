@@ -46,6 +46,13 @@ public final class TokenMobRenderers {
         return own != null ? own : vanilla;
     }
 
+    /** Zombie kinds: a baby uses the recoloured baby texture (its model has its own layout). */
+    private static Identifier tex(String id, boolean baby, Identifier vanilla) {
+        if (!baby) return tex(id, vanilla);
+        Identifier own = TokenTextures.baby(id);
+        return own != null ? own : vanilla;
+    }
+
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -56,15 +63,15 @@ public final class TokenMobRenderers {
             switch (t.base()) {
                 case "zombie" -> event.registerEntityRenderer(type, ctx -> new ZombieRenderer(ctx) {
                     @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
-                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, super.getTextureLocation(s)); }
+                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, s.isBaby, super.getTextureLocation(s)); }
                 });
                 case "husk" -> event.registerEntityRenderer(type, ctx -> new HuskRenderer(ctx) {
                     @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
-                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, super.getTextureLocation(s)); }
+                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, s.isBaby, super.getTextureLocation(s)); }
                 });
                 case "drowned" -> event.registerEntityRenderer(type, ctx -> new DrownedRenderer(ctx) {
                     @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
-                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, super.getTextureLocation(s)); }
+                    @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, s.isBaby, super.getTextureLocation(s)); }
                     @Override public ZombieRenderState createRenderState() {
                         TokenDrownedState s = new TokenDrownedState();
                         s.token = id;

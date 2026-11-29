@@ -59,6 +59,11 @@ public final class InfoPages {
             add(pages, e.getKey() + "_spawn_egg", "Dominion worlds: " + name(e.getKey()) + "s only breed in " + homes(e.getValue()) + ".");
         }
         for (TokenMobs.Token t : tokens.tokens()) {
+            if (!t.natural()) {
+                String parent = tokens.tokens().stream().filter(o -> t.id().equals(o.split())).map(o -> name(o.id())).findFirst().orElse("another token mob");
+                add(pages, "dominion:" + t.id() + "_spawn_egg", "Crumbles out of a " + parent + " when it dies. Doesn't count toward Trophy Hunter.");
+                continue;
+            }
             add(pages, "dominion:" + t.id() + "_spawn_egg", "Biome token mob of the " + name(t.biome()) + ": now and then a " + name(t.base())
                     + " spawning there is this instead. Tougher than usual; killing one counts toward the Trophy Hunter victory point.");
         }

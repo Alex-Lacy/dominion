@@ -29,12 +29,24 @@ public final class TokenTextures {
     /** Token id to its texture, and (drowned) to its outer layer's. */
     private static final Map<String, Identifier> BODY = new ConcurrentHashMap<>(), OUTER = new ConcurrentHashMap<>();
 
-    private static final Map<String, String> VANILLA = Map.of(
-            "zombie", "textures/entity/zombie/zombie.png", "husk", "textures/entity/zombie/husk.png",
-            "drowned", "textures/entity/zombie/drowned.png", "drowned_outer", "textures/entity/zombie/drowned_outer_layer.png",
-            "skeleton", "textures/entity/skeleton/skeleton.png", "stray", "textures/entity/skeleton/stray.png",
-            "bogged", "textures/entity/skeleton/bogged.png", "spider", "textures/entity/spider/spider.png",
-            "creeper", "textures/entity/creeper/creeper.png");
+    // Babies (zombie kinds) have their own model and texture layout in 26.x.
+    private static final Map<String, String> VANILLA = Map.ofEntries(
+            Map.entry("zombie", "textures/entity/zombie/zombie.png"),
+            Map.entry("husk", "textures/entity/zombie/husk.png"),
+            Map.entry("drowned", "textures/entity/zombie/drowned.png"),
+            Map.entry("drowned_outer", "textures/entity/zombie/drowned_outer_layer.png"),
+            Map.entry("skeleton", "textures/entity/skeleton/skeleton.png"),
+            Map.entry("stray", "textures/entity/skeleton/stray.png"),
+            Map.entry("bogged", "textures/entity/skeleton/bogged.png"),
+            Map.entry("spider", "textures/entity/spider/spider.png"),
+            Map.entry("creeper", "textures/entity/creeper/creeper.png"),
+            Map.entry("zombie_baby", "textures/entity/zombie/zombie_baby.png"),
+            Map.entry("husk_baby", "textures/entity/zombie/husk_baby.png"),
+            Map.entry("drowned_baby", "textures/entity/zombie/drowned_baby.png"),
+            Map.entry("drowned_outer_baby", "textures/entity/zombie/drowned_outer_layer_baby.png"));
+    /** Colour groups of a baby texture are read as for the grown-up. */
+    private static final Map<String, String> GROUPS_AS = Map.of("zombie_baby", "zombie", "husk_baby", "husk", "drowned_baby", "drowned", "drowned_outer_baby", "drowned_outer");
+    private static final Map<String, Identifier> BABY = new ConcurrentHashMap<>(), OUTER_BABY = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onReloadListeners(AddClientReloadListenersEvent event) {
@@ -48,6 +60,20 @@ public final class TokenTextures {
 
     public static Identifier outer(String id) {
         return OUTER.get(id);
+    }
+
+    /** The token's own baby texture (zombie kinds), or null. */
+    public static Identifier baby(String id) {
+        return BABY.get(id);
+    }
+
+    public static Identifier outerBaby(String id) {
+        return OUTER_BABY.get(id);
+    }
+
+    private static void put(Map<String, Identifier> map, String key, Identifier id) {
+        if (id != null) map.put(key, id);
+        else map.remove(key);
     }
 
     static void rebuild(ResourceManager resources) {
@@ -70,6 +96,8 @@ public final class TokenTextures {
             } else {
                 BODY.remove(look.id());
             }
+            if (VANILLA.containsKey(look.base() + "_baby")) put(BABY, look.id(), make(resources, look.withoutRects(), look.base() + "_baby", "token/" + look.id() + "_baby"));
+            if (look.base().equals("drowned")) put(OUTER_BABY, look.id(), make(resources, look.withoutRects(), "drowned_outer_baby", "token/" + look.id() + "_outer_baby"));
             if (look.base().equals("drowned")) {
                 Identifier outer = make(resources, look, "drowned_outer", "token/" + look.id() + "_outer");
                 if (outer != null) OUTER.put(look.id(), outer);
@@ -86,7 +114,7 @@ public final class TokenTextures {
             int w = img.getWidth(), h = img.getHeight();
             int[] px = new int[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getPixel(x, y);
-            int[] out = TokenLooks.recolour(base, px, w, h, look);
+            int[] out = TokenLooks.recolour(GROUPS_AS.getOrDefault(base, base), px, w, h, look);
             NativeImage made = new NativeImage(w, h, false);
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) made.setPixel(x, y, out[y * w + x]);
             Identifier id = Identifier.fromNamespaceAndPath(Dominion.MODID, path);

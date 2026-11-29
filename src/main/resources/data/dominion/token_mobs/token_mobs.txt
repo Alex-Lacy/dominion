@@ -8,7 +8,11 @@
 #   hp, speed, damage: multipliers on the base mob's value; armor: points added; knockback: resistance 0..1
 #   scale: size (kept so it fits through a 2-block doorway); spawn=effect:level  (kept for life);
 #   hit=effect:level:seconds  (on whoever it hurts); from=<base> replaces that mob's spawns instead of its own base;
-#   drops=<item> replaces the base mob's bones. Every token deals tokenMobStrength x damage (default 1.25).
+#   drops=<item> replaces the base mob's bones (a zombie's whole loot).
+#   fuse=<ticks> blast=<radius>: creepers only (vanilla 30 and 3). aftershock=<radius>:<ticks>: a second,
+#   smaller blast where it went off, that many ticks later.
+#   split=<id>: on death it crumbles (dust and sound) and that token, a baby, takes its place.
+#   natural=false: never spawns on its own (split-offs); baby=true: always a baby. Every token deals tokenMobStrength x damage (default 1.25).
 #   The tint is the spawn egg colour; textures are recoloured from vanilla at load (client/TokenTextures).
 #   Every token drops its base mob's loot, and when a player kills it, a 50% chance of an emerald and 3x xp.
 #
@@ -27,14 +31,15 @@ token peak_stray minecraft:jagged_peaks stray 90a8c8 hp=1.2 speed=1.2 spawn=spee
 token pine_spider minecraft:taiga spider 4e6a42 hp=1.3 damage=1.3 scale=1.3
 token moss_zombie minecraft:old_growth_pine_taiga zombie 5a7a3a hp=1.6 knockback=0.5 spawn=resistance:1
 token bark_skeleton minecraft:old_growth_spruce_taiga skeleton 8b5a3e hp=1.3 armor=4
-token gale_creeper minecraft:windswept_hills creeper 888898 hp=1.2 speed=1.35
-token gravel_zombie minecraft:windswept_gravelly_hills zombie 8a8580 speed=0.85 armor=8 knockback=0.6
+token gale_creeper minecraft:windswept_hills creeper 78a8f0 hp=0.6 speed=1.6 damage=0.7 fuse=18 blast=2
+token gravel_zombie minecraft:windswept_gravelly_hills zombie 8a8580 hp=0.6 damage=1.1 speed=0.85 knockback=0.6 split=flint_zombie
+token flint_zombie minecraft:windswept_gravelly_hills zombie 4a4a50 hp=0.75 natural=false baby=true drops=flint
 token thorn_spider minecraft:windswept_forest spider 4a6b3a hp=1.2 hit=poison:1:3 scale=1.3
 token dapple_skeleton minecraft:dappled_forest skeleton 9aa870 hp=1.2 speed=1.15
 
 # Temperate
 token field_zombie minecraft:plains zombie e0a018 hp=1.2 speed=1.2
-token sunburst_creeper minecraft:sunflower_plains creeper ffb000 hp=1.3 speed=1.2
+token sunburst_creeper minecraft:sunflower_plains creeper ffb000 damage=0.9 aftershock=2:25
 token oakheart_zombie minecraft:forest zombie 6e8b3d hp=1.5 damage=1.2
 token pollen_spider minecraft:flower_forest spider e090c0 hp=1.2 hit=poison:1:2 scale=1.3
 token birch_skeleton minecraft:birch_forest skeleton c0c888 hp=1.2 speed=1.15
@@ -56,7 +61,7 @@ token mangrove_bogged minecraft:mangrove_swamp bogged 6a4a34 hp=1.4 armor=4
 token dune_husk minecraft:desert husk e09040 hp=1.4 speed=1.15 damage=1.3
 token acacia_creeper minecraft:savanna creeper c08048 hp=1.2 speed=1.3
 token plateau_skeleton minecraft:savanna_plateau skeleton c09050 hp=1.3 knockback=0.4
-token dust_spider minecraft:windswept_savanna spider c8a070 hp=1.2 speed=1.3 scale=1.3
+token dust_spider minecraft:windswept_savanna spider c8a070 hp=1.2 speed=1.3 scale=0.5
 token terracotta_zombie minecraft:badlands zombie c06030 hp=1.3 armor=6
 token mesa_creeper minecraft:eroded_badlands creeper d07040 hp=1.4 speed=1.2
 token ochre_skeleton minecraft:wooded_badlands skeleton c88040 hp=1.2 damage=1.3

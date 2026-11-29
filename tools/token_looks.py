@@ -65,13 +65,32 @@ def apply(base, img, ops, tid):
                 f=t*(len(stops)-1); i=min(int(f),len(stops)-2); u=f-i
                 c=tuple(int(math.floor(stops[i][k]+(stops[i+1][k]-stops[i][k])*u+0.5)) for k in range(3))
                 po[p]=c+(a,)
-    seed=jhash(tid)
-    for n,(gname,col,pm) in enumerate(ops.get('speckle',[])):
-        c=hexc(col)
+    for gname,cols,rows in ops.get('band',[]):
+        cs=[hexc(c) for c in cols.split(',')]
         for (x,y) in groups.get(gname,[]):
+            c=cs[(y//max(1,rows))%len(cs)]; r,g,b,a=px[x,y]; f=0.7+0.6*lum(r,g,b)/255
+            po[x,y]=tuple(min(255,int(math.floor(c[k]*f+0.5))) for k in range(3))+(po[x,y][3],)
+    seed=jhash(tid)
+    for n,(gname,col,pm,shape) in enumerate(ops.get('speckle',[])):
+        c=hexc(col)
+        for (x0,y0) in groups.get(gname,[]):
+            x,y=x0,y0
+            if shape=='streak': y=(y0+(x0*7)%4)//4+100000
+            elif shape=='patch': x,y=x0//2,y0//2+200000
             hsh=i32(i32(x*73856093) ^ i32(y*19349663) ^ i32(i32(seed+n*7919)*83492791)) & 0x7fffffff
             hsh=i32((hsh ^ (hsh>>13))*1274126177) & 0x7fffffff
-            if hsh%1000 < pm: po[x,y]=c+(po[x,y][3],)
+            if hsh%1000 < pm: po[x0,y0]=c+(po[x0,y0][3],)
+    unit=W/64
+    for (rx,ry,rw,rh,cols) in ops.get('rect',[]):
+        stops=[hexc(c) for c in cols.split(',')]
+        x0,y0=int(math.floor(rx*unit+0.5)),int(math.floor(ry*unit+0.5)); x1=min(W,x0+int(math.floor(rw*unit+0.5))); y1=min(H,y0+int(math.floor(rh*unit+0.5)))
+        pts=[(x,y) for y in range(y0,y1) for x in range(x0,x1) if px[x,y][3]>0]
+        if not pts: continue
+        Ls=[lum(*px[p][:3]) for p in pts]; lo,hi=min(Ls),max(Ls)
+        for p,L in zip(pts,Ls):
+            t=0.5 if hi==lo else (L-lo)/(hi-lo)
+            f=t*(len(stops)-1); i=min(int(f),len(stops)-2); u=f-i
+            po[p]=tuple(int(math.floor(stops[i][k]+(stops[i+1][k]-stops[i][k])*u+0.5)) for k in range(3))+(px[p][3],)
     return out
 
 def parse(path):
@@ -81,11 +100,15 @@ def parse(path):
         if not line or line.startswith('#'): continue
         f=line.split()
         tid,base=f[1],f[2]
-        ops={'groups':{},'speckle':[]}
+        ops={'groups':{},'speckle':[],'band':[],'rect':[]}
         for kv in f[3:]:
             k,v=kv.split('=',1)
-            if k=='speckle':
-                g,c,pm=v.split(':'); ops['speckle'].append((g,c,int(pm)))
+            if k in ('speckle','streak','patch'):
+                g,c,pm=v.split(':'); ops['speckle'].append((g,c,int(pm),k))
+            elif k=='band':
+                g,c,rows=v.split(':'); ops['band'].append((g,c,int(rows)))
+            elif k=='rect':
+                xywh,c=v.split(':'); ops['rect'].append(tuple(int(q) for q in xywh.split(','))+(c,))
             else:
                 kind,arg=v.split(':',1); ops['groups'][k]=(kind,arg)
         looks[tid]=(base,ops)

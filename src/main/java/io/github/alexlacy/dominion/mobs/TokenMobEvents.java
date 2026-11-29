@@ -37,6 +37,65 @@ public final class TokenMobEvents {
         gameBus.addListener(TokenMobEvents::onHurt);
         gameBus.addListener(TokenMobEvents::onIncoming);
         gameBus.addListener(TokenMobEvents::onXp);
+        gameBus.addListener(TokenMobEvents::onDeath);
+        gameBus.addListener(TokenMobEvents::onDetonate);
+        gameBus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof ServerLevel level) tickAftershocks(level);
+        });
+    }
+
+    private record Aftershock(Entity source, double x, double y, double z, int radius, long at) {}
+
+    private static final java.util.List<Aftershock> AFTERSHOCKS = new java.util.ArrayList<>();
+    /** Creepers whose aftershock is set, so the aftershock itself doesn't schedule another. */
+    private static final java.util.Set<Entity> SHAKEN = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** aftershock=: a token creeper's blast is followed, after a short delay, by a smaller one in the same place. */
+    static void onDetonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        Entity src = event.getExplosion().getIndirectSourceEntity();
+        if (src == null) return;
+        TokenMobs.Token t = token(src.getType());
+        if (t == null || t.aftershock() <= 0 || !SHAKEN.add(src)) return;
+        var c = event.getExplosion().center();
+        AFTERSHOCKS.add(new Aftershock(src, c.x, c.y, c.z, t.aftershock(), level.getGameTime() + t.aftershockDelay()));
+    }
+
+    static void tickAftershocks(ServerLevel level) {
+        if (AFTERSHOCKS.isEmpty()) return;
+        long now = level.getGameTime();
+        for (var it = AFTERSHOCKS.iterator(); it.hasNext(); ) {
+            Aftershock a = it.next();
+            if (a.source().level() != level || a.at() > now) continue;
+            it.remove();
+            level.explode(a.source(), net.minecraft.world.level.Explosion.getDefaultDamageSource(level, a.source()), null,
+                    a.x(), a.y(), a.z(), a.radius(), false, net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+        }
+    }
+
+    /** For the smoke test: aftershocks still waiting. */
+    public static int pendingAftershocks() {
+        return AFTERSHOCKS.size();
+    }
+
+    /** split=: the token crumbles in a puff of dust with a collapsing sound, and its split token (a baby) takes its place. */
+    static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
+        LivingEntity dead = event.getEntity();
+        TokenMobs.Token t = token(dead.getType());
+        if (t == null || t.split() == null) return;
+        var type = TokenMobRegistry.TYPES.get(t.split());
+        if (type == null) return;
+        double x = dead.getX(), y = dead.getY(), z = dead.getZ();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, x, y + 0.8, z, 12, 0.3, 0.4, 0.3, 0.02);
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState()), x, y + 0.6, z, 24, 0.3, 0.5, 0.3, 0.1);
+        level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.GRAVEL_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 0.6f);
+        Entity e = type.get().create(level, EntitySpawnReason.MOB_SUMMONED);
+        if (!(e instanceof Mob child)) return;
+        child.snapTo(x, y, z, dead.getYRot(), 0);
+        if (dead instanceof Mob m && m.getTarget() != null) child.setTarget(m.getTarget());
+        level.addFreshEntity(child);
     }
 
     /** The token row for an entity type, or null if it isn't a token. */
@@ -105,7 +164,14 @@ public final class TokenMobEvents {
     static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof LivingEntity living)) return;
         TokenMobs.Token t = token(living.getType());
-        if (t == null || t.spawn() == null) return;
+        if (t == null) return;
+        if (t.baby() && living instanceof Mob mob && !mob.isBaby()) mob.setBaby(true);
+        if (living instanceof net.minecraft.world.entity.monster.Creeper creeper) {
+            var c = (io.github.alexlacy.dominion.mixin.CreeperAccessor) creeper;
+            if (t.fuse() > 0) c.dominion$setMaxSwell(t.fuse());
+            if (t.blast() > 0) c.dominion$setExplosionRadius(t.blast());
+        }
+        if (t.spawn() == null) return;
         Holder<MobEffect> effect = effect(t.spawn().id());
         if (effect != null && !living.hasEffect(effect)) {
             living.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, t.spawn().amplifier(), false, false));
@@ -131,7 +197,8 @@ public final class TokenMobEvents {
         TokenMobs.Token t = token(attacker.getType());
         if (t == null) return;
         double m = DominionConfig.TOKEN_MOB_STRENGTH.getAsDouble();
-        if (event.getSource().getDirectEntity() != attacker) m *= t.damage();
+        // Shots and explosions get the damage multiplier too (melee already has it through the attribute).
+        if (event.getSource().getDirectEntity() != attacker || event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) m *= t.damage();
         event.setAmount((float) (event.getAmount() * m));
     }
 

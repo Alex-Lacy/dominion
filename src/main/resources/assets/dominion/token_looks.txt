@@ -8,7 +8,8 @@
 #   drowned: skin, glow, and on its outer layer cloth, weed (and skin)    spider: body, eyes    creeper: body, face
 #   bogged: body
 # ramp maps each pixel's brightness within its group onto the colours, so the shading and detail stay;
-# tint multiplies like the old look. speckle sprinkles a colour over a group (the same pixels every time).
+# tint multiplies like the old look. speckle sprinkles a colour over a group (the same pixels every time);
+# streak does the same in short vertical dashes, like blades of grass.
 # Groups not named keep their vanilla colours. tools/token-looks-preview.py draws a contact sheet.
 # Frozen
 look frost_zombie zombie skin=ramp:2a4a6a,5f8fb8,a9d0ea shirt=ramp:6a7480,b8c4cc,eef4f8 pants=ramp:1c2440,34406c speckle=skin:e8f6ff:60
@@ -22,8 +23,9 @@ look peak_stray stray bone=ramp:5a6068,9aa2aa,dfe6ec speckle=bone:ffffff:50
 look pine_spider spider body=ramp:2a1e14,4a3422,6e5034 speckle=body:3a5a28:50
 look moss_zombie zombie skin=ramp:34402a,5a6a44,8c9c6c shirt=ramp:3a2614,5c3d20,7a5530 pants=ramp:1e2414,3a4026 speckle=skin:9cc04a:80
 look bark_skeleton skeleton bone=tint:8b5a3e speckle=bone:3a2414:60
-look gale_creeper creeper body=ramp:3a4a3a,6a7a6a,a8b4a8 speckle=body:e8eef0:40
+look gale_creeper creeper body=ramp:3d7a2c,74b84e,86b8f6 patch=body:8a8c8e:70 patch=body:f2f6ff:60 speckle=body:ffffff:40
 look gravel_zombie zombie skin=ramp:3a3a38,6c6a66,a09c96 shirt=ramp:4a4644,7c7670,ada69e pants=ramp:2a2828,48464a speckle=skin:2a2a2a:100
+look flint_zombie zombie skin=ramp:202428,454a52,7c848e shirt=ramp:3a3630,5e5850,8a8278 pants=ramp:1a1a1c,323236 speckle=skin:c8ccd4:70
 look thorn_spider spider body=ramp:20301a,3a5028,5a7038 speckle=body:8a6a3a:60
 look dapple_skeleton skeleton bone=tint:9aa870 speckle=bone:d8e8a0:50
 # Temperate
@@ -35,7 +37,7 @@ look birch_skeleton skeleton bone=ramp:9a9a90,d8d8cc,f6f6ee speckle=bone:2a2a26:
 look pale_creeper creeper body=ramp:8a8a80,c8c8bc,f2f2ea speckle=body:2a2a2a:50
 look gloom_zombie zombie skin=ramp:1a1624,33304a,5a5478 shirt=ramp:4a1414,7a2020,a83a30 pants=ramp:141418,26262e speckle=shirt:e0d0c0:40
 look ashen_skeleton skeleton bone=ramp:1c1c1a,4a4a46,8e8c86 speckle=bone:0c0a08:140 speckle=bone:e0602a:30
-look meadow_creeper creeper body=ramp:2a6a1a,5aa830,a8e070 speckle=body:e070c0:30 speckle=body:f0e040:30
+look meadow_creeper creeper body=ramp:2a6a1a,5aa830,a8e070 streak=body:1f5a12:150 streak=body:c8f088:150 speckle=body:e070c0:25 speckle=body:f0e040:25
 look blossom_spider spider body=ramp:5a2a3a,a05a78,e8a0c0 speckle=body:fff0f6:40
 look granite_zombie zombie skin=ramp:5a3428,8a5a48,b88a74 shirt=ramp:5a5a5a,8a8a88,c0bfbb pants=ramp:3a2620,5a3c30 speckle=skin:d0a898:70
 # Wet
@@ -45,12 +47,12 @@ look bamboo_skeleton skeleton bone=tint:8ab040 speckle=bone:5a7a20:50
 look swamp_zombie zombie skin=ramp:2a4a3a,467a5e,70a888 shirt=ramp:2a2418,4a3e2a,6a5a40 pants=ramp:18201a,2e382c speckle=shirt:5a7a2a:100
 look mangrove_bogged bogged body=tint:6a4a34 speckle=body:8a3a28:30
 # Arid
-look dune_husk husk skin=ramp:8a7048,c8ac78,f0dcaa wrap=ramp:4a3218,7a5a30 speckle=skin:fff0c8:50
-look acacia_creeper creeper body=ramp:5a5a1e,948e3a,c8c070 speckle=body:b05a28:40
-look plateau_skeleton skeleton bone=ramp:6e6440,a89a68,d8cca0
+look dune_husk husk skin=ramp:8a7048,c8ac78,f0dcaa wrap=ramp:4a3218,7a5a30 patch=skin:eee2c4:70 streak=skin:f6e6b8:60 rect=8,0,8,8:6a2c1e,a8482c,d47a4a rect=0,8,32,3:6a2c1e,a8482c,d47a4a rect=0,29,16,3:c8b07a,e8d4a0 rect=16,61,16,3:c8b07a,e8d4a0
+look acacia_creeper creeper body=ramp:4a4234,7a6a50,a8987a streak=body:3a2e1c:140 speckle=body:d86a28:45 rect=8,0,8,8:3a5a18,6a8a28,9ab040 rect=0,8,32,2:3a5a18,6a8a28,9ab040
+look plateau_skeleton skeleton bone=ramp:6e6440,a89a68,d8cca0 band=bone:e4d8b0,c0683a,dccca0,a85030:2 streak=dark:c8b060:110 rect=8,0,8,8:4a2214,7a3c22,a85a36 rect=0,8,32,2:4a2214,7a3c22,a85a36
 look dust_spider spider body=ramp:5a4a32,948060,c8b48c
-look terracotta_zombie zombie skin=ramp:6a2a14,a04a24,d07a44 shirt=ramp:8a3a14,c0602a,e09050 pants=ramp:3a2418,5a3a28 speckle=skin:e8c090:40
-look mesa_creeper creeper body=ramp:5a2410,9a4020,d0703a speckle=body:e8c8a0:50
+look terracotta_zombie zombie skin=ramp:6a2a14,a04a24,d07a44 shirt=ramp:8a3a14,c0602a,e09050 pants=ramp:3a2418,5a3a28 band=shirt:c0602a,e0b060,2a7a7a,e0b060:2 patch=shirt:2a7a7a:80 streak=skin:4a1a0c:60 patch=skin:5a2010:50 speckle=skin:e8c090:30
+look mesa_creeper creeper body=ramp:5a2410,9a4020,d0703a band=body:9a4020,c0602a,d8a060,7a3018,b05030:2 streak=body:4a7a2a:30 speckle=body:6a4a2a:30
 look ochre_skeleton skeleton bone=ramp:7a4a1a,b8782c,e8b050 speckle=bone:8a3a1a:50
 # Seas
 look coral_drowned drowned skin=ramp:6a2a2a,b0504a,f08a70 glow=ramp:ffd040,fff0a0 cloth=ramp:5a3a20,a07040,e0c080 weed=ramp:c03050,ff7090

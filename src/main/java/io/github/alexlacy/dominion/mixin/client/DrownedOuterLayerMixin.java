@@ -16,7 +16,7 @@ abstract class DrownedOuterLayerMixin {
             at = @At(value = "INVOKE", target = "coloredCutoutModelCopyLayerRender(Lnet/minecraft/client/model/Model;Lnet/minecraft/resources/Identifier;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;II)V"))
     private void dominion$tokenOuterLayer(Args args) {
         if (args.get(5) instanceof TokenMobRenderers.TokenDrownedState s) {
-            Identifier own = TokenTextures.outer(s.token);
+            Identifier own = s.isBaby ? TokenTextures.outerBaby(s.token) : TokenTextures.outer(s.token);
             if (own != null) args.set(1, own);
         }
     }

@@ -60,6 +60,7 @@
   "entity.dominion.dune_husk": "Dune Husk",
   "entity.dominion.dust_spider": "Dust Spider",
   "entity.dominion.field_zombie": "Field Zombie",
+  "entity.dominion.flint_zombie": "Flint Zombie",
   "entity.dominion.frost_zombie": "Frost Zombie",
   "entity.dominion.gale_creeper": "Gale Creeper",
   "entity.dominion.glacier_zombie": "Glacier Zombie",
@@ -100,10 +101,12 @@
   "item.dominion.brine_drowned_spawn_egg": "Brine Drowned Spawn Egg",
   "item.dominion.coral_drowned_spawn_egg": "Coral Drowned Spawn Egg",
   "item.dominion.dapple_skeleton_spawn_egg": "Dapple Skeleton Spawn Egg",
+  "item.dominion.dowsing_rod": "Dowsing Rod",
   "item.dominion.drift_skeleton_spawn_egg": "Drift Skeleton Spawn Egg",
   "item.dominion.dune_husk_spawn_egg": "Dune Husk Spawn Egg",
   "item.dominion.dust_spider_spawn_egg": "Dust Spider Spawn Egg",
   "item.dominion.field_zombie_spawn_egg": "Field Zombie Spawn Egg",
+  "item.dominion.flint_zombie_spawn_egg": "Flint Zombie Spawn Egg",
   "item.dominion.founding_stone": "Founding Stone",
   "item.dominion.frost_zombie_spawn_egg": "Frost Zombie Spawn Egg",
   "item.dominion.gale_creeper_spawn_egg": "Gale Creeper Spawn Egg",
@@ -137,6 +140,5 @@
   "item.dominion.tide_drowned_spawn_egg": "Tide Drowned Spawn Egg",
   "item.dominion.treaty": "Treaty",
   "item.dominion.vine_zombie_spawn_egg": "Vine Zombie Spawn Egg",
-  "itemGroup.dominion": "Dominion",
-  "item.dominion.dowsing_rod": "Dowsing Rod"
+  "itemGroup.dominion": "Dominion"
 }

@@ -75,7 +75,7 @@ public final class VictoryPoints {
         state = s.overworld().getDataStorage().computeIfAbsent(ScoreState.TYPE);
         Set<String> biomes = plan.allBiomes();
         Set<String> tokens = new HashSet<>();
-        for (TokenMobs.Token t : TokenMobRegistry.TABLE.tokens()) if (biomes.contains(t.biome())) tokens.add(t.id());
+        for (TokenMobs.Token t : TokenMobRegistry.TABLE.naturalTokens()) if (biomes.contains(t.biome())) tokens.add(t.id());
         worldTokens = Set.copyOf(tokens);
         Set<Integer> land = new HashSet<>();
         plan.regions().forEach(r -> land.add(r.index()));
@@ -217,7 +217,7 @@ public final class VictoryPoints {
     private static void onDeath(LivingDeathEvent event) {
         if (!active() || !(event.getSource().getEntity() instanceof ServerPlayer p)) return;
         TokenMobs.Token t = TokenMobEvents.token(event.getEntity().getType());
-        if (t == null || !state.kill(p.getUUID(), t.id())) return;
+        if (t == null || !t.natural() || !state.kill(p.getUUID(), t.id())) return;
         int have = 0;
         for (String k : state.kills(p.getUUID())) if (worldTokens.contains(k)) have++;
         p.sendSystemMessage(Component.literal("Trophy: " + t.id().replace('_', ' ') + " (" + have + " of " + worldTokens.size() + " token mobs in this world).").withStyle(net.minecraft.ChatFormatting.GOLD));

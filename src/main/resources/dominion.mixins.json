@@ -13,7 +13,8 @@
     "PortalForcerMixin",
     "RaidsMixin",
     "RandomSpreadStructurePlacementMixin",
-    "AbstractSpreadingStructurePlacementMixin"
+    "AbstractSpreadingStructurePlacementMixin",
+    "CreeperAccessor"
   ],
   "client": [
     "client.DrownedOuterLayerMixin"

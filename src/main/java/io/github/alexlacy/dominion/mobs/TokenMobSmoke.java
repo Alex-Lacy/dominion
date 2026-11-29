@@ -25,7 +25,7 @@ public final class TokenMobSmoke {
         List<String> bad = new ArrayList<>();
         int swapped = 0, biomesFound = 0;
         BlockPos rig = new BlockPos(0, level.getMaxY() - 20, 0);
-        for (TokenMobs.Token t : TokenMobRegistry.TABLE.tokens()) {
+        for (TokenMobs.Token t : TokenMobRegistry.TABLE.naturalTokens()) {
             EntityType<?> type = TokenMobRegistry.TYPES.get(t.id()).get();
             EntityType<?> base = TokenMobRegistry.baseType(t.base());
             var e = type.create(level, EntitySpawnReason.COMMAND);
@@ -76,6 +76,40 @@ public final class TokenMobSmoke {
             else bad.add(t.id() + " swap failed");
             if (token != null) token.discard();
         }
+        // A token with split= crumbles into its split token, a baby, when it dies.
+        String split = "none";
+        for (TokenMobs.Token t : TokenMobRegistry.TABLE.tokens()) {
+            if (t.split() == null) continue;
+            var e = TokenMobRegistry.TYPES.get(t.id()).get().create(level, EntitySpawnReason.COMMAND);
+            if (!(e instanceof Mob parent)) continue;
+            parent.snapTo(rig.getX() + 0.5, rig.getY(), rig.getZ() + 0.5, 0, 0);
+            parent.setNoAi(true);
+            level.addFreshEntity(parent);
+            parent.hurtServer(level, level.damageSources().genericKill(), Float.MAX_VALUE);
+            var childType = TokenMobRegistry.TYPES.get(t.split()).get();
+            var kids = level.getEntities(childType, new net.minecraft.world.phys.AABB(rig).inflate(3), x -> true);
+            boolean babyOk = kids.size() == 1 && kids.get(0) instanceof Mob kid && kid.isBaby();
+            split = t.id() + " -> " + kids.size() + " " + t.split() + (babyOk ? " (baby)" : "");
+            if (!babyOk) bad.add(t.id() + " didn't split into one baby " + t.split());
+            kids.forEach(net.minecraft.world.entity.Entity::discard);
+            parent.discard();
+        }
+        // aftershock=: a token creeper's blast schedules a smaller one.
+        String shock = "none";
+        for (TokenMobs.Token t : TokenMobRegistry.TABLE.tokens()) {
+            if (t.aftershock() <= 0) continue;
+            var c = TokenMobRegistry.TYPES.get(t.id()).get().create(level, EntitySpawnReason.COMMAND);
+            if (c == null) continue;
+            c.snapTo(rig.getX() + 0.5, rig.getY(), rig.getZ() + 0.5, 0, 0);
+            int before = TokenMobEvents.pendingAftershocks();
+            level.explode(c, net.minecraft.world.level.Explosion.getDefaultDamageSource(level, c), null, c.getX(), c.getY(), c.getZ(), 1f, false,
+                    net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+            boolean queued = TokenMobEvents.pendingAftershocks() == before + 1;
+            shock = t.id() + (queued ? " queued an aftershock" : " queued nothing");
+            if (!queued) bad.add(t.id() + " queued no aftershock");
+        }
+        out.append("token mobs: aftershock ").append(shock).append('\n');
+        out.append("token mobs: split ").append(split).append('\n');
         out.append(String.format("token mobs: %d types, %d biomes found in this world, %d natural spawns swapped; problems: %s%n",
                 TokenMobRegistry.TABLE.tokens().size(), biomesFound, swapped, bad.isEmpty() ? "none" : bad));
         return bad.isEmpty() && TokenMobRegistry.TABLE.tokens().size() >= 40 && swapped > 0;
