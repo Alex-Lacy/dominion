@@ -80,22 +80,27 @@ public final class TokenMobEvents {
 
     /** split=: the token crumbles in a puff of dust with a collapsing sound, and its split token (a baby) takes its place. */
     static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
-        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
-        LivingEntity dead = event.getEntity();
+        if (event.getEntity().level() instanceof ServerLevel level) split(level, event.getEntity());
+    }
+
+    /** The split-off for a dying token (puff, sound, and the baby added to the world), or null if it has none. */
+    public static @Nullable Mob split(ServerLevel level, LivingEntity dead) {
         TokenMobs.Token t = token(dead.getType());
-        if (t == null || t.split() == null) return;
+        if (t == null || t.split() == null) return null;
         var type = TokenMobRegistry.TYPES.get(t.split());
-        if (type == null) return;
+        if (type == null) return null;
         double x = dead.getX(), y = dead.getY(), z = dead.getZ();
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, x, y + 0.8, z, 12, 0.3, 0.4, 0.3, 0.02);
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                 net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState()), x, y + 0.6, z, 24, 0.3, 0.5, 0.3, 0.1);
         level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.GRAVEL_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 0.6f);
         Entity e = type.get().create(level, EntitySpawnReason.MOB_SUMMONED);
-        if (!(e instanceof Mob child)) return;
+        if (!(e instanceof Mob child)) return null;
         child.snapTo(x, y, z, dead.getYRot(), 0);
+        if (t.baby() || token(child.getType()) != null && token(child.getType()).baby()) child.setBaby(true);
         if (dead instanceof Mob m && m.getTarget() != null) child.setTarget(m.getTarget());
         level.addFreshEntity(child);
+        return child;
     }
 
     /** The token row for an entity type, or null if it isn't a token. */

@@ -85,13 +85,11 @@ public final class TokenMobSmoke {
             parent.snapTo(rig.getX() + 0.5, rig.getY(), rig.getZ() + 0.5, 0, 0);
             parent.setNoAi(true);
             level.addFreshEntity(parent);
-            parent.hurtServer(level, level.damageSources().genericKill(), Float.MAX_VALUE);
-            var childType = TokenMobRegistry.TYPES.get(t.split()).get();
-            var kids = level.getEntities(childType, new net.minecraft.world.phys.AABB(rig).inflate(3), x -> true);
-            boolean babyOk = kids.size() == 1 && kids.get(0) instanceof Mob kid && kid.isBaby();
-            split = t.id() + " -> " + kids.size() + " " + t.split() + (babyOk ? " (baby)" : "");
-            if (!babyOk) bad.add(t.id() + " didn't split into one baby " + t.split());
-            kids.forEach(net.minecraft.world.entity.Entity::discard);
+            Mob kid = TokenMobEvents.split(level, parent);
+            boolean babyOk = kid != null && kid.getType() == TokenMobRegistry.TYPES.get(t.split()).get() && kid.isBaby();
+            split = t.id() + " -> " + (kid == null ? "nothing" : t.split() + (kid.isBaby() ? " (baby)" : " (grown)"));
+            if (!babyOk) bad.add(t.id() + " didn't split into a baby " + t.split());
+            if (kid != null) kid.discard();
             parent.discard();
         }
         // aftershock=: a token creeper's blast schedules a smaller one.
