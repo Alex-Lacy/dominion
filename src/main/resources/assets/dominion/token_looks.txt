@@ -34,7 +34,7 @@ look pollen_spider spider body=ramp:3a2a08,8a6a10,d8b030 speckle=body:1a1408:80
 look birch_skeleton skeleton bone=ramp:9a9a90,d8d8cc,f6f6ee speckle=bone:2a2a26:80
 look pale_creeper creeper body=ramp:8a8a80,c8c8bc,f2f2ea speckle=body:2a2a2a:50
 look gloom_zombie zombie skin=ramp:1a1624,33304a,5a5478 shirt=ramp:4a1414,7a2020,a83a30 pants=ramp:141418,26262e speckle=shirt:e0d0c0:40
-look ashen_skeleton skeleton bone=ramp:4e544e,868c84,c0c6bc speckle=bone:6a7468:60
+look ashen_skeleton skeleton bone=ramp:1c1c1a,4a4a46,8e8c86 speckle=bone:0c0a08:140 speckle=bone:e0602a:30
 look meadow_creeper creeper body=ramp:2a6a1a,5aa830,a8e070 speckle=body:e070c0:30 speckle=body:f0e040:30
 look blossom_spider spider body=ramp:5a2a3a,a05a78,e8a0c0 speckle=body:fff0f6:40
 look granite_zombie zombie skin=ramp:5a3428,8a5a48,b88a74 shirt=ramp:5a5a5a,8a8a88,c0bfbb pants=ramp:3a2620,5a3c30 speckle=skin:d0a898:70

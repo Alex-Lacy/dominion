@@ -40,7 +40,7 @@ token pollen_spider minecraft:flower_forest spider e090c0 hp=1.2 hit=poison:1:2 
 token birch_skeleton minecraft:birch_forest skeleton c0c888 hp=1.2 speed=1.15
 token pale_creeper minecraft:old_growth_birch_forest creeper d0b0f0 hp=1.5 knockback=0.4 scale=1.15
 token gloom_zombie minecraft:dark_forest zombie 404058 hp=1.3 hit=darkness:1:3
-token ashen_skeleton minecraft:pale_garden skeleton 707078 hp=1.2 hit=weakness:1:5
+token ashen_skeleton minecraft:pale_garden skeleton 707078 hp=1.2 hit=weakness:1:5 spawn=fire_resistance:1
 token meadow_creeper minecraft:meadow creeper 90d060 hp=1.2 speed=1.3 scale=0.8
 token blossom_spider minecraft:cherry_grove spider f0a0c0 hp=1.2 speed=1.25 scale=1.3
 token granite_zombie minecraft:stony_peaks zombie 9a6a5a hp=1.4 armor=6 knockback=0.7
