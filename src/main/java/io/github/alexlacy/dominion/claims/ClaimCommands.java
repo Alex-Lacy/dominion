@@ -73,7 +73,7 @@ public final class ClaimCommands {
         CellPos cell = Claims.cellAt(p.blockPosition());
         UUID owner = Claims.owner(cell);
         ClaimSurvey.CellInfo info = Claims.session().survey().cell(cell);
-        String where = "§6Cell " + cell.x() + ", " + cell.z() + " §7(" + Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "") + ")";
+        String where = "§6Cell " + cell.x() + ", " + cell.z() + " §7(" + ClaimTable.mix(info) + (info.coastal() ? ", coast" : "") + ")";
         if (owner != null) {
             String who = owner.equals(p.getUUID()) ? "§ayours" : "§cowned by " + Claims.nameOf(owner);
             s.sendSuccess(() -> Component.literal(where + "§7 is " + who + "§7."), false);

@@ -70,6 +70,15 @@ public final class ClaimTable {
     }
 
     /** The map centred on a cell. table is the table it was opened from, or null. */
+    /** The cell's main biome, and a second one when it covers a fifth of the cell or more ("dark forest + stony peaks"). */
+    static String mix(io.github.alexlacy.dominion.planner.ClaimSurvey.CellInfo info) {
+        int total = info.biomes().values().stream().mapToInt(Integer::intValue).sum();
+        var sorted = info.biomes().entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).toList();
+        String main = Claims.shortName(info.mainBiome());
+        if (sorted.size() > 1 && total > 0 && sorted.get(1).getValue() * 5 >= total) return main + " + " + Claims.shortName(sorted.get(1).getKey());
+        return main;
+    }
+
     public static ClaimMapPayload view(ServerPlayer p, CellPos centre, @Nullable BlockPos table, CellPos selected, String note) {
         var s = Claims.session();
         if (s == null) throw new IllegalStateException("not a Dominion world");
@@ -82,7 +91,7 @@ public final class ClaimTable {
             for (int dx = -RADIUS; dx <= RADIUS; dx++) {
                 CellPos c = new CellPos(centre.x() + dx, centre.z() + dz);
                 var info = s.survey().cell(c);
-                String biome = Claims.shortName(info.mainBiome()) + (info.coastal() ? ", coast" : "");
+                String biome = mix(info) + (info.coastal() ? ", coast" : "");
                 UUID owner = map.owner(c).orElse(null);
                 byte kind;
                 String detail;
@@ -113,10 +122,10 @@ public final class ClaimTable {
                 }
                 // What grows and breeds there (and its ore), so nobody has to walk to each cell and type /claim.
                 if (kind != ClaimMapPayload.SEA) {
-                    String place = io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(p.level(), (c.x() + 0.5) * cb, (c.z() + 0.5) * cb);
+                    String place = io.github.alexlacy.dominion.scarcity.GrowthRules.describeCell(p.level(), info.biomes(),
+                            (double) c.x() * cb, (double) c.z() * cb, (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1);
                     if (place != null) {
-                        int dot = place.indexOf(". ");
-                        detail += (detail.isEmpty() ? "" : "\n") + "§7" + (dot > 0 ? place.substring(dot + 2) : place);
+                        for (String line : place.split("\n")) detail += (detail.isEmpty() ? "" : "\n") + "§7" + line;
                     }
                 }
                 // Strongholds aren't marked: whoever owns the land finds out with eyes of ender, like everyone else.

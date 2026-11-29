@@ -32,6 +32,12 @@ public final class HomeLocator {
         return new Place(biome, b.band());
     }
 
+    /** The home for a biome id the preset lists, or null (rivers, beaches: their ground takes the region's home). */
+    public @org.jspecify.annotations.Nullable Place placeOf(String biome) {
+        Economy.Biome b = economy.biome(biome);
+        return b == null ? null : new Place(biome, b.band());
+    }
+
     public boolean isHome(List<String> homes, double x, double z) {
         if (homes == null) return true;
         Place p = at(x, z);
