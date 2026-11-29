@@ -4,9 +4,4 @@ net/minecraft/client/renderer/entity/layers/RenderLayer
 grep:net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer:public|Identifier
 find:ModifyExpressionValue
 grep:net/minecraft/client/renderer/entity/EntityRenderer:createRenderState|extractRenderState
-find:RenderPipelines
-method:net/minecraft/client/renderer/rendertype/RenderTypes:dragonRays
-method:net/minecraft/client/renderer/rendertype/RenderTypes:lightning
-method:net/minecraft/client/renderer/rendertype/RenderTypes:debugQuads
-clinit:com/mojang/blaze3d/pipeline/RenderPipeline:DRAGON_RAYS|LIGHTNING|DEBUG_QUADS|DepthWrite|withDepth|VertexFormat|Mode|putstatic
-clinit:net/minecraft/client/renderer/RenderPipelines:DRAGON_RAYS|LIGHTNING|DEBUG_QUADS|DepthWrite|withDepth|VertexFormat|Mode|putstatic
+clinit:net/minecraft/client/renderer/RenderPipelines:.
