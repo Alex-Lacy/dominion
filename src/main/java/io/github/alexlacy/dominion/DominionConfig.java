@@ -135,10 +135,6 @@ public final class DominionConfig {
             .comment("Hours of the defender's online time a siege camp needs to take its cell.")
             .defineInRange("siegeHours", 1, 1, 48);
 
-    public static final ModConfigSpec.BooleanValue REFOUND = BUILDER
-            .comment("May a player give up their first territory once with /claim refound, while they own only the 9 founding cells, and found again elsewhere?")
-            .define("refound", true);
-
     public static final ModConfigSpec.IntValue STARTER_DIRT = BUILDER
             .comment("Dirt a new player gets with their Founding Stone, to climb out of holes in the wilderness (where natural blocks can't be broken).")
             .defineInRange("starterDirt", 32, 0, 64);

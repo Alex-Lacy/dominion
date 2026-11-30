@@ -44,17 +44,6 @@ public final class ClaimCommands {
                     }
                     return 1;
                 }))
-                .then(Commands.literal("refound").executes(c -> {
-                    var p = c.getSource().getPlayerOrException();
-                    String why = Claims.refound(p);
-                    if (why != null) {
-                        c.getSource().sendFailure(Component.literal(why));
-                        return 0;
-                    }
-                    c.getSource().sendSuccess(() -> Component.literal("Your territory is wilderness again and you have a new Founding Stone. "
-                            + "Use it where you'd rather live. You can only do this once.").withStyle(net.minecraft.ChatFormatting.YELLOW), false);
-                    return 1;
-                }))
                 .then(Commands.literal("colour")
                         .executes(ClaimCommands::colour)
                         .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())

@@ -200,14 +200,13 @@ public final class Claims {
     public static @Nullable String refound(ServerPlayer player) {
         Session s = session;
         if (s == null) return "Claims only work in a Dominion world.";
-        if (!io.github.alexlacy.dominion.DominionConfig.REFOUND.getAsBoolean()) return "Refounding is switched off on this server (refound in the config).";
         UUID me = player.getUUID();
+        String who = player.getName().getString();
         var cells = s.state().map().cellsOf(me);
-        if (cells.isEmpty()) return "You haven't founded a territory yet.";
-        if (s.state().hasRefounded(me)) return "You've already moved your territory once.";
+        if (cells.isEmpty()) return who + " hasn't founded a territory yet.";
         for (CellPos c : cells) {
             var a = s.state().anchorOf(c);
-            if (a == null || !a.home) return "You can only move your territory before you buy, win or found any other land. You own more than the founding cells now.";
+            if (a == null || !a.home) return who + " owns more than the founding cells now (bought, won or outpost land), so their territory can't be moved.";
         }
         var level = player.level().getServer().overworld();
         for (var a : s.state().anchors()) {
