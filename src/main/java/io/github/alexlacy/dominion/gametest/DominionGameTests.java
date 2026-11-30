@@ -58,6 +58,9 @@ public final class DominionGameTests {
         add(event, env, "outsider_cannot_break_in_claim", DominionGameTests::outsiderCannotBreak);
         add(event, env, "explosions_spare_claims", DominionGameTests::explosionsSpareClaims);
         add(event, env, "mobs_cannot_grief_claims", DominionGameTests::mobsCannotGrief);
+        add(event, env, "keepers_break_all_but_unbreakable", KeeperGameTests::breakAllButUnbreakable);
+        add(event, env, "keeper_of_the_void_cannot_be_hurt", KeeperGameTests::voidCannotBeHurt);
+        add(event, env, "keeper_of_the_sea_doubles", KeeperGameTests::seaDoubles);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -144,7 +147,7 @@ public final class DominionGameTests {
         }
     }
 
-    private static void check(GameTestHelper helper, boolean ok, String message) {
+    static void check(GameTestHelper helper, boolean ok, String message) {
         if (!ok) {
             throw helper.assertionException(Component.literal(message));
         }

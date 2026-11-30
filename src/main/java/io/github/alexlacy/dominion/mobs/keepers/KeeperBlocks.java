@@ -9,14 +9,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /** Keepers pass through the world: every block they touch goes, except bedrock and other unbreakable blocks. */
-final class KeeperBlocks {
+public final class KeeperBlocks {
     private KeeperBlocks() {}
 
     /** Most blocks cleared in one tick, so a keeper ploughing through a mountain can't stall the server. */
     private static final int MAX_PER_TICK = 256;
 
     /** Whether a keeper may break this block: anything a player could break in survival. */
-    static boolean breakable(ServerLevel level, BlockPos pos, BlockState state) {
+    public static boolean breakable(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.isAir() || state.liquid()) return false;
         // Bedrock, barriers, end portal frames, command blocks, reinforced deepslate: all have a destroy speed below 0.
         return state.getDestroySpeed(level, pos) >= 0;
@@ -26,7 +26,7 @@ final class KeeperBlocks {
      * Clears the blocks in the entity's box (grown by grow), dropping nothing. A waterlogged block leaves its
      * water. One crunch per tick at most, no particles. Returns how many went.
      */
-    static int clear(ServerLevel level, Entity keeper, double grow) {
+    public static int clear(ServerLevel level, Entity keeper, double grow) {
         AABB box = keeper.getBoundingBox().inflate(grow);
         int minY = Math.max(level.getMinY(), (int) Math.floor(box.minY));
         int maxY = Math.min(level.getMaxY(), (int) Math.floor(box.maxY));
