@@ -27,6 +27,7 @@ public class Dominion {
         boolean setup = ServerSetup.applies(dist.isDedicatedServer());
         boolean firstStart = setup && ServerSetup.firstStart(game);
         container.registerConfig(ModConfig.Type.SYNCED, DominionConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SYNCED, io.github.alexlacy.dominion.mobs.keepers.KeeperConfig.SPEC, "dominion-keepers.toml");
         container.registerConfig(ModConfig.Type.STARTUP, WorldgenConfig.SPEC, "dominion-worldgen.toml");
         if (setup && ServerSetup.prepare(game, firstStart)) ServerSetup.stopForSettings(game);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
@@ -42,6 +43,7 @@ public class Dominion {
         io.github.alexlacy.dominion.mobs.TokenMobRegistry.register(modBus);
         DominionTab.register(modBus);
         io.github.alexlacy.dominion.mobs.TokenMobEvents.register(NeoForge.EVENT_BUS);
+        io.github.alexlacy.dominion.mobs.keepers.Keepers.register(modBus, NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.log.PlaytestLog.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.score.VictoryPoints.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.diet.Nutrition.register(NeoForge.EVENT_BUS);

@@ -1,0 +1,164 @@
+package io.github.alexlacy.dominion.client;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import io.github.alexlacy.dominion.Dominion;
+import io.github.alexlacy.dominion.mobs.keepers.KeeperOfTheSea;
+import io.github.alexlacy.dominion.mobs.keepers.KeeperRegistry;
+import java.io.InputStream;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.WitherBossRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.WitherRenderState;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The keepers' looks. The Keeper of the Void is the wither's model with the wither's texture recoloured into
+ * void blacks and violets when resources load (nothing of vanilla's art ships; a plain dark tint if that
+ * fails). The Keeper of the Sea has its own model and texture.
+ */
+@EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
+public final class KeeperRenderers {
+    private KeeperRenderers() {}
+
+    private static final Identifier SEA_TEXTURE = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/entity/keeper_of_the_sea.png");
+    private static final Identifier VOID_TEXTURE = Identifier.fromNamespaceAndPath(Dominion.MODID, "keeper/keeper_of_the_void");
+    private static volatile boolean voidMade;
+
+    /** Blocks the sea keeper is drawn per model unit: 72 units nose to fluke makes it about 20 blocks long. */
+    static final float SEA_SCALE = 4.6f;
+
+    @SubscribeEvent
+    static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(KeeperOfTheSeaModel.LAYER, KeeperOfTheSeaModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(KeeperRegistry.KEEPER_OF_THE_VOID.get(), VoidRenderer::new);
+        event.registerEntityRenderer(KeeperRegistry.KEEPER_OF_THE_SEA.get(), SeaRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void onReloadListeners(AddClientReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(Dominion.MODID, "keeper_textures"), (ResourceManagerReloadListener) KeeperRenderers::makeVoidTexture);
+    }
+
+    static final class VoidRenderer extends WitherBossRenderer {
+        VoidRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public Identifier getTextureLocation(WitherRenderState state) {
+            return voidMade ? VOID_TEXTURE : super.getTextureLocation(state);
+        }
+
+        @Override
+        protected int getModelTint(WitherRenderState state) {
+            return voidMade ? 0xFFFFFFFF : 0xFF2A2040;
+        }
+    }
+
+    static final class SeaRenderer extends MobRenderer<KeeperOfTheSea, LivingEntityRenderState, KeeperOfTheSeaModel> {
+        SeaRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx, new KeeperOfTheSeaModel(ctx.bakeLayer(KeeperOfTheSeaModel.LAYER)), 2.5f);
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new LivingEntityRenderState();
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return SEA_TEXTURE;
+        }
+
+        @Override
+        protected void scale(LivingEntityRenderState state, PoseStack pose) {
+            pose.scale(SEA_SCALE, SEA_SCALE, SEA_SCALE);
+        }
+
+        /** Turns with its heading, and pitches nose up or down about the middle of its body. */
+        @Override
+        protected void setupRotations(LivingEntityRenderState state, PoseStack pose, float bodyRot, float entityScale) {
+            super.setupRotations(state, pose, bodyRot, entityScale);
+            float mid = 7.0f / 16.0f * SEA_SCALE;
+            pose.translate(0.0f, mid, 0.0f);
+            pose.rotateDegrees(Axis.XP, -state.xRot);
+            pose.translate(0.0f, -mid, 0.0f);
+        }
+
+        /** The model is far bigger than its hitbox: don't cull it while any of it could be on screen. */
+        @Override
+        protected AABB getBoundingBoxForCulling(KeeperOfTheSea entity, float partialTick) {
+            return entity.getBoundingBox().inflate(14.0);
+        }
+    }
+
+    /** Recolours the wither's texture: dark pixels to void black, mid tones to deep violet, the brightest (eyes, ribs) pale. */
+    static void makeVoidTexture(ResourceManager resources) {
+        try (InputStream in = resources.open(Identifier.withDefaultNamespace("textures/entity/wither/wither.png")); NativeImage src = NativeImage.read(in)) {
+            int w = src.getWidth(), h = src.getHeight();
+            NativeImage out = new NativeImage(w, h, false);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    out.setPixel(x, y, voidColour(src.getPixel(x, y)));
+                }
+            }
+            DynamicTexture tex = new DynamicTexture(() -> "Dominion keeper of the void", out);
+            tex.upload();
+            Minecraft.getInstance().getTextureManager().register(VOID_TEXTURE, tex);
+            voidMade = true;
+        } catch (Exception e) {
+            voidMade = false;
+            Dominion.LOGGER.warn("Could not make the Keeper of the Void's texture, tinting the wither's: {}", e.toString());
+        }
+    }
+
+    /** ARGB in, ARGB out. */
+    static int voidColour(int argb) {
+        int a = argb >>> 24;
+        if (a == 0) return argb;
+        int r = (argb >> 16) & 0xff, g = (argb >> 8) & 0xff, b = argb & 0xff;
+        float v = Math.max(r, Math.max(g, b)) / 255.0f;
+        int[] c;
+        if (v > 0.75f) {
+            c = lerp(0x9C8AD0, 0xE6DEFF, (v - 0.75f) / 0.25f);
+        } else if (v > 0.3f) {
+            c = lerp(0x1E1236, 0x4A2E7A, (v - 0.3f) / 0.45f);
+        } else {
+            c = lerp(0x040307, 0x1E1236, v / 0.3f);
+        }
+        return (a << 24) | (c[0] << 16) | (c[1] << 8) | c[2];
+    }
+
+    private static int[] lerp(int from, int to, float t) {
+        t = Math.max(0, Math.min(1, t));
+        int[] c = new int[3];
+        for (int i = 0; i < 3; i++) {
+            int shift = 16 - 8 * i;
+            int f = (from >> shift) & 0xff, e = (to >> shift) & 0xff;
+            c[i] = Math.round(f + (e - f) * t);
+        }
+        return c;
+    }
+
+    static @Nullable Identifier voidTexture() {
+        return voidMade ? VOID_TEXTURE : null;
+    }
+}

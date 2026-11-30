@@ -1,0 +1,56 @@
+package io.github.alexlacy.dominion.mobs.keepers;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+/** Keepers pass through the world: every block they touch goes, except bedrock and other unbreakable blocks. */
+final class KeeperBlocks {
+    private KeeperBlocks() {}
+
+    /** Most blocks cleared in one tick, so a keeper ploughing through a mountain can't stall the server. */
+    private static final int MAX_PER_TICK = 256;
+
+    /** Whether a keeper may break this block: anything a player could break in survival. */
+    static boolean breakable(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.isAir() || state.liquid()) return false;
+        // Bedrock, barriers, end portal frames, command blocks, reinforced deepslate: all have a destroy speed below 0.
+        return state.getDestroySpeed(level, pos) >= 0;
+    }
+
+    /**
+     * Clears the blocks in the entity's box (grown by grow), dropping nothing. A waterlogged block leaves its
+     * water. One crunch per tick at most, no particles. Returns how many went.
+     */
+    static int clear(ServerLevel level, Entity keeper, double grow) {
+        AABB box = keeper.getBoundingBox().inflate(grow);
+        int minY = Math.max(level.getMinY(), (int) Math.floor(box.minY));
+        int maxY = Math.min(level.getMaxY(), (int) Math.floor(box.maxY));
+        int broken = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = (int) Math.floor(box.minX); x <= (int) Math.floor(box.maxX); x++) {
+            for (int z = (int) Math.floor(box.minZ); z <= (int) Math.floor(box.maxZ); z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    pos.set(x, y, z);
+                    if (!level.isLoaded(pos)) continue;
+                    BlockState state = level.getBlockState(pos);
+                    if (!breakable(level, pos, state)) continue;
+                    level.removeBlock(pos, false);
+                    if (++broken >= MAX_PER_TICK) return finish(level, keeper, broken);
+                }
+            }
+        }
+        return finish(level, keeper, broken);
+    }
+
+    private static int finish(ServerLevel level, Entity keeper, int broken) {
+        if (broken > 0 && keeper.tickCount % 4 == 0) {
+            level.playSound(null, keeper.getX(), keeper.getY(), keeper.getZ(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 0.6f, 0.5f);
+        }
+        return broken;
+    }
+}
