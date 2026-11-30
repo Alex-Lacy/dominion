@@ -100,7 +100,8 @@ public final class ClaimTable {
                 String detail;
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
-                    detail = owner.equals(me) ? "§7Your land." : "§7Owned by §f" + Claims.nameOf(owner) + "§7 (" + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ").";
+                    // The panel's heading already says whose it is ("Yours", "Ann's land"): no second line saying the same.
+                    detail = owner.equals(me) ? "" : "§7Their colour: " + io.github.alexlacy.dominion.core.PlayerColours.name(s.state().colour(owner)) + ".";
                 } else if (!info.claimable() && !s.quotes().openSea()) {
                     kind = ClaimMapPayload.SEA;
                     detail = "§9Open sea can't be claimed.";
