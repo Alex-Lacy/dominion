@@ -16,7 +16,7 @@
   "dominion.configuration.claimProtection": "Claim protection",
   "dominion.configuration.dietFoodOverrides": "Food group overrides",
   "dominion.configuration.fixedRegionSize": "Fixed region size",
-  "dominion.configuration.foundingGapScale": "Distance between territories (scale)",
+  "dominion.configuration.foundingGapCells": "Wilderness cells between territories",
   "dominion.configuration.landFraction": "Land fraction",
   "dominion.configuration.nutrition": "Nutritional variety",
   "dominion.configuration.offlineDecay": "Offline decay",

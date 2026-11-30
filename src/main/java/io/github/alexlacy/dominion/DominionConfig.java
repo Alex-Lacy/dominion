@@ -170,10 +170,10 @@ public final class DominionConfig {
                     "Groups: grain, vegetable, fruit, meat, fish, sweet, none. Foods not in the table or these are classed by their c:foods tags, or ignored.")
             .define("dietFoodOverrides", "");
 
-    public static final ModConfigSpec.DoubleValue FOUNDING_GAP_SCALE = BUILDER
-            .comment("Multiplies the minimum distance between territories (a new start or outpost to anyone else's land). The world picks the base",
-                    "from its size, about 5 cells; raise this when fewer people play than the world was made for, so starts spread out.")
-            .defineInRange("foundingGapScale", 1.0, 0.5, 4.0);
+    public static final ModConfigSpec.IntValue FOUNDING_GAP = BUILDER
+            .comment("Cells of wilderness that must lie between a new start (or outpost) and anyone else's land.",
+                    "0 = let the world pick from its size (about 4).")
+            .defineInRange("foundingGapCells", 3, 0, 20);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

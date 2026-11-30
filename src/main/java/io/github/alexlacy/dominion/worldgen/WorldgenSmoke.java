@@ -282,8 +282,20 @@ public final class WorldgenSmoke {
         java.util.List<io.github.alexlacy.dominion.planner.Region> spots = new java.util.ArrayList<>();
         for (var r : plan.regions()) {
             var info = session.survey().cell(grid.cellOfBlock((int) r.x(), (int) r.z()));
-            if (info.claimable() && info.landShare() >= 0.9) spots.add(r);
+            if (info.claimable() && info.landShare() >= 0.9 && !io.github.alexlacy.dominion.claims.Claims.tooRich(grid.cellOfBlock((int) r.x(), (int) r.z()))) spots.add(r);
         }
+        // How many land cells are too rich to found on (two vein centres in their 3 x 3 block).
+        int rich = 0, land = 0;
+        for (var r : plan.regions()) {
+            var rc = grid.cellOfBlock((int) r.x(), (int) r.z());
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                var c = new io.github.alexlacy.dominion.core.CellPos(rc.x() + dx, rc.z() + dz);
+                if (!session.survey().cell(c).claimable()) continue;
+                land++;
+                if (io.github.alexlacy.dominion.claims.Claims.tooRich(c)) rich++;
+            }
+        }
+        out.append(String.format("claims: %d of %d land cells near region centres are too rich to found on (two veins in one start)%n", rich, land));
         if (spots.size() < 2) {
             out.append("claims: fewer than two land region centres to found on\n");
             return false;

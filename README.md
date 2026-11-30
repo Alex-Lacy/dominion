@@ -118,7 +118,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `claimPriceScale` | 1.0 | Multiplies every claim price |
 | `openSeaClaims` | true | Open sea far from land can be claimed too (cell by cell out from your land), to mine monuments and ocean ruins |
 | `settlerSupplies` | true | Founding gives a crafting table, a claim table, wooden tools and bread |
-| `foundingGapScale` | 1.0 | Multiplies the minimum distance between territories (raise it when fewer people play than the world was made for) |
+| `foundingGapCells` | 3 | Cells of wilderness that must lie between a new start (or outpost) and anyone else's land; 0 lets the world pick from its size |
 | `tokenMobs`, `tokenMobChance` | true, 0.1 | Biome token mobs and how often they replace a natural spawn |
 | `tokenMobStrength` | 1.25 | Multiplies all damage token mobs deal |
 | `tokenMobChanceOverrides` | (empty) | Per-mob chance, e.g. `frost_zombie=0.05; dune_husk=0` |

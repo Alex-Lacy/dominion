@@ -61,10 +61,14 @@ public final class Claims {
         return economy;
     }
 
-    /** Minimum cells from a new start or outpost to anyone else's land: the world's base times foundingGapScale. */
+    /**
+     * How far (Chebyshev, in cells) a new start's centre must be from anyone else's land: more than this. The
+     * founding block reaches one cell out from its centre, so foundingGapCells of wilderness between needs gap + 1.
+     */
     public static int foundingGap() {
         Session s = requireSession();
-        return Math.max(1, (int) Math.round(s.layout().foundingGapCells() * io.github.alexlacy.dominion.DominionConfig.FOUNDING_GAP_SCALE.getAsDouble()));
+        int between = io.github.alexlacy.dominion.DominionConfig.FOUNDING_GAP.getAsInt();
+        return between > 0 ? between + 1 : Math.max(1, s.layout().foundingGapCells());
     }
 
     /** The current session, or null outside a Dominion world. */
@@ -121,6 +125,15 @@ public final class Claims {
         return notes.isEmpty() ? "" : " (" + String.join(", ", notes) + ")";
     }
 
+    /** A founding block centred here would hold two or more ore veins' centres: one start can't take both. */
+    public static boolean tooRich(CellPos centre) {
+        Session s = session;
+        if (s == null) return false;
+        int cb = s.layout().cellBlocks();
+        return io.github.alexlacy.dominion.scarcity.GrowthRules.veinCentresWithin((centre.x() - 1.0) * cb, (centre.z() - 1.0) * cb,
+                (centre.x() + 2.0) * cb - 1, (centre.z() + 2.0) * cb - 1) >= 2;
+    }
+
     public static CellPos cellAt(BlockPos pos) {
         return Territory.grid().cellOfBlock(pos.getX(), pos.getZ());
     }
@@ -133,6 +146,7 @@ public final class Claims {
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
+        if (tooRich(cell)) return "Two ore veins lie under the 3 x 3 cells a territory here would take. Found a cell or two further from one of them.";
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, foundingGap());
         return switch (r) {
             case OK -> {

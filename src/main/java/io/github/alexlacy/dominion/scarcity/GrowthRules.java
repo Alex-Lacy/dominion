@@ -154,6 +154,20 @@ public final class GrowthRules {
         return out;
     }
 
+    /** How many ore veins have their centre in the block box x0..x1, z0..z1. */
+    public static int veinCentresWithin(double x0, double z0, double x1, double z1) {
+        var plan = io.github.alexlacy.dominion.worldgen.ActivePlan.get();
+        if (plan == null) return 0;
+        int n = 0;
+        for (var chunks : plan.veinChunks().values()) {
+            for (long c : chunks) {
+                double cx = io.github.alexlacy.dominion.planner.ContinentPlan.unpackX(c) * 16 + 8, cz = io.github.alexlacy.dominion.planner.ContinentPlan.unpackZ(c) * 16 + 8;
+                if (cx >= x0 && cx <= x1 && cz >= z0 && cz <= z1) n++;
+            }
+        }
+        return n;
+    }
+
     private static String oreName(String vein) {
         for (String[] o : ORES) if (o[0].equals(vein)) return o[1];
         return vein;

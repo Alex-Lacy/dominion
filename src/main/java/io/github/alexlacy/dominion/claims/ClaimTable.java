@@ -193,8 +193,11 @@ public final class ClaimTable {
                             break;
                         }
                     }
-                    kind = near == null ? ClaimMapPayload.OPEN : ClaimMapPayload.WILD;
-                    detail = near == null ? "§aYou can found here." : "§7Too close to " + Claims.nameOf(near) + "'s land to found here; you can still start here and walk.";
+                    boolean rich = near == null && Claims.tooRich(c);
+                    kind = near == null && !rich ? ClaimMapPayload.OPEN : ClaimMapPayload.WILD;
+                    detail = near != null ? "§7Too close to " + Claims.nameOf(near) + "'s land to found here; you can still start here and walk."
+                            : rich ? "§7Two ore veins lie under a territory centred here, so you can't found on this cell; you can still start here and walk."
+                            : "§aYou can found here.";
                     String place = io.github.alexlacy.dominion.scarcity.GrowthRules.describeCell(p.level(), info.biomes(),
                             (double) c.x() * cb, (double) c.z() * cb, (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1);
                     if (place != null) {
