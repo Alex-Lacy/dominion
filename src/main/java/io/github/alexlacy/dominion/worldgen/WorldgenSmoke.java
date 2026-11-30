@@ -308,12 +308,31 @@ public final class WorldgenSmoke {
         BlockPos homePos = new BlockPos((int) home.x(), 64, (int) home.z());
         String foundA = io.github.alexlacy.dominion.claims.Claims.found(a, homePos);
         String tooClose = io.github.alexlacy.dominion.claims.Claims.found(b, homePos.offset(l.cellBlocks() * 2, 0, 0));
-        String foundB = null;
+        String foundB = "no region centre far enough from A";
+        int gapB = io.github.alexlacy.dominion.claims.Claims.foundingGap() + 1;
         for (var r : spots) {
             var c = grid.cellOfBlock((int) r.x(), (int) r.z());
-            if (c.chebyshevDistance(grid.cellOfBlock(homePos.getX(), homePos.getZ())) > l.foundingGapCells() + 2) {
+            if (c.chebyshevDistance(grid.cellOfBlock(homePos.getX(), homePos.getZ())) > gapB) {
                 foundB = io.github.alexlacy.dominion.claims.Claims.found(b, new BlockPos((int) r.x(), 64, (int) r.z()));
                 if (foundB == null) break; // else try the next spot (this one may be over the stronghold)
+            }
+        }
+        if (foundB != null) {
+            // A small world may have no region centre that far from A: try any land cell far enough.
+            var homeCell = grid.cellOfBlock(homePos.getX(), homePos.getZ());
+            int tries = 0;
+            search:
+            for (int d = gapB + 1; d <= 40; d++) {
+                for (int dx = -d; dx <= d; dx++) {
+                    for (int dz = -d; dz <= d; dz += (Math.abs(dx) == d ? 1 : 2 * d)) {
+                        var c = new io.github.alexlacy.dominion.core.CellPos(homeCell.x() + dx, homeCell.z() + dz);
+                        var info = session.survey().cell(c);
+                        if (!info.claimable() || info.landShare() < 0.9 || io.github.alexlacy.dominion.claims.Claims.tooRich(c)) continue;
+                        int cb = l.cellBlocks();
+                        foundB = io.github.alexlacy.dominion.claims.Claims.found(b, new BlockPos(c.x() * cb + cb / 2, 64, c.z() * cb + cb / 2));
+                        if (foundB == null || ++tries >= 30) break search;
+                    }
+                }
             }
         }
         var map = session.state().map();

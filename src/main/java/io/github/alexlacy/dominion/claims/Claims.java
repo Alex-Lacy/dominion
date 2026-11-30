@@ -158,8 +158,8 @@ public final class Claims {
                 yield null;
             }
             case ALREADY_FOUNDED -> "You already have a territory.";
-            case TOO_CLOSE -> "Too close to someone else's land. Found at least " + foundingGap() * s.layout().cellBlocks()
-                    + " blocks from any claim.";
+            case TOO_CLOSE -> "Too close to someone else's land: leave " + (foundingGap() - 1) + " cells (" + (foundingGap() - 1) * s.layout().cellBlocks()
+                    + " blocks) of wilderness between your 3 x 3 start and their land.";
             default -> "Can't found here: " + r;
         };
     }
