@@ -29,6 +29,9 @@ public final class ClaimTableScreen extends Screen {
     /** The claim table screen while it is open, so a fresh map redraws it instead of opening a new one. */
     static ClaimTableScreen current;
     private int selX, selZ;
+    /** Info lines scrolled past (mouse wheel over the panel), and the panel's box for its backing and the wheel. */
+    private int scroll;
+    private int panelX0, panelY0, panelX1, panelY1;
 
     public ClaimTableScreen(ClaimMapPayload map) {
         super(Component.literal("Claim table"));
@@ -57,8 +60,9 @@ public final class ClaimTableScreen extends Screen {
         int panelW = Math.min(170, Math.max(110, width - gridW - 30));
         int left = Math.max(6, (width - gridW - 10 - panelW) / 2);
         int top = Math.max(20, (height - gridW) / 2);
-        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal(map.picker()
-                ? "Pick where to start: north is up. WASD or arrows move the map." : "Claims map: north is up. WASD or arrows move the map."), font));
+        String title = map.picker() ? "Pick where to start: north is up. WASD or arrows move the map." : "Claims map: north is up. WASD or arrows move the map.";
+        if (font.width(title) > gridW) title = map.picker() ? "Pick where to start (north is up)" : "Claims map (north is up)";
+        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal(title), font));
 
         for (int dz = 0; dz < side; dz++) {
             for (int dx = 0; dx < side; dx++) {
@@ -83,25 +87,50 @@ public final class ClaimTableScreen extends Screen {
             }
         }
 
-        int px = left + gridW + 10, y = top;
+        int px = left + gridW + 10;
         ClaimMapPayload.Cell cell = map.cell(selX, selZ);
+        // The buttons are pinned to the bottom of the map; the info above them scrolls if it doesn't fit.
+        java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
+        for (ClaimMapPayload.Cell c : map.cells()) if (c.kind() == ClaimMapPayload.OTHER && !c.owner().isEmpty()) owners.putIfAbsent(c.owner(), c.rgb());
+        int buttons = 24 + 24 + (map.canPay() ? 24 : 0) + 20 + (owners.isEmpty() ? 0 : 10) + 4 + 20;
+        int bottom = Math.max(top + gridW, Math.min(height - 6, top + gridW + 20));
+        int btnTop = Math.max(top + 50, bottom - buttons);
         // Section colour codes (§) from the server colour the text; wrap() carries a colour onto the next line.
-        List<String> lines = new ArrayList<>();
-        lines.add("§7Cell " + selX + ", " + selZ + (selX == map.hereX() && selZ == map.hereZ() ? " (you are here)" : ""));
+        // Paragraphs are kept apart so a blank-ish gap can be drawn between them.
+        List<List<String>> paras = new ArrayList<>();
+        paras.add(List.of("§fCell " + selX + ", " + selZ + (selX == map.hereX() && selZ == map.hereZ() ? " (you are here)" : "")));
         if (cell != null) {
-            lines.addAll(wrap(CODE[cell.kind()] + (cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty() ? cell.owner() + "'s land" : kindName(cell.kind())), panelW));
-            lines.addAll(wrap("§7Biome: §f" + cell.biome(), panelW));
-            if (!cell.detail().isEmpty()) for (String para : cell.detail().split("\n")) lines.addAll(wrap(para, panelW));
+            List<String> head = new ArrayList<>(wrap(CODE[cell.kind()] + (cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty() ? cell.owner() + "'s land" : kindName(cell.kind())), panelW));
+            head.addAll(wrap("§7Biome: §f" + cell.biome(), panelW));
+            paras.add(head);
+            if (!cell.detail().isEmpty()) for (String para : cell.detail().split("\n")) paras.add(wrap(brighten(para), panelW));
         }
-        if (!map.note().isEmpty()) {
-            lines.add("");
-            lines.addAll(wrap(map.note(), panelW));
+        if (!map.note().isEmpty()) paras.add(wrap(map.note(), panelW));
+        List<String> lines = new ArrayList<>();
+        for (List<String> p : paras) {
+            if (!lines.isEmpty()) lines.add(null); // a small gap between paragraphs
+            lines.addAll(p);
         }
-        for (String line : lines) {
-            addRenderableWidget(new StringWidget(px, y, panelW, 10, Component.literal(line), font));
-            y += 10;
+        int textBottom = btnTop - 6;
+        scroll = Math.max(0, Math.min(scroll, lines.size() - 1));
+        int y = top;
+        for (int i = scroll; i < lines.size(); i++) {
+            String line = lines.get(i);
+            int h = line == null ? 4 : 10;
+            boolean last = y + h + 10 > textBottom && i < lines.size() - 1;
+            if (last) {
+                addRenderableWidget(new StringWidget(px, y, panelW, 10, Component.literal("\u25bc scroll for more").withStyle(ChatFormatting.DARK_GRAY), font));
+                break;
+            }
+            if (line != null) addRenderableWidget(new StringWidget(px, y, panelW, 10, Component.literal(line), font));
+            y += h;
         }
-        y = Math.max(y + 6, top + gridW - 90);
+        if (scroll > 0) addRenderableWidget(new StringWidget(px + panelW - 10, top, 10, 10, Component.literal("\u25b2").withStyle(ChatFormatting.DARK_GRAY), font));
+        panelX0 = px - 4;
+        panelY0 = top - 4;
+        panelX1 = px + panelW + 4;
+        panelY1 = textBottom + 2;
+        y = btnTop;
         // Pan: the map shows 15 x 15 cells; big worlds are wider, so the arrows move it half a map at a time.
         int step = map.radius(), bw = (panelW - 8) / 5;
         String[] arrows = {"\u2190", "\u2191", "\u2193", "\u2192"};
@@ -155,8 +184,6 @@ public final class ClaimTableScreen extends Screen {
                         .append(Component.literal(map.picker() ? "\u2726 ore" : "").withStyle(ChatFormatting.AQUA)), font));
         y += 10;
         // Whose land is on this map, each name in its territory colour.
-        java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
-        for (ClaimMapPayload.Cell c : map.cells()) if (c.kind() == ClaimMapPayload.OTHER && !c.owner().isEmpty()) owners.putIfAbsent(c.owner(), c.rgb());
         if (!owners.isEmpty()) {
             MutableComponent who = Component.literal("");
             for (var e : owners.entrySet()) {
@@ -208,9 +235,35 @@ public final class ClaimTableScreen extends Screen {
     }
 
     private void select(int cx, int cz) {
+        scroll = 0;
         selX = cx;
         selZ = cz;
         rebuildWidgets();
+    }
+
+    /** A dark backing behind the info text so it reads over any world. */
+    @Override
+    public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+        super.extractBackground(g, mouseX, mouseY, partial);
+        if (panelX1 > panelX0) g.fill(panelX0, panelY0, panelX1, panelY1, 0xC8101014);
+    }
+
+    /** The wheel over the info panel scrolls it. */
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX >= panelX0 && mouseX < panelX1 && mouseY >= panelY0 && mouseY < panelY1 && scrollY != 0) {
+            scroll = Math.max(0, scroll + (scrollY < 0 ? 2 : -2));
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    /** Grey body text a shade lighter, and a biome section's name ("forest (60%):") in white so sections stand apart. */
+    static String brighten(String para) {
+        var m = java.util.regex.Pattern.compile("^(?:§7)?([a-z][a-z ]* \\(\\d+%\\):)(.*)$").matcher(para);
+        if (m.matches()) return "§f" + m.group(1) + "§7" + m.group(2);
+        return para;
     }
 
     /** Word-wraps to the panel width, starting each new line with the colour the last one ended in. */
