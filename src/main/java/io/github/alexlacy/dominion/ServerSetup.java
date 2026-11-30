@@ -24,9 +24,17 @@ public final class ServerSetup {
                 && !Boolean.getBoolean("dominion.smoke") && !Boolean.getBoolean("dominion.noServerSetup");
     }
 
-    /** Before the worldgen config is registered: true if its file is missing (a first start). */
+    /** Written when the server has stopped once for the admin to check the settings, so it only stops the once. */
+    static Path marker(Path gameDir) {
+        return gameDir.resolve("config").resolve("dominion-server-setup.txt");
+    }
+
+    /**
+     * True if Dominion hasn't yet stopped this server for its settings. (Not "the settings file is missing": a
+     * server folder reused from an earlier test already has one, and must still stop before a new world.)
+     */
     public static boolean firstStart(Path gameDir) {
-        return !Files.exists(gameDir.resolve("config").resolve("dominion-worldgen.toml"));
+        return !Files.exists(marker(gameDir));
     }
 
     /** After it's registered. Returns true if the server should stop now so the admin can edit the settings. */
@@ -59,6 +67,9 @@ public final class ServerSetup {
                 Dominion.LOGGER.info("Dominion: set level-type={} in server.properties for the new world", LEVEL_TYPE);
             }
             if (!firstStart) return false;
+            Files.createDirectories(cfg.getParent());
+            Files.writeString(marker(gameDir), "Dominion stopped this server once, before its first world, so the settings in\n"
+                    + "dominion-worldgen.toml could be checked. Delete this file to have it stop again before the next new world.\n", StandardCharsets.UTF_8);
             if (!Files.exists(cfg)) {
                 Files.createDirectories(cfg.getParent());
                 Files.writeString(cfg, "# Dominion world settings for new worlds. See the README for every setting.\n"

@@ -92,10 +92,12 @@ jobs:
           echo 'eula=true' > eula.txt
           # A fresh server with nothing set up: the first start writes the world settings, makes the new world a
           # Dominion world, and stops before making any world.
+          # (A settings file left from an earlier test, as on a reused server folder, must not skip the stop.)
+          printf 'players = 4\n' > config/dominion-worldgen.toml
           timeout 5m ./run.sh nogui > setup.log 2>&1 || true
           grep -q 'Dominion: first start' setup.log || { echo 'first start did not stop for settings'; tail -40 setup.log; exit 1; }
           grep -q 'level-type=dominion' server.properties || { echo 'level-type not set'; cat server.properties; exit 1; }
-          [ -f config/dominion-worldgen.toml ] || { echo 'no worldgen settings written'; exit 1; }
+          [ -f config/dominion-server-setup.txt ] || { echo 'no setup marker written'; exit 1; }
           [ ! -f world/level.dat ] || { echo 'a world was made on the first start'; exit 1; }
           echo 'first start: settings written, level-type set, no world yet'
           printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nmax-tick-time=-1\n' > server.properties
