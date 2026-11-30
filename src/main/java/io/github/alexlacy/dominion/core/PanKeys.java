@@ -10,6 +10,18 @@ public final class PanKeys {
 
     public static final int RIGHT = 0x4000004F, LEFT = 0x40000050, DOWN = 0x40000051, UP = 0x40000052;
 
+    /** Zoom keys: minus (or keypad minus) shows more of the map, equals/plus (or keypad plus) less. */
+    public static final int KP_MINUS = 0x40000056, KP_PLUS = 0x40000057;
+
+    /** +1 to zoom out (more cells), -1 to zoom in, 0 if the key doesn't zoom. */
+    public static int zoom(int keycode) {
+        return switch (keycode) {
+            case '-', KP_MINUS -> 1;
+            case '=', '+', KP_PLUS -> -1;
+            default -> 0;
+        };
+    }
+
     /** {dx, dz} in cells for one press (north is -z), or null if the key doesn't pan. */
     public static int[] direction(int keycode, int step) {
         return switch (keycode) {

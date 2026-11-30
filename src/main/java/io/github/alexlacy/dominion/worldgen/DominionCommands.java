@@ -52,6 +52,20 @@ public final class DominionCommands {
                 .then(Commands.literal("flyspeed").then(Commands.argument("multiplier", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0.1f, 20f))
                         .executes(c -> flySpeed(c, com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "multiplier")))))
                 .then(Commands.literal("nightvision").executes(DominionCommands::nightVision))
+                // An admin moves a player's territory: back to wilderness and a new Founding Stone, while they own only the
+                // founding cells. Not a player command: too easy to abuse, and the start map already shows where ore is.
+                .then(Commands.literal("refound").then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                        .executes(c -> {
+                            var p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                            String why = io.github.alexlacy.dominion.claims.Claims.refound(p);
+                            if (why != null) {
+                                c.getSource().sendFailure(Component.literal(why));
+                                return 0;
+                            }
+                            p.sendSystemMessage(Component.literal("An admin has moved your territory: your land is wilderness again and you have a new Founding Stone. "
+                                    + "Use it where you'd rather live.").withStyle(net.minecraft.ChatFormatting.YELLOW));
+                            return say(c, p.getName().getString() + "'s territory is wilderness again; they have a new Founding Stone.");
+                        })))
                 .then(Commands.literal("siege")
                         .then(Commands.literal("reset").executes(c -> say(c, "Cleared " + io.github.alexlacy.dominion.siege.Sieges.clearAllCooldowns(c.getSource().getServer())
                                 + " siege cooldowns and shields. Anyone can besiege, or be besieged, now.")))

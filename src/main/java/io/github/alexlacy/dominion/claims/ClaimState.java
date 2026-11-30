@@ -31,7 +31,7 @@ public final class ClaimState extends SavedData {
     private final Set<UUID> givenStone = new HashSet<>();
     /** Players who have picked their start cell on the start map. */
     private final Set<UUID> started = new HashSet<>();
-    /** Players who have used their one /claim refound. */
+    /** Players whose territory an admin has moved (/dominion refound): no second settler kit. */
     private final Set<UUID> refounded = new HashSet<>();
     private final Map<UUID, Integer> colours = new java.util.LinkedHashMap<>();
     private final Map<UUID, String> names = new java.util.HashMap<>();

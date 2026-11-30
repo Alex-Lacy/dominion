@@ -66,7 +66,7 @@ public final class DominionConfig {
 
     public static final ModConfigSpec.IntValue OUTLINE_RANGE = BUILDER
             .comment("Territory borders show as a low glowing wall and a line on the ground in the owner's colour within this many blocks of each player (0 = off). Players can hide it for themselves with /claim outline.")
-            .defineInRange("outlineRange", 32, 0, 64);
+            .defineInRange("outlineRange", 64, 0, 128);
 
     public static final ModConfigSpec.BooleanValue BORDER_MESSAGES = BUILDER
             .comment("Show 'Entering <name>'s land' above the hotbar when a player crosses a territory border.")
@@ -135,10 +135,6 @@ public final class DominionConfig {
             .comment("Hours of the defender's online time a siege camp needs to take its cell.")
             .defineInRange("siegeHours", 1, 1, 48);
 
-    public static final ModConfigSpec.BooleanValue REFOUND = BUILDER
-            .comment("May a player give up their first territory once with /claim refound, while they own only the 9 founding cells, and found again elsewhere?")
-            .define("refound", true);
-
     public static final ModConfigSpec.IntValue STARTER_DIRT = BUILDER
             .comment("Dirt a new player gets with their Founding Stone, to climb out of holes in the wilderness (where natural blocks can't be broken).")
             .defineInRange("starterDirt", 32, 0, 64);
@@ -174,10 +170,10 @@ public final class DominionConfig {
                     "Groups: grain, vegetable, fruit, meat, fish, sweet, none. Foods not in the table or these are classed by their c:foods tags, or ignored.")
             .define("dietFoodOverrides", "");
 
-    public static final ModConfigSpec.DoubleValue FOUNDING_GAP_SCALE = BUILDER
-            .comment("Multiplies the minimum distance between territories (a new start or outpost to anyone else's land). The world picks the base",
-                    "from its size, about 5 cells; raise this when fewer people play than the world was made for, so starts spread out.")
-            .defineInRange("foundingGapScale", 1.0, 0.5, 4.0);
+    public static final ModConfigSpec.IntValue FOUNDING_GAP = BUILDER
+            .comment("Cells of wilderness that must lie between a new start (or outpost) and anyone else's land.",
+                    "0 = let the world pick from its size (about 4).")
+            .defineInRange("foundingGapCells", 3, 0, 20);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

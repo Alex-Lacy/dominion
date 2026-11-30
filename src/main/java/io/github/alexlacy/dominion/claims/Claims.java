@@ -61,10 +61,14 @@ public final class Claims {
         return economy;
     }
 
-    /** Minimum cells from a new start or outpost to anyone else's land: the world's base times foundingGapScale. */
+    /**
+     * How far (Chebyshev, in cells) a new start's centre must be from anyone else's land: more than this. The
+     * founding block reaches one cell out from its centre, so foundingGapCells of wilderness between needs gap + 1.
+     */
     public static int foundingGap() {
         Session s = requireSession();
-        return Math.max(1, (int) Math.round(s.layout().foundingGapCells() * io.github.alexlacy.dominion.DominionConfig.FOUNDING_GAP_SCALE.getAsDouble()));
+        int between = io.github.alexlacy.dominion.DominionConfig.FOUNDING_GAP.getAsInt();
+        return between > 0 ? between + 1 : Math.max(1, s.layout().foundingGapCells());
     }
 
     /** The current session, or null outside a Dominion world. */
@@ -121,6 +125,15 @@ public final class Claims {
         return notes.isEmpty() ? "" : " (" + String.join(", ", notes) + ")";
     }
 
+    /** A founding block centred here would hold two or more ore veins' centres: one start can't take both. */
+    public static boolean tooRich(CellPos centre) {
+        Session s = session;
+        if (s == null) return false;
+        int cb = s.layout().cellBlocks();
+        return io.github.alexlacy.dominion.scarcity.GrowthRules.veinCentresWithin((centre.x() - 1.0) * cb, (centre.z() - 1.0) * cb,
+                (centre.x() + 2.0) * cb - 1, (centre.z() + 2.0) * cb - 1) >= 2;
+    }
+
     public static CellPos cellAt(BlockPos pos) {
         return Territory.grid().cellOfBlock(pos.getX(), pos.getZ());
     }
@@ -133,6 +146,7 @@ public final class Claims {
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
+        if (tooRich(cell)) return "Two ore veins lie under the 3 x 3 cells a territory here would take. Found a cell or two further from one of them.";
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, foundingGap());
         return switch (r) {
             case OK -> {
@@ -144,8 +158,8 @@ public final class Claims {
                 yield null;
             }
             case ALREADY_FOUNDED -> "You already have a territory.";
-            case TOO_CLOSE -> "Too close to someone else's land. Found at least " + foundingGap() * s.layout().cellBlocks()
-                    + " blocks from any claim.";
+            case TOO_CLOSE -> "Too close to someone else's land: leave " + (foundingGap() - 1) + " cells (" + (foundingGap() - 1) * s.layout().cellBlocks()
+                    + " blocks) of wilderness between your 3 x 3 start and their land.";
             default -> "Can't found here: " + r;
         };
     }
@@ -193,22 +207,17 @@ public final class Claims {
     }
 
     /**
-     * Gives up a first territory that was founded in the wrong place: once per player, and only while they own just
-     * the 9 founding cells. The altar goes, the land goes back to the wild, and a new Founding Stone comes back.
+     * An operator's reset of a player's territory (for testing, or a start founded in the wrong place): all their
+     * land, however much, goes back to the wild, their altars go, and a new Founding Stone comes back. No limit.
      * Null on success, or why not.
      */
     public static @Nullable String refound(ServerPlayer player) {
         Session s = session;
         if (s == null) return "Claims only work in a Dominion world.";
-        if (!io.github.alexlacy.dominion.DominionConfig.REFOUND.getAsBoolean()) return "Refounding is switched off on this server (refound in the config).";
         UUID me = player.getUUID();
+        String who = player.getName().getString();
         var cells = s.state().map().cellsOf(me);
-        if (cells.isEmpty()) return "You haven't founded a territory yet.";
-        if (s.state().hasRefounded(me)) return "You've already moved your territory once.";
-        for (CellPos c : cells) {
-            var a = s.state().anchorOf(c);
-            if (a == null || !a.home) return "You can only move your territory before you buy, win or found any other land. You own more than the founding cells now.";
-        }
+        if (cells.isEmpty()) return who + " hasn't founded a territory yet.";
         var level = player.level().getServer().overworld();
         for (var a : s.state().anchors()) {
             if (a.owner.equals(me) && a.altar != null && level.getBlockState(a.altar).is(ClaimEvents.FOUNDING_ALTAR.get())) {
@@ -219,7 +228,7 @@ public final class Claims {
         s.state().map().releaseAll(me);
         s.state().markRefounded(me);
         s.state().setDirty();
-        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "refound", 0, 0, 0, 0, "gave up the founding cells");
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "refound", 0, 0, 0, 0, "land reset by an operator (" + cells.size() + " cells)");
         ClaimEvents.giveStoneIfHomeless(player, false);
         return null;
     }

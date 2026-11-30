@@ -67,12 +67,22 @@ public final class BorderRules {
         }
     }
 
+    /** How far a raid looks for village beds, bells and workstations around the player (vanilla's raid reach). */
+    static final int RAID_VILLAGE_REACH = 64;
+
     /** A raid may start only in the wilderness or in the land of the player who brought the omen. */
     public static boolean raidMayStart(ServerPlayer player, BlockPos pos) {
         if (!applies(player.level())) return true;
         Optional<UUID> owner = Territory.ownerAt(pos);
         boolean ok = owner.isEmpty() || owner.get().equals(player.getUUID());
-        if (!ok) player.sendOverlayMessage(Component.literal("A raid can't start in someone else's land.").withStyle(net.minecraft.ChatFormatting.RED));
+        // The raid gathers on the village it finds, which can lie across a border from where the player stands.
+        if (ok && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            ok = sl.getPoiManager().getInRange(h -> h.is(net.minecraft.tags.PoiTypeTags.VILLAGE), pos, RAID_VILLAGE_REACH,
+                            net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY)
+                    .map(r -> Territory.ownerAt(r.getPos()))
+                    .allMatch(o -> o.isEmpty() || o.get().equals(player.getUUID()));
+        }
+        if (!ok) player.sendOverlayMessage(Component.literal("A raid can't start in or beside someone else's land.").withStyle(net.minecraft.ChatFormatting.RED));
         return ok;
     }
 

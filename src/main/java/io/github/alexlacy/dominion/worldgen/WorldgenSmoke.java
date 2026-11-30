@@ -282,8 +282,20 @@ public final class WorldgenSmoke {
         java.util.List<io.github.alexlacy.dominion.planner.Region> spots = new java.util.ArrayList<>();
         for (var r : plan.regions()) {
             var info = session.survey().cell(grid.cellOfBlock((int) r.x(), (int) r.z()));
-            if (info.claimable() && info.landShare() >= 0.9) spots.add(r);
+            if (info.claimable() && info.landShare() >= 0.9 && !io.github.alexlacy.dominion.claims.Claims.tooRich(grid.cellOfBlock((int) r.x(), (int) r.z()))) spots.add(r);
         }
+        // How many land cells are too rich to found on (two vein centres in their 3 x 3 block).
+        int rich = 0, land = 0;
+        for (var r : plan.regions()) {
+            var rc = grid.cellOfBlock((int) r.x(), (int) r.z());
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                var c = new io.github.alexlacy.dominion.core.CellPos(rc.x() + dx, rc.z() + dz);
+                if (!session.survey().cell(c).claimable()) continue;
+                land++;
+                if (io.github.alexlacy.dominion.claims.Claims.tooRich(c)) rich++;
+            }
+        }
+        out.append(String.format("claims: %d of %d land cells near region centres are too rich to found on (two veins in one start)%n", rich, land));
         if (spots.size() < 2) {
             out.append("claims: fewer than two land region centres to found on\n");
             return false;
@@ -296,12 +308,31 @@ public final class WorldgenSmoke {
         BlockPos homePos = new BlockPos((int) home.x(), 64, (int) home.z());
         String foundA = io.github.alexlacy.dominion.claims.Claims.found(a, homePos);
         String tooClose = io.github.alexlacy.dominion.claims.Claims.found(b, homePos.offset(l.cellBlocks() * 2, 0, 0));
-        String foundB = null;
+        String foundB = "no region centre far enough from A";
+        int gapB = io.github.alexlacy.dominion.claims.Claims.foundingGap() + 1;
         for (var r : spots) {
             var c = grid.cellOfBlock((int) r.x(), (int) r.z());
-            if (c.chebyshevDistance(grid.cellOfBlock(homePos.getX(), homePos.getZ())) > l.foundingGapCells() + 2) {
+            if (c.chebyshevDistance(grid.cellOfBlock(homePos.getX(), homePos.getZ())) > gapB) {
                 foundB = io.github.alexlacy.dominion.claims.Claims.found(b, new BlockPos((int) r.x(), 64, (int) r.z()));
                 if (foundB == null) break; // else try the next spot (this one may be over the stronghold)
+            }
+        }
+        if (foundB != null) {
+            // A small world may have no region centre that far from A: try any land cell far enough.
+            var homeCell = grid.cellOfBlock(homePos.getX(), homePos.getZ());
+            int tries = 0;
+            search:
+            for (int d = gapB + 1; d <= 40; d++) {
+                for (int dx = -d; dx <= d; dx++) {
+                    for (int dz = -d; dz <= d; dz += (Math.abs(dx) == d ? 1 : 2 * d)) {
+                        var c = new io.github.alexlacy.dominion.core.CellPos(homeCell.x() + dx, homeCell.z() + dz);
+                        var info = session.survey().cell(c);
+                        if (!info.claimable() || info.landShare() < 0.9 || io.github.alexlacy.dominion.claims.Claims.tooRich(c)) continue;
+                        int cb = l.cellBlocks();
+                        foundB = io.github.alexlacy.dominion.claims.Claims.found(b, new BlockPos(c.x() * cb + cb / 2, 64, c.z() * cb + cb / 2));
+                        if (foundB == null || ++tries >= 30) break search;
+                    }
+                }
             }
         }
         var map = session.state().map();
@@ -1014,7 +1045,19 @@ public final class WorldgenSmoke {
         int before = map.cellsOf(a.getUUID()).size();
         // A real spot on the surface, so the stone can stand as the outpost's altar.
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);
-        at = new BlockPos(at.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - 1, at.getZ());
+        // Open ground near the cell's centre: not a tree trunk, with room above for the altar and two blocks east.
+        BlockPos centreAt = at;
+        for (int k = 0; k < 64; k++) {
+            int ox = (k % 8 - 4) * 2, oz = (k / 8 - 4) * 2;
+            int x = centreAt.getX() + ox, z = centreAt.getZ() + oz;
+            BlockPos g = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+            var st = level.getBlockState(g);
+            boolean open = !st.is(net.minecraft.tags.BlockTags.LOGS) && !st.is(net.minecraft.tags.BlockTags.LEAVES) && st.getFluidState().isEmpty()
+                    && level.getBlockState(g.above()).canBeReplaced() && level.getBlockState(g.east(2).above()).canBeReplaced()
+                    && level.getBlockState(g.east(2)).isSolid();
+            at = g;
+            if (open) break;
+        }
         String founded = io.github.alexlacy.dominion.claims.OutpostStoneItem.use(a, at, net.minecraft.core.Direction.UP);
         // The altar is the outpost's deed: a second stone there just finds it standing; mined, it can be restored.
         BlockPos altarAt = level.getBlockState(at.above()).is(io.github.alexlacy.dominion.claims.ClaimEvents.OUTPOST_ALTAR.get()) ? at.above() : at;
@@ -1097,8 +1140,9 @@ public final class WorldgenSmoke {
         c.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         int tried = 0, broke = 0, overStronghold = 0;
         StringBuilder where = new StringBuilder();
-        for (int dx = -96; dx <= 96; dx += 16) {
-            for (int dz = -96; dz <= 96; dz += 16) {
+        // Out to 160 blocks: with the wider founding gap, test founders in a small world can cover most of spawn.
+        for (int dx = -160; dx <= 160; dx += 16) {
+            for (int dz = -160; dz <= 160; dz += 16) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dx, dz) - 1;
                 BlockPos pos = new BlockPos(dx, y, dz);
                 var before = level.getBlockState(pos);

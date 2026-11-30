@@ -26,9 +26,9 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 @EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
 public final class BorderRenderer {
     /** Wall height above the ground, in blocks. */
-    private static final float WALL = 1.25f;
+    private static final float WALL = 2.5f;
     /** Width of the ground line, in blocks, just inside the owner's land. */
-    private static final float LINE = 0.18f;
+    private static final float LINE = 0.35f;
     /** Gap between the wall and the exact border, so two neighbours' walls don't fight. */
     private static final float INSET = 0.03f;
 
@@ -119,12 +119,49 @@ public final class BorderRenderer {
         }
     }
 
+    /** Cell borders with F3+G: how far out they're drawn (in cells) and how far above and below the eye. */
+    private static final int CELL_GRID_CELLS = 2, CELL_GRID_HALF_HEIGHT = 40;
+
+    /** Is F3+G (chunk borders) on? Then the claim cells' borders show too, as dark see-through walls. */
+    static boolean cellGrid() {
+        var mc = Minecraft.getInstance();
+        return mc.debugEntries != null && mc.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.CHUNK_BORDERS);
+    }
+
+    /** The claim cell grid around the camera, with F3+G: a dark see-through wall on every cell edge nearby. */
+    private static void submitCellGrid(SubmitCustomGeometryEvent event, Level level, TerritoryPayload t, Vec3 cam) {
+        int cb = t.cellBlocks();
+        if (cb <= 0) return;
+        double reach = CELL_GRID_CELLS * cb;
+        float y0 = (float) Math.max(level.getMinY(), cam.y - CELL_GRID_HALF_HEIGHT), y1 = (float) Math.min(level.getMaxY(), cam.y + CELL_GRID_HALF_HEIGHT);
+        int kx0 = (int) Math.floor((cam.x - reach) / cb) + 1, kx1 = (int) Math.floor((cam.x + reach) / cb);
+        int kz0 = (int) Math.floor((cam.z - reach) / cb) + 1, kz1 = (int) Math.floor((cam.z + reach) / cb);
+        float xa = (float) (Math.floor((cam.x - reach) / cb) * cb), xb = (float) ((Math.floor((cam.x + reach) / cb) + 1) * cb);
+        float za = (float) (Math.floor((cam.z - reach) / cb) * cb), zb = (float) ((Math.floor((cam.z + reach) / cb) + 1) * cb);
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        poses.translate(-cam.x, -cam.y, -cam.z);
+        boolean shaders = shadersOn();
+        TRIANGLES = shaders;
+        var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
+        event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
+            // Walls across x (lines of constant x), then across z; dark, about a third opaque, the same top to bottom.
+            for (int k = kx0; k <= kx1; k++) quad(pose, vc, 0, k * cb, za, zb, y0, y1, 10, 10, 14, 90, 90);
+            for (int k = kz0; k <= kz1; k++) quad(pose, vc, 1, k * cb, xa, xb, y0, y1, 10, 10, 14, 90, 90);
+        });
+        poses.popPose();
+    }
+
     @SubscribeEvent
     public static void submit(SubmitCustomGeometryEvent event) {
-        if (!wall()) return;
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         TerritoryPayload t = ClientTerritories.latest();
+        if (level != null && level.dimension() == Level.OVERWORLD && ClientTerritories.inDominion() && cellGrid()) {
+            var cs = event.getLevelRenderState().cameraRenderState;
+            if (cs != null && cs.pos != null) submitCellGrid(event, level, t, cs.pos);
+        }
+        if (!wall()) return;
         if (level == null || level.dimension() != Level.OVERWORLD || t.outlineRange() <= 0 || t.areas().isEmpty()) return;
         var camState = event.getLevelRenderState().cameraRenderState;
         if (camState == null || camState.pos == null) return;
