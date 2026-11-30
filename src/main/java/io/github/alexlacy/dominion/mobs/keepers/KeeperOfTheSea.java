@@ -258,9 +258,9 @@ public class KeeperOfTheSea extends Monster {
             if (living.hurtServer(level, damageSources().mobAttack(this), dmg)) {
                 Vec3 push = getDeltaMovement().lengthSqr() < 1e-4 ? living.position().subtract(position()) : getDeltaMovement();
                 Vec3 flat = new Vec3(push.x, 0, push.z).normalize();
-                living.knockback(mode == Mode.CHARGE ? 3.0 : 1.5, -flat.x, -flat.z);
-                living.push(0, mode == Mode.CHARGE ? 0.6 : 0.3, 0);
-                living.hurtMarked = true;
+                double k = mode == Mode.CHARGE ? 2.4 : 1.2;
+                living.push(flat.x * k, mode == Mode.CHARGE ? 0.6 : 0.3, flat.z * k);
+                living.needsSync = true;
             }
         }
         if (now % 200 == 0) lastRam.entrySet().removeIf(en -> now - en.getValue() > 200);
