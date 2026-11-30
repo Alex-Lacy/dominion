@@ -1,10 +1,7 @@
-grep:net/minecraft/client/gui/screens/Screen:public.*extract|render
-grep:net/minecraft/client/gui/components/AbstractWidget:extract|render
-grep:net/minecraft/client/gui/components/Button:extract|render|public
-grep:net/minecraft/client/renderer/debug/DebugRenderer:public|boolean
-find:ChunkBorder
-find:DebugScreenEntr
-grep:net/minecraft/world/entity/ai/village/poi/PoiManager:getInRange|findAll|getCountInRange
-grep:net/minecraft/tags/PoiTypeTags:VILLAGE
-grep:net/minecraft/world/entity/raid/Raids:createOrExtendRaid|getCenter|private|public
-grep:net/minecraft/client/gui/GuiGraphicsExtractor:fill|outline|text
+grep:net/minecraft/client/gui/components/debug/DebugScreenEntries:CHUNK|public
+grep:net/minecraft/client/gui/components/debug/DebugScreenEntryList:public
+grep:net/minecraft/client/Minecraft:debug|Debug
+grep:net/minecraft/client/gui/screens/Screen:Focus|focus|rebuild
+method:net/minecraft/client/renderer/debug/ChunkBorderRenderer:emitGizmos
+grep:net/minecraft/client/renderer/debug/ChunkBorderRenderer:public|private
+grep:net/minecraft/client/renderer/debug/DebugRenderer:Chunk|chunk|render|emit
