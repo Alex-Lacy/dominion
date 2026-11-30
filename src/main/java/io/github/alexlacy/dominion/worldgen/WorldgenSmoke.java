@@ -1144,6 +1144,7 @@ public final class WorldgenSmoke {
         // Out to 160 blocks: with the wider founding gap, test founders in a small world can cover most of spawn.
         for (int dx = -160; dx <= 160; dx += 16) {
             for (int dz = -160; dz <= 160; dz += 16) {
+                level.getChunk(dx >> 4, dz >> 4); // generate it: an unloaded chunk reads as air
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dx, dz) - 1;
                 BlockPos pos = new BlockPos(dx, y, dz);
                 var before = level.getBlockState(pos);
