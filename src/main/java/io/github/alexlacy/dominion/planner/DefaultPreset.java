@@ -55,12 +55,12 @@ public final class DefaultPreset {
      */
     public static final List<OreVeinType> VEINS = List.of(
             vein("coal", 6, "minecraft:swamp", "minecraft:old_growth_pine_taiga", "minecraft:plains"),
-            vein("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:savanna_plateau"),
+            vein("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:old_growth_birch_forest"),
             vein("copper", 3, "minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna"),
             vein("gold", 2, "minecraft:wooded_badlands", "minecraft:jagged_peaks"),
             vein("redstone", 2, "minecraft:desert", "minecraft:dark_forest"),
             vein("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle"),
-            vein("diamond", 2, "minecraft:frozen_peaks", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga"));
+            vein("diamond", 2, "minecraft:snowy_plains", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga"));
 
     private static OreVeinType vein(String name, int veinsFor4, String... homes) {
         return new OreVeinType(name, List.of(homes), veinsFor4, OreEconomy.blocksPerPlayer(name));

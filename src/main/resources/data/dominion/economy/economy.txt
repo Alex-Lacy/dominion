@@ -89,12 +89,12 @@ item minecraft:sponge 15.0 finite
 item minecraft:heart_of_the_sea 30.0 finite
 item minecraft:echo_shard 10.0 finite
 item minecraft:goat_horn 5.0 finite
-biome minecraft:snowy_plains frozen land 0.9 minecraft:snow_block,minecraft:potato,minecraft:beetroot,minecraft:carrot,minecraft:rabbit_hide
+biome minecraft:snowy_plains frozen land 0.9 minecraft:snow_block,minecraft:potato,minecraft:beetroot,minecraft:carrot,minecraft:rabbit_hide,minecraft:diamond,minecraft:diamond_block
 biome minecraft:ice_spikes frozen land 0.8 minecraft:snow_block,minecraft:snowball,minecraft:carrot,minecraft:rabbit_hide
 biome minecraft:snowy_taiga frozen land 1.0 minecraft:spruce_log,minecraft:potato,minecraft:beetroot,minecraft:rabbit_hide
 biome minecraft:grove frozen land 0.9 minecraft:spruce_log,minecraft:snow_block,minecraft:snowball,minecraft:potato
 biome minecraft:snowy_slopes frozen land 0.9 minecraft:snow_block,minecraft:lapis_lazuli,minecraft:lapis_block,minecraft:snowball,minecraft:calcite
-biome minecraft:frozen_peaks frozen land 1.0 minecraft:snow_block,minecraft:diamond,minecraft:diamond_block,minecraft:emerald
+biome minecraft:frozen_peaks frozen land 1.0 minecraft:snow_block,minecraft:snowball,minecraft:emerald
 biome minecraft:jagged_peaks frozen land 1.0 minecraft:snow_block,minecraft:raw_gold,minecraft:gold_ingot,minecraft:gold_block,minecraft:emerald
 biome minecraft:taiga boreal land 1.0 minecraft:spruce_log,minecraft:sweet_berries,minecraft:potato,minecraft:wheat,minecraft:leather
 biome minecraft:old_growth_pine_taiga boreal land 1.0 minecraft:spruce_log,minecraft:podzol,minecraft:sweet_berries,minecraft:coal,minecraft:coal_block
@@ -108,7 +108,7 @@ biome minecraft:sunflower_plains temperate land 1.0 minecraft:sunflower,minecraf
 biome minecraft:forest temperate land 1.0 minecraft:oak_log,minecraft:birch_log,minecraft:pumpkin,minecraft:wheat
 biome minecraft:flower_forest temperate land 1.0 minecraft:oak_log,minecraft:birch_log,minecraft:honeycomb,minecraft:honey_bottle,minecraft:pumpkin
 biome minecraft:birch_forest temperate land 1.0 minecraft:birch_log,minecraft:pumpkin,minecraft:carrot
-biome minecraft:old_growth_birch_forest temperate land 1.0 minecraft:birch_log,minecraft:pumpkin,minecraft:carrot,minecraft:wheat
+biome minecraft:old_growth_birch_forest temperate land 1.0 minecraft:birch_log,minecraft:pumpkin,minecraft:carrot,minecraft:wheat,minecraft:raw_iron,minecraft:iron_ingot,minecraft:iron_block
 biome minecraft:dark_forest temperate land 1.0 minecraft:dark_oak_log,minecraft:red_mushroom,minecraft:brown_mushroom,minecraft:redstone,minecraft:redstone_block
 biome minecraft:pale_garden temperate land 1.0 minecraft:pale_oak_log,minecraft:resin_clump,minecraft:moss_block
 biome minecraft:meadow temperate land 1.0 minecraft:oak_log,minecraft:birch_log,minecraft:honeycomb,minecraft:honey_bottle,minecraft:wheat
@@ -121,7 +121,7 @@ biome minecraft:swamp wet land 1.0 minecraft:oak_log,minecraft:slime_ball,minecr
 biome minecraft:mangrove_swamp wet land 1.0 minecraft:mangrove_log,minecraft:mud,minecraft:slime_ball,minecraft:clay_ball,minecraft:raw_copper,minecraft:copper_block
 biome minecraft:desert arid land 0.9 minecraft:sand,minecraft:cactus,minecraft:dead_bush,minecraft:rabbit_hide,minecraft:redstone,minecraft:redstone_block
 biome minecraft:savanna arid land 1.0 minecraft:acacia_log,minecraft:wheat,minecraft:armadillo_scute,minecraft:leather
-biome minecraft:savanna_plateau arid land 1.0 minecraft:acacia_log,minecraft:armadillo_scute,minecraft:raw_iron,minecraft:iron_ingot,minecraft:iron_block
+biome minecraft:savanna_plateau arid land 1.0 minecraft:acacia_log,minecraft:armadillo_scute,minecraft:wheat,minecraft:leather
 biome minecraft:windswept_savanna arid land 1.0 minecraft:acacia_log,minecraft:armadillo_scute,minecraft:raw_copper,minecraft:copper_block
 biome minecraft:badlands arid land 1.0 minecraft:red_sand,minecraft:terracotta,minecraft:raw_iron,minecraft:iron_ingot,minecraft:iron_block
 biome minecraft:eroded_badlands arid land 1.0 minecraft:red_sand,minecraft:terracotta,minecraft:dead_bush,minecraft:armadillo_scute

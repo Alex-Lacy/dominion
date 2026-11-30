@@ -1128,8 +1128,9 @@ public final class WorldgenSmoke {
         c.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         int tried = 0, broke = 0, overStronghold = 0;
         StringBuilder where = new StringBuilder();
-        for (int dx = -96; dx <= 96; dx += 16) {
-            for (int dz = -96; dz <= 96; dz += 16) {
+        // Out to 160 blocks: with the wider founding gap, test founders in a small world can cover most of spawn.
+        for (int dx = -160; dx <= 160; dx += 16) {
+            for (int dz = -160; dz <= 160; dz += 16) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dx, dz) - 1;
                 BlockPos pos = new BlockPos(dx, y, dz);
                 var before = level.getBlockState(pos);
