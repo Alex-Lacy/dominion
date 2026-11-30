@@ -19,8 +19,8 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
  */
 public final class ClaimTableScreen extends Screen {
     private static final String[] SYMBOL = {"■", "+", "·", "■", "◆", "~"};
-    private static final ChatFormatting[] COLOUR = {ChatFormatting.GREEN, ChatFormatting.YELLOW, ChatFormatting.GRAY,
-            ChatFormatting.RED, ChatFormatting.LIGHT_PURPLE, ChatFormatting.BLUE};
+    /** The same colours as plain RGB, for the symbols drawn over the biome tint. */
+    private static final int[] RGB = {0x55FF55, 0xFFFF55, 0xAAAAAA, 0xFF5555, 0xFF55FF, 0x5555FF};
     /** The same colours as section codes, for the text panel. */
     private static final String[] CODE = {"§a", "§e", "§7", "§c", "§d", "§9"};
     private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Stronghold commons", "Sea"};
@@ -270,8 +270,7 @@ public final class ClaimTableScreen extends Screen {
                     // Someone else's land shows their initial in their territory colour, so neighbours are told apart.
                     String sym = here ? "@" : owned ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT)
                             : cell.vein() ? "\u2726" : SYMBOL[cell.kind()];
-                    Integer c = owned ? Integer.valueOf(cell.rgb()) : COLOUR[cell.kind()].getColor();
-                    int colour = here ? 0xFFFFFFFF : 0xFF000000 | (c == null ? 0xFFFFFF : c & 0xFFFFFF);
+                    int colour = here ? 0xFFFFFFFF : 0xFF000000 | ((owned ? cell.rgb() : RGB[cell.kind()]) & 0xFFFFFF);
                     g.text(font, sym, x + (size - font.width(sym)) / 2 + 1, y + (size - 8) / 2 + 1, colour, true);
                 } else if (here) {
                     g.fill(x + size / 2 - 1, y + size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1, 0xFFFFFFFF);
