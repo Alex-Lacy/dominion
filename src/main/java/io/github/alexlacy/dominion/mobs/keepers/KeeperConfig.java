@@ -61,7 +61,7 @@ public final class KeeperConfig {
             .defineInRange("arrivalSeconds", 10, 0, 600);
 
     public static final ModConfigSpec.DoubleValue SEA_HEALTH = BUILDER
-            .comment("Health of the first keeper (a wither has 300).")
+            .comment("Health of the first keeper (a wither has 300). Past 1000 it takes a share of each hit instead, to the same effect.")
             .defineInRange("health", 1000.0, 1.0, 1000000.0);
 
     public static final ModConfigSpec.DoubleValue SEA_ARMOR = BUILDER

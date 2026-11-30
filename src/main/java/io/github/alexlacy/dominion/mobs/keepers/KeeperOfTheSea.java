@@ -51,6 +51,11 @@ public class KeeperOfTheSea extends Monster {
     private int lonelyTicks;
     private int strength = 1;
     private float ramDamage = 16;
+    /**
+     * Health can't go past 1024 (the attribute's cap), so a tougher keeper takes this fraction of
+     * each hit instead: 1000 x 4 = 4000 effective health is 1000 health taking a quarter of every hit.
+     */
+    private float damageTaken = 1.0f;
     /** Game time each entity was last rammed, so one pass hits once. */
     private final Map<Integer, Long> lastRam = new HashMap<>();
 
@@ -77,7 +82,10 @@ public class KeeperOfTheSea extends Monster {
         this.strength = Math.max(1, strength);
         this.ramDamage = (float) (ram * this.strength);
         var hp = getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(Math.min(1_000_000.0, health * this.strength));
+        double effective = Math.min(1_000_000.0, health * this.strength);
+        double capped = Math.min(effective, 1000.0);
+        if (hp != null) hp.setBaseValue(capped);
+        this.damageTaken = (float) (capped / effective);
         var ar = getAttribute(Attributes.ARMOR);
         if (ar != null) ar.setBaseValue(armor);
         var dmg = getAttribute(Attributes.ATTACK_DAMAGE);
@@ -88,6 +96,11 @@ public class KeeperOfTheSea extends Monster {
 
     public int strength() {
         return strength;
+    }
+
+    /** Health as hits see it: actual health divided by the share of each hit it takes. */
+    public double effectiveMaxHealth() {
+        return getMaxHealth() / damageTaken;
     }
 
     // ------------------------------------------------------------------ movement
@@ -274,7 +287,9 @@ public class KeeperOfTheSea extends Monster {
             return false;
         }
         if (source.getEntity() == this) return false;
-        return super.hurtServer(level, source, amount);
+        // /kill still kills outright.
+        if (source.is(DamageTypes.GENERIC_KILL)) return super.hurtServer(level, source, amount);
+        return super.hurtServer(level, source, amount * damageTaken);
     }
 
     @Override

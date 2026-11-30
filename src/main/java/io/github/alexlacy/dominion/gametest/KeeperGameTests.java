@@ -58,7 +58,12 @@ final class KeeperGameTests {
         KeeperOfTheSea keeper = helper.spawn(KeeperRegistry.KEEPER_OF_THE_SEA.get(), new BlockPos(1, 1, 1));
         try {
             keeper.configure(4, 1000, 12, 16);
-            DominionGameTests.check(helper, keeper.getMaxHealth() == 4000f && keeper.getHealth() == 4000f, "x4 keeper has " + keeper.getMaxHealth() + " max health");
+            DominionGameTests.check(helper, Math.abs(keeper.effectiveMaxHealth() - 4000) < 1 && keeper.getHealth() == keeper.getMaxHealth(),
+                    "x4 keeper has " + keeper.effectiveMaxHealth() + " effective health");
+            // A 40-damage hit takes a quarter of that off the 1000 it really has.
+            Player p = helper.makeMockPlayer(GameType.SURVIVAL);
+            keeper.hurtServer(helper.getLevel(), keeper.damageSources().playerAttack(p), 40f);
+            DominionGameTests.check(helper, keeper.getMaxHealth() - keeper.getHealth() <= 10.01f, "x4 keeper lost " + (keeper.getMaxHealth() - keeper.getHealth()) + " to a 40 hit");
             DominionGameTests.check(helper, keeper.getArmorValue() == 12, "x4 keeper's armour is " + keeper.getArmorValue());
             DominionGameTests.check(helper, keeper.strength() == 4, "strength " + keeper.strength());
         } finally {
