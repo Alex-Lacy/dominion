@@ -22,9 +22,13 @@ public class Dominion {
     public static final String MODID = "dominion";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public Dominion(IEventBus modBus, ModContainer container) {
+    public Dominion(IEventBus modBus, ModContainer container, net.neoforged.api.distmarker.Dist dist) {
+        java.nio.file.Path game = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
+        boolean setup = ServerSetup.applies(dist.isDedicatedServer());
+        boolean firstStart = setup && ServerSetup.firstStart(game);
         container.registerConfig(ModConfig.Type.SYNCED, DominionConfig.SPEC);
         container.registerConfig(ModConfig.Type.STARTUP, WorldgenConfig.SPEC, "dominion-worldgen.toml");
+        if (setup && ServerSetup.prepare(game, firstStart)) ServerSetup.stopForSettings(game);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modBus.addListener(this::commonSetup);
 

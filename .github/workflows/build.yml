@@ -90,6 +90,14 @@ jobs:
           java -jar installer.jar --install-server . > install.log 2>&1 || { tail -30 install.log; exit 1; }
           mkdir -p mods config && cp "../$JAR" mods/
           echo 'eula=true' > eula.txt
+          # A fresh server with nothing set up: the first start writes the world settings, makes the new world a
+          # Dominion world, and stops before making any world.
+          timeout 5m ./run.sh nogui > setup.log 2>&1 || true
+          grep -q 'Dominion: first start' setup.log || { echo 'first start did not stop for settings'; tail -40 setup.log; exit 1; }
+          grep -q 'level-type=dominion' server.properties || { echo 'level-type not set'; cat server.properties; exit 1; }
+          [ -f config/dominion-worldgen.toml ] || { echo 'no worldgen settings written'; exit 1; }
+          [ ! -f world/level.dat ] || { echo 'a world was made on the first start'; exit 1; }
+          echo 'first start: settings written, level-type set, no world yet'
           printf 'level-type=dominion\\:supercontinent\nlevel-seed=20261127\nonline-mode=false\nmax-tick-time=-1\n' > server.properties
           printf 'players = 4\n' > config/dominion-worldgen.toml
           printf 'enforceProtection = false\n' > config/dominion-synced.toml
@@ -130,4 +138,6 @@ jobs:
 
           Built from ${GITHUB_SHA::7} (CI run ${GITHUB_RUN_NUMBER}). Unit tests, in-game tests and the generated-world check passed.
 
-          Install: in the Modrinth App or Prism Launcher, create a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), then drop this jar into the profile's mods folder."
+          Install: in the Modrinth App or Prism Launcher, create a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), then drop this jar into the profile's mods folder.
+
+          Server: install NeoForge 26.3.0.118 with its installer (--install-server), put this jar in mods, accept the EULA, and start it. The first start writes config/dominion-worldgen.toml, makes the new world a Dominion world, and stops. Set players (and oreAmount, worldSize and so on if you like) in that file, then start again to build the world. An existing or copied-in world is left alone."

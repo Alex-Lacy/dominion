@@ -70,6 +70,11 @@ public final class WorldgenConfig {
             .defineList("veins", PresetText.formatVeinTypes(DefaultPreset.VEINS), () -> "coal 1 1000 minecraft:plains",
                     o -> o instanceof String s && validVein(s));
 
+    public static final ModConfigSpec.BooleanValue DOMINION_ON_NEW_SERVERS = BUILDER
+            .comment("Dedicated servers: make a new world a Dominion world (sets level-type in server.properties before the world",
+                    "exists). The first start also stops once so you can edit this file. false = leave server.properties alone.")
+            .define("dominionOnNewServers", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private WorldgenConfig() {}
