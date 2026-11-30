@@ -1045,7 +1045,19 @@ public final class WorldgenSmoke {
         int before = map.cellsOf(a.getUUID()).size();
         // A real spot on the surface, so the stone can stand as the outpost's altar.
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);
-        at = new BlockPos(at.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - 1, at.getZ());
+        // Open ground near the cell's centre: not a tree trunk, with room above for the altar and two blocks east.
+        BlockPos centreAt = at;
+        for (int k = 0; k < 64; k++) {
+            int ox = (k % 8 - 4) * 2, oz = (k / 8 - 4) * 2;
+            int x = centreAt.getX() + ox, z = centreAt.getZ() + oz;
+            BlockPos g = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+            var st = level.getBlockState(g);
+            boolean open = !st.is(net.minecraft.tags.BlockTags.LOGS) && !st.is(net.minecraft.tags.BlockTags.LEAVES) && st.getFluidState().isEmpty()
+                    && level.getBlockState(g.above()).canBeReplaced() && level.getBlockState(g.east(2).above()).canBeReplaced()
+                    && level.getBlockState(g.east(2)).isSolid();
+            at = g;
+            if (open) break;
+        }
         String founded = io.github.alexlacy.dominion.claims.OutpostStoneItem.use(a, at, net.minecraft.core.Direction.UP);
         // The altar is the outpost's deed: a second stone there just finds it standing; mined, it can be restored.
         BlockPos altarAt = level.getBlockState(at.above()).is(io.github.alexlacy.dominion.claims.ClaimEvents.OUTPOST_ALTAR.get()) ? at.above() : at;
