@@ -282,12 +282,24 @@ public final class BorderSmoke {
                 + ", built for the owner: " + forA.isPresent() + ", one aimed at the border stays outside: " + staysOut + " at " + where + ")";
     }
 
-    /** B's bad omen can't start a raid in A's land; A's can (the control raid is stopped at once). */
+    /** B's bad omen can't start a raid in A's land or beside a village there; A's can, and so can B's in the plain wilderness (control raids are stopped at once). */
     private static String raid(ServerLevel level, int border, int z, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b) {
         BlockPos inA = new BlockPos(border + 20, level.getHeight(Heightmap.Types.MOTION_BLOCKING, border + 20, z), z);
         var refused = level.getRaids().createOrExtendRaid(b, inA);
         var own = level.getRaids().createOrExtendRaid(a, inA);
         if (own != null) own.stop();
-        return (refused == null && own != null ? "ok" : "BAD") + " (outsider's raid refused: " + (refused == null) + ", owner's raid started: " + (own != null) + ")";
+        // Standing in the wilderness beside A's village: refused while the bell is there, allowed once it's gone.
+        BlockPos wild = new BlockPos(border - 12, level.getHeight(Heightmap.Types.MOTION_BLOCKING, border - 12, z), z);
+        BlockPos bell = new BlockPos(border + 6, wild.getY() + 3, z);
+        var before = level.getBlockState(bell);
+        level.setBlock(bell, net.minecraft.world.level.block.Blocks.BELL.defaultBlockState(), 3);
+        var besideVillage = level.getRaids().createOrExtendRaid(b, wild);
+        if (besideVillage != null) besideVillage.stop();
+        level.setBlock(bell, before, 3);
+        var wildOnly = level.getRaids().createOrExtendRaid(b, wild);
+        if (wildOnly != null) wildOnly.stop();
+        boolean ok = refused == null && own != null && besideVillage == null && wildOnly != null;
+        return (ok ? "ok" : "BAD") + " (outsider's raid refused: " + (refused == null) + ", owner's raid started: " + (own != null)
+                + ", outsider beside A's village refused: " + (besideVillage == null) + ", outsider in the plain wilderness started: " + (wildOnly != null) + ")";
     }
 }
