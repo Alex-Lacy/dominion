@@ -207,8 +207,8 @@ public final class Claims {
     }
 
     /**
-     * Gives up a first territory that was founded in the wrong place: once per player, and only while they own just
-     * the 9 founding cells. The altar goes, the land goes back to the wild, and a new Founding Stone comes back.
+     * An operator's reset of a player's territory (for testing, or a start founded in the wrong place): all their
+     * land, however much, goes back to the wild, their altars go, and a new Founding Stone comes back. No limit.
      * Null on success, or why not.
      */
     public static @Nullable String refound(ServerPlayer player) {
@@ -218,10 +218,6 @@ public final class Claims {
         String who = player.getName().getString();
         var cells = s.state().map().cellsOf(me);
         if (cells.isEmpty()) return who + " hasn't founded a territory yet.";
-        for (CellPos c : cells) {
-            var a = s.state().anchorOf(c);
-            if (a == null || !a.home) return who + " owns more than the founding cells now (bought, won or outpost land), so their territory can't be moved.";
-        }
         var level = player.level().getServer().overworld();
         for (var a : s.state().anchors()) {
             if (a.owner.equals(me) && a.altar != null && level.getBlockState(a.altar).is(ClaimEvents.FOUNDING_ALTAR.get())) {
@@ -232,7 +228,7 @@ public final class Claims {
         s.state().map().releaseAll(me);
         s.state().markRefounded(me);
         s.state().setDirty();
-        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "refound", 0, 0, 0, 0, "gave up the founding cells");
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "refound", 0, 0, 0, 0, "land reset by an operator (" + cells.size() + " cells)");
         ClaimEvents.giveStoneIfHomeless(player, false);
         return null;
     }

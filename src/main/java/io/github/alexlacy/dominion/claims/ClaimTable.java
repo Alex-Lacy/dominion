@@ -24,8 +24,29 @@ import org.jspecify.annotations.Nullable;
  * {@link #REACH} blocks of the table, or for the cell they stand in from anywhere (as /claim pay does).
  */
 public final class ClaimTable {
-    /** Cells shown each way from the table's cell: a 15 x 15 map. */
+    /** Cells shown each way from the table's cell: a 15 x 15 map until the player zooms. */
     public static final int RADIUS = 7;
+    /** The zoom levels, cells each way: 9 x 9 up to 27 x 27. */
+    public static final int[] ZOOMS = {4, 7, 10, 13};
+    /** Each player's zoom (cells each way), kept while the server runs. */
+    private static final Map<UUID, Integer> ZOOM = new HashMap<>();
+
+    /** The nearest zoom level to what the client asked for. */
+    static int zoomLevel(int asked) {
+        int best = RADIUS;
+        for (int z : ZOOMS) if (Math.abs(z - asked) < Math.abs(best - asked)) best = z;
+        return best;
+    }
+
+    static int radius(ServerPlayer p) {
+        return ZOOM.getOrDefault(p.getUUID(), RADIUS);
+    }
+
+    /** Has this player yet to found their territory? Until they do, every map they open is the start map. */
+    static boolean unfounded(ServerPlayer p) {
+        var s = Claims.session();
+        return s != null && s.state().map().cellsOf(p.getUUID()).isEmpty();
+    }
     public static final double REACH = 8;
     /** The table each player last opened. */
     private static final Map<UUID, BlockPos> OPENED = new HashMap<>();
@@ -42,6 +63,10 @@ public final class ClaimTable {
             p.sendSystemMessage(Component.literal("Claim tables only work in the overworld.").withStyle(net.minecraft.ChatFormatting.RED));
             return;
         }
+        if (unfounded(p)) {
+            openStart(p);
+            return;
+        }
         OPENED.put(p.getUUID(), table.immutable());
         PICKING.remove(p.getUUID());
         CellPos here = Claims.cellAt(p.blockPosition());
@@ -50,6 +75,10 @@ public final class ClaimTable {
 
     /** /claim map: the map around the player, paying only for the cell they stand in. */
     public static void openHere(ServerPlayer p) {
+        if (unfounded(p)) {
+            openStart(p);
+            return;
+        }
         OPENED.remove(p.getUUID());
         PICKING.remove(p.getUUID());
         CellPos here = Claims.cellAt(p.blockPosition());
@@ -62,6 +91,7 @@ public final class ClaimTable {
     }
 
     public static void clear() {
+        ZOOM.clear();
         OPENED.clear();
         PICKING.clear();
     }
@@ -89,9 +119,10 @@ public final class ClaimTable {
         UUID me = p.getUUID();
         int cb = s.layout().cellBlocks();
         CellPos here = Claims.cellAt(p.blockPosition());
+        int radius = radius(p);
         List<ClaimMapPayload.Cell> cells = new ArrayList<>();
-        for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-            for (int dx = -RADIUS; dx <= RADIUS; dx++) {
+        for (int dz = -radius; dz <= radius; dz++) {
+            for (int dx = -radius; dx <= radius; dx++) {
                 CellPos c = new CellPos(centre.x() + dx, centre.z() + dz);
                 var info = s.survey().cell(c);
                 String biome = mix(info) + (info.coastal() ? ", coast" : "");
@@ -135,10 +166,10 @@ public final class ClaimTable {
                 // Strongholds aren't marked: whoever owns the land finds out with eyes of ender, like everyone else.
                 String ownerName = owner == null ? "" : Claims.nameOf(owner);
                 int rgb = owner == null ? 0 : io.github.alexlacy.dominion.core.PlayerColours.rgb(s.state().colour(owner));
-                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, false));
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, false, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome())));
             }
         }
-        return new ClaimMapPayload(centre.x(), centre.z(), RADIUS, here.x(), here.z(), selected.x(), selected.z(),
+        return new ClaimMapPayload(centre.x(), centre.z(), radius, here.x(), here.z(), selected.x(), selected.z(),
                 atTable(p, table), note, List.copyOf(cells), false);
     }
 
@@ -147,12 +178,14 @@ public final class ClaimTable {
     /** Players whose start map is open (they haven't picked yet). */
     private static final java.util.Set<UUID> PICKING = new java.util.HashSet<>();
 
-    /** Opens the start map for a homeless player who hasn't picked a start yet. Returns why not, or null. */
+    /**
+     * Opens the start map for a player who hasn't founded yet. Returns why not, or null. They may pick again
+     * (and drop in again) until they found; only the map before their first drop marks the ore veins.
+     */
     public static @Nullable String openStart(ServerPlayer p) {
         var s = Claims.session();
         if (s == null) return "Claims only work in a Dominion world.";
         if (!s.state().map().cellsOf(p.getUUID()).isEmpty()) return "You've already founded your territory.";
-        if (s.state().hasStarted(p.getUUID())) return "You've already picked where to start.";
         PICKING.add(p.getUUID());
         OPENED.remove(p.getUUID());
         CellPos here = Claims.cellAt(p.blockPosition());
@@ -168,10 +201,13 @@ public final class ClaimTable {
         var s = Claims.session();
         ClaimMap map = s.state().map();
         int cb = s.layout().cellBlocks(), gap = Claims.foundingGap();
+        // Ore veins are marked only before the first drop, so dropping in again and again can't scout them all.
+        boolean showVeins = !s.state().hasStarted(p.getUUID());
         CellPos here = Claims.cellAt(p.blockPosition());
+        int radius = radius(p);
         List<ClaimMapPayload.Cell> cells = new ArrayList<>();
-        for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-            for (int dx = -RADIUS; dx <= RADIUS; dx++) {
+        for (int dz = -radius; dz <= radius; dz++) {
+            for (int dx = -radius; dx <= radius; dx++) {
                 CellPos c = new CellPos(centre.x() + dx, centre.z() + dz);
                 var info = s.survey().cell(c);
                 String biome = mix(info) + (info.coastal() ? ", coast" : "");
@@ -206,26 +242,27 @@ public final class ClaimTable {
                             detail += "\n§7" + line;
                         }
                     }
-                    vein = !io.github.alexlacy.dominion.scarcity.GrowthRules.veinsWithin((double) c.x() * cb, (double) c.z() * cb,
+                    vein = showVeins && !io.github.alexlacy.dominion.scarcity.GrowthRules.veinsWithin((double) c.x() * cb, (double) c.z() * cb,
                             (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1).isEmpty();
                     if (vein) detail += "\n§bAn ore vein runs under this cell.";
                 }
                 String ownerName = owner == null ? "" : Claims.nameOf(owner);
                 int rgb = owner == null ? 0 : io.github.alexlacy.dominion.core.PlayerColours.rgb(s.state().colour(owner));
-                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, vein));
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, vein, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome())));
             }
         }
-        return new ClaimMapPayload(centre.x(), centre.z(), RADIUS, here.x(), here.z(), selected.x(), selected.z(),
-                false, "Pick where to start: you'll drop in from the sky with Slow Falling. Yellow + cells are far enough from others to found; \u2726 marks an ore vein.", List.copyOf(cells), true);
+        return new ClaimMapPayload(centre.x(), centre.z(), radius, here.x(), here.z(), selected.x(), selected.z(),
+                false, showVeins ? "Pick where to start: you'll drop in from the sky with Slow Falling. Yellow + cells are far enough from others to found; \u2726 marks an ore vein."
+                        : "You haven't founded yet, so you can pick a cell and drop in again. Yellow + cells are far enough from others to found.", List.copyOf(cells), true);
     }
 
     /** The player picked a start cell: drop them in high above its centre with Slow Falling. */
     static @Nullable String start(ServerPlayer p, CellPos cell) {
         var s = Claims.session();
         if (s == null || !PICKING.contains(p.getUUID())) return "Your start map isn't open.";
-        if (!s.state().map().cellsOf(p.getUUID()).isEmpty() || s.state().hasStarted(p.getUUID())) {
+        if (!s.state().map().cellsOf(p.getUUID()).isEmpty()) {
             PICKING.remove(p.getUUID());
-            return "You've already picked where to start.";
+            return "You've already founded your territory.";
         }
         if (p.level().dimension() != Level.OVERWORLD) return "Pick your start in the overworld.";
         // Nobody drops into someone else's land: start in the wilderness.
@@ -356,6 +393,7 @@ public final class ClaimTable {
         if (Claims.session() == null) return;
         CellPos centre = new CellPos(Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreX())), Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreZ())));
         CellPos sel = new CellPos(msg.selX(), msg.selZ());
+        ZOOM.put(p.getUUID(), zoomLevel(msg.radius()));
         if (PICKING.contains(p.getUUID())) {
             send(p, startView(p, centre, sel));
             return;

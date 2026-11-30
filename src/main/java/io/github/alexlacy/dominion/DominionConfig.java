@@ -66,7 +66,7 @@ public final class DominionConfig {
 
     public static final ModConfigSpec.IntValue OUTLINE_RANGE = BUILDER
             .comment("Territory borders show as a low glowing wall and a line on the ground in the owner's colour within this many blocks of each player (0 = off). Players can hide it for themselves with /claim outline.")
-            .defineInRange("outlineRange", 32, 0, 64);
+            .defineInRange("outlineRange", 64, 0, 128);
 
     public static final ModConfigSpec.BooleanValue BORDER_MESSAGES = BUILDER
             .comment("Show 'Entering <name>'s land' above the hotbar when a player crosses a territory border.")

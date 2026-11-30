@@ -32,6 +32,10 @@ public final class ClaimTableScreen extends Screen {
     /** Info lines scrolled past (mouse wheel over the panel), and the panel's box for its backing and the wheel. */
     private int scroll;
     private int panelX0, panelY0, panelX1, panelY1;
+    /** The grid as last laid out, for drawing the biome colours and symbols over the cell buttons. */
+    private int gridLeft, gridTop, cellSize;
+    /** Zoom levels, cells each way (the server keeps to the same list). */
+    private static final int[] ZOOMS = {4, 7, 10, 13};
 
     public ClaimTableScreen(ClaimMapPayload map) {
         super(Component.literal("Claim table"));
@@ -55,11 +59,14 @@ public final class ClaimTableScreen extends Screen {
     protected void init() {
         current = this;
         int side = map.side();
-        int size = Math.max(9, Math.min(16, (height - 40) / side));
+        int size = Math.max(5, Math.min(16, (height - 40) / side));
         int gridW = side * size;
         int panelW = Math.min(170, Math.max(110, width - gridW - 30));
         int left = Math.max(6, (width - gridW - 10 - panelW) / 2);
         int top = Math.max(20, (height - gridW) / 2);
+        gridLeft = left;
+        gridTop = top;
+        cellSize = size;
         String title = map.picker() ? "Pick where to start: north is up. WASD or arrows move the map." : "Claims map: north is up. WASD or arrows move the map.";
         if (font.width(title) > gridW) title = map.picker() ? "Pick where to start (north is up)" : "Claims map (north is up)";
         addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal(title), font));
@@ -69,16 +76,9 @@ public final class ClaimTableScreen extends Screen {
                 int cx = map.centreX() - map.radius() + dx, cz = map.centreZ() - map.radius() + dz;
                 ClaimMapPayload.Cell cell = map.cells().get(dz * side + dx);
                 boolean here = cx == map.hereX() && cz == map.hereZ();
-                boolean sel = cx == selX && cz == selZ;
                 boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
-                // Someone else's land shows their initial in their territory colour, so neighbours are told apart.
-                String sym = here ? "@" : cell.kind() == ClaimMapPayload.OTHER && owned
-                        ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT) : cell.vein() ? "\u2726" : SYMBOL[cell.kind()];
-                MutableComponent label = Component.literal(sym);
-                label = owned ? label.withStyle(st -> st.withColor(net.minecraft.network.chat.TextColor.fromRgb(cell.rgb())))
-                        : label.withStyle(COLOUR[cell.kind()]);
-                if (sel) label = label.withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE);
-                Button b = Button.builder(label, btn -> select(cx, cz))
+                // The label is drawn over the biome colour in extractRenderState; the button only takes the click.
+                Button b = Button.builder(Component.empty(), btn -> select(cx, cz))
                         .bounds(left + dx * size, top + dz * size, size, size)
                         .tooltip(Tooltip.create(Component.literal((cell.kind() == ClaimMapPayload.OTHER && owned ? cell.owner() + "'s land" : kindName(cell.kind()))
                                 + ": " + cell.biome() + (here ? " (you are here)" : ""))))
@@ -131,8 +131,8 @@ public final class ClaimTableScreen extends Screen {
         panelX1 = px + panelW + 4;
         panelY1 = textBottom + 2;
         y = btnTop;
-        // Pan: the map shows 15 x 15 cells; big worlds are wider, so the arrows move it half a map at a time.
-        int step = map.radius(), bw = (panelW - 8) / 5;
+        // Pan: big worlds are wider than the map, so the arrows move it half a map at a time; - and + zoom.
+        int step = map.radius(), bw = (panelW - 12) / 7;
         String[] arrows = {"\u2190", "\u2191", "\u2193", "\u2192"};
         int[][] moves = {{-step, 0}, {0, -step}, {0, step}, {step, 0}};
         String[] names = {"West", "North", "South", "East"};
@@ -143,8 +143,16 @@ public final class ClaimTableScreen extends Screen {
             addRenderableWidget(arrow);
         }
         Button home = Button.builder(Component.literal("@"), b -> pan(map.hereX(), map.hereZ()))
-                .bounds(px + 4 * (bw + 2), y, panelW - 4 * (bw + 2), 20).tooltip(Tooltip.create(Component.literal("Centre the map on where you stand"))).build();
+                .bounds(px + 4 * (bw + 2), y, bw, 20).tooltip(Tooltip.create(Component.literal("Centre the map on where you stand"))).build();
         addRenderableWidget(home);
+        Button out = Button.builder(Component.literal("-"), b -> zoom(1))
+                .bounds(px + 5 * (bw + 2), y, bw, 20).tooltip(Tooltip.create(Component.literal("Zoom out: see more cells (or press -)"))).build();
+        out.active = zoomIndex() < ZOOMS.length - 1;
+        addRenderableWidget(out);
+        Button in = Button.builder(Component.literal("+"), b -> zoom(-1))
+                .bounds(px + 6 * (bw + 2), y, panelW - 6 * (bw + 2), 20).tooltip(Tooltip.create(Component.literal("Zoom in: bigger cells (or press +)"))).build();
+        in.active = zoomIndex() > 0;
+        addRenderableWidget(in);
         y += 24;
         if (map.picker()) {
             boolean land = cell != null && cell.kind() != ClaimMapPayload.SEA && cell.kind() != ClaimMapPayload.OTHER;
@@ -181,7 +189,8 @@ public final class ClaimTableScreen extends Screen {
         addRenderableWidget(new StringWidget(px, y, panelW, 10,
                 Component.literal("· wild  ").withStyle(ChatFormatting.GRAY)
                         .append(Component.literal("~ sea  ").withStyle(ChatFormatting.BLUE))
-                        .append(Component.literal(map.picker() ? "\u2726 ore" : "").withStyle(ChatFormatting.AQUA)), font));
+                        .append(Component.literal(map.picker() ? "\u2726 ore  " : "").withStyle(ChatFormatting.AQUA))
+                        .append(Component.literal("tint: biome").withStyle(ChatFormatting.DARK_GREEN)), font));
         y += 10;
         // Whose land is on this map, each name in its territory colour.
         if (!owners.isEmpty()) {
@@ -208,7 +217,69 @@ public final class ClaimTableScreen extends Screen {
         this.map = fresh;
         this.selX = fresh.selX();
         this.selZ = fresh.selZ();
+        rebuild();
+    }
+
+    /**
+     * Rebuild the widgets without any focused. After a key press the screen focuses its first widget (the
+     * top-left cell), which showed as a highlighted cell the arrow keys then seemed to steer.
+     */
+    private void rebuild() {
         rebuildWidgets();
+        setFocused(null);
+    }
+
+    /** No first widget focused when opened by a key either (see rebuild). */
+    @Override
+    protected void setInitialFocus() {}
+
+    private int zoomIndex() {
+        for (int i = 0; i < ZOOMS.length; i++) if (ZOOMS[i] >= map.radius()) return i;
+        return ZOOMS.length - 1;
+    }
+
+    /** +1 zooms out (more cells), -1 in. */
+    private void zoom(int dir) {
+        int i = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex() + dir));
+        if (ZOOMS[i] == map.radius()) return;
+        ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimViewPayload(map.centreX(), map.centreZ(), selX, selZ, ZOOMS[i]));
+    }
+
+    /** The cells: each tinted by its biome, with its symbol (or owner's initial) on top; the selected cell outlined. */
+    @Override
+    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+        super.extractRenderState(g, mouseX, mouseY, partial);
+        int side = map.side(), size = cellSize;
+        if (size <= 0) return;
+        for (int dz = 0; dz < side; dz++) {
+            for (int dx = 0; dx < side; dx++) {
+                ClaimMapPayload.Cell cell = map.cells().get(dz * side + dx);
+                int cx = map.centreX() - map.radius() + dx, cz = map.centreZ() - map.radius() + dz;
+                int x = gridLeft + dx * size, y = gridTop + dz * size;
+                boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
+                boolean mine = cell.kind() == ClaimMapPayload.MINE;
+                boolean here = cx == map.hereX() && cz == map.hereZ();
+                int inset = size >= 9 ? 1 : 0;
+                g.fill(x + inset, y + inset, x + size - inset, y + size - inset, 0xB0000000 | (cell.biomeRgb() & 0xFFFFFF));
+                // Land that's someone's gets a frame in their colour (yours in green), so territories read at any zoom.
+                if (owned || mine) {
+                    int frame = 0xFF000000 | (owned ? cell.rgb() & 0xFFFFFF : 0x55FF55);
+                    g.outline(x + inset, y + inset, size - 2 * inset, size - 2 * inset, frame);
+                }
+                if (size >= 9) {
+                    // Someone else's land shows their initial in their territory colour, so neighbours are told apart.
+                    String sym = here ? "@" : owned ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT)
+                            : cell.vein() ? "\u2726" : SYMBOL[cell.kind()];
+                    Integer c = owned ? Integer.valueOf(cell.rgb()) : COLOUR[cell.kind()].getColor();
+                    int colour = here ? 0xFFFFFFFF : 0xFF000000 | (c == null ? 0xFFFFFF : c & 0xFFFFFF);
+                    g.text(font, sym, x + (size - font.width(sym)) / 2 + 1, y + (size - 8) / 2 + 1, colour, true);
+                } else if (here) {
+                    g.fill(x + size / 2 - 1, y + size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1, 0xFFFFFFFF);
+                }
+                if (cx == selX && cz == selZ) g.outline(x - 1, y - 1, size + 2, size + 2, 0xFFFFFFFF);
+                else if (mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size) g.outline(x, y, size, size, 0xFFC0C0C0);
+            }
+        }
     }
 
     /**
@@ -217,6 +288,11 @@ public final class ClaimTableScreen extends Screen {
      */
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int z = io.github.alexlacy.dominion.core.PanKeys.zoom(event.keycode());
+        if (z != 0) {
+            zoom(z);
+            return true;
+        }
         int[] d = io.github.alexlacy.dominion.core.PanKeys.direction(event.keycode(), 3);
         if (d == null) {
             var o = net.minecraft.client.Minecraft.getInstance().options;
@@ -231,14 +307,14 @@ public final class ClaimTableScreen extends Screen {
     }
 
     private void pan(int centreX, int centreZ) {
-        ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimViewPayload(centreX, centreZ, selX, selZ));
+        ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimViewPayload(centreX, centreZ, selX, selZ, map.radius()));
     }
 
     private void select(int cx, int cz) {
         scroll = 0;
         selX = cx;
         selZ = cz;
-        rebuildWidgets();
+        rebuild();
     }
 
     /** A dark backing behind the info text so it reads over any world. */
@@ -253,7 +329,13 @@ public final class ClaimTableScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (mouseX >= panelX0 && mouseX < panelX1 && mouseY >= panelY0 && mouseY < panelY1 && scrollY != 0) {
             scroll = Math.max(0, scroll + (scrollY < 0 ? 2 : -2));
-            rebuildWidgets();
+            rebuild();
+            return true;
+        }
+        // The wheel over the map zooms it.
+        int span = map.side() * cellSize;
+        if (mouseX >= gridLeft && mouseX < gridLeft + span && mouseY >= gridTop && mouseY < gridTop + span && scrollY != 0) {
+            zoom(scrollY < 0 ? 1 : -1);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
