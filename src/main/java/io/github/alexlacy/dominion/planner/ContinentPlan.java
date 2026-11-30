@@ -39,6 +39,8 @@ public final class ContinentPlan {
     private final List<Region> islands;
     private final double islandRadius;
     private final Map<String, Set<Long>> veinChunks;
+    /** With vein spacing: the biome each vein ended up in, per ore (for the checks and /dominion vein). */
+    private final Map<String, List<String>> veinBiomesPlaced = new LinkedHashMap<>();
     private final int attempts;
 
     private ContinentPlan(long seed, PlannerConfig config, int attempt) {
@@ -66,14 +68,17 @@ public final class ContinentPlan {
 
     /** Builds the plan, re-rolling until every check passes (at most 20 tries). */
     public static ContinentPlan create(long seed, PlannerConfig config) {
-        ContinentPlan plan = null;
+        ContinentPlan plan = null, sound = null;
         for (int attempt = 0; attempt < 20; attempt++) {
             plan = new ContinentPlan(seed, config, attempt);
-            if (plan.problems().isEmpty()) {
-                return plan;
-            }
+            if (!plan.problems().isEmpty()) continue;
+            if (plan.spacingGivenUp == 0) return plan;
+            // Every check passes but a few veins couldn't keep three cells apart: only very small worlds, where it
+            // matters least. Keep looking a while for a fully spaced one, else take the first sound plan.
+            if (sound == null) sound = plan;
+            if (attempt >= 9) return sound;
         }
-        return plan;
+        return sound != null ? sound : plan;
     }
 
     // ------------------------------------------------------------------ queries
@@ -358,8 +363,12 @@ public final class ContinentPlan {
         for (VeinSpec vein : config.veins()) {
             Set<Long> chunks = veinChunks.getOrDefault(vein.name(), Set.of());
             int expected = 0;
-            int[] share = veinShares(vein);
-            for (int h = 0; h < vein.homes().size(); h++) expected += share[h] * homeRegions(vein.homes().get(h)).size();
+            if (vein.spacing() > 0) {
+                expected = vein.homes().stream().anyMatch(this::hasRegion) ? vein.count() : 0;
+            } else {
+                int[] share = veinShares(vein);
+                for (int h = 0; h < vein.homes().size(); h++) expected += share[h] * homeRegions(vein.homes().get(h)).size();
+            }
             if (chunks.size() != expected) {
                 out.add(vein.name() + " has " + chunks.size() + " vein sites, expected " + expected);
             }
@@ -404,6 +413,10 @@ public final class ContinentPlan {
         List<String> out = new ArrayList<>();
         for (VeinSpec v : config.veins()) {
             if (!v.name().equals(ore)) continue;
+            if (v.spacing() > 0) {
+                for (String b : veinBiomesPlaced.getOrDefault(ore, List.of())) if (!out.contains(b)) out.add(b);
+                continue;
+            }
             int[] share = veinShares(v);
             for (int h = 0; h < share.length; h++) if (share[h] > 0) out.add(v.homes().get(h));
         }
@@ -538,13 +551,178 @@ public final class ContinentPlan {
         return false;
     }
 
+    /**
+     * Spaced veins (spacing > 0): no two vein centres, of any ore, closer than the spacing along both x and z.
+     * Rare ores go first (fewest veins), so they get the biomes their lists start with. Vein i of an ore goes to
+     * biome i of its list, looping; if that biome has no site far enough from every vein so far, the next biome
+     * in the list is tried, and so on round the list. Only if no biome on the list has room does a vein give up
+     * the spacing (counted in {@link #spacingGivenUp()}).
+     */
+    private void placeSpacedVeins(Random rng, Map<String, Set<Long>> out, List<double[]> placedVeins) {
+        // Several tries, keeping the one where the fewest veins had to leave their own biome on the list.
+        SpacedTry best = null;
+        for (int t = 0; t < 150 && (best == null || best.score() > 0); t++) {
+            SpacedTry next = spacedTry(new Random(rng.nextLong()));
+            if (best == null || next.score() < best.score()) best = next;
+        }
+        if (best == null) return;
+        out.putAll(best.chunks);
+        veinBiomesPlaced.putAll(best.biomes);
+        placedVeins.addAll(best.placed);
+        spacingGivenUp = best.givenUp;
+        movedOn = best.moved;
+    }
+
+    /** One arrangement of the spaced veins: chunks and biomes per ore, every centre, and how it went. */
+    private static final class SpacedTry {
+        final Map<String, Set<Long>> chunks = new LinkedHashMap<>();
+        final Map<String, List<String>> biomes = new LinkedHashMap<>();
+        final List<double[]> placed = new ArrayList<>();
+        int givenUp, moved;
+
+        int score() {
+            return givenUp * 1000 + moved;
+        }
+    }
+
+    private SpacedTry spacedTry(Random rng) {
+        SpacedTry out = new SpacedTry();
+        List<double[]> placedVeins = out.placed;
+        double jitter = 0.55 * config.regionSizeBlocks();
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < config.veins().size(); i++) if (config.veins().get(i).spacing() > 0) order.add(i);
+        order.sort(java.util.Comparator.comparingInt(i -> config.veins().get(i).count()));
+        for (int oreIndex : order) {
+            VeinSpec vein = config.veins().get(oreIndex);
+            Set<Long> chunks = new HashSet<>();
+            List<String> biomes = new ArrayList<>();
+            List<String> list = vein.homes().stream().filter(this::hasRegion).toList();
+            Map<Region, Integer> perRegion = new java.util.HashMap<>();
+            for (int i = 0; i < vein.count() && !list.isEmpty(); i++) {
+                Long site = null; // packed chunk (any value, negative too)
+                String where = null;
+                // Strictly spaced first, round the whole list; then, only if that fails, the old looser rule.
+                for (int pass = 0; pass < 2 && site == null; pass++) {
+                    for (int k = 0; k < list.size() && site == null; k++) {
+                        String home = list.get((i + k) % list.size());
+                        List<Region> rs = new ArrayList<>(homeRegions(home));
+                        rs.sort(java.util.Comparator.comparingInt(x -> perRegion.getOrDefault(x, 0)));
+                        for (Region region : rs) {
+                            site = findVeinSite(rng, vein, oreIndex, home, region, jitter, placedVeins, pass == 0 ? vein.spacing() : 0, chunks);
+                            if (site != null) {
+                                where = home;
+                                perRegion.merge(region, 1, Integer::sum);
+                                if (k > 0) out.moved++;
+                                break;
+                            }
+                        }
+                    }
+                    if (pass == 1 && site != null) out.givenUp++;
+                }
+                if (site == null) continue;
+                chunks.add(site);
+                biomes.add(where);
+                placedVeins.add(new double[] {unpackX(site) * 16 + 8, unpackZ(site) * 16 + 8, vein.radius(), oreIndex});
+            }
+            out.chunks.put(vein.name(), chunks);
+            out.biomes.put(vein.name(), biomes);
+        }
+        return out;
+    }
+
+    /** Veins that went to a later biome on their list because their own had no room (for the smoke report). */
+    private int movedOn;
+
+    public int veinsMovedOn() {
+        return movedOn;
+    }
+
+    /** Veins that couldn't keep the spacing anywhere on their list (0 in a sound world). */
+    private int spacingGivenUp;
+
+    public int spacingGivenUp() {
+        return spacingGivenUp;
+    }
+
+    /** Cells between two points' claim cells, along whichever of x and z is further (Chebyshev). */
+    static int cellGap(double ax, double az, double bx, double bz, int cell) {
+        int c = Math.max(1, cell);
+        return Math.max(Math.abs(Math.floorDiv((int) Math.floor(ax), c) - Math.floorDiv((int) Math.floor(bx), c)),
+                Math.abs(Math.floorDiv((int) Math.floor(az), c) - Math.floorDiv((int) Math.floor(bz), c)));
+    }
+
+    /** A chunk for one vein in this region (packed), or null. spacing 0 = only the old overlap rules. */
+    private @org.jspecify.annotations.Nullable Long findVeinSite(Random rng, VeinSpec vein, int oreIndex, String home, Region region, double jitter,
+                              List<double[]> placedVeins, int spacing, Set<Long> taken) {
+        // Of the good sites, the one that packs closest to the veins already placed (but no closer than the
+        // spacing): it leaves the most room for the rest, so crowded biomes still fit their veins.
+        Long best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int pass = 0; pass < 2 && best == null; pass++) {
+            List<Long> sites = sitesFor(home, region, vein.radius(), jitter, pass == 0);
+            int start = sites.isEmpty() ? 0 : rng.nextInt(sites.size()), good = 0;
+            for (int n = 0; n < sites.size() && good < 80; n++) {
+                long site = sites.get((start + n * 7919) % sites.size()); // a spread-out walk through the list
+                if (taken.contains(site)) continue;
+                double bx = unpackX(site) * 16 + 8, bz = unpackZ(site) * 16 + 8;
+                boolean clash = false;
+                double nearest = 1e9;
+                for (double[] p : placedVeins) {
+                    // Claim cells are spacing / 3 blocks, from 0: two vein centres need cells 3 or more apart.
+                    if (spacing > 0 && cellGap(p[0], p[1], bx, bz, spacing / 3) < 3) {
+                        clash = true;
+                        break;
+                    }
+                    // Keep veins from eating each other's stone, as before.
+                    boolean sameOre = p[3] == oreIndex;
+                    double need = (p[2] + vein.radius()) * (sameOre ? 1.0 : 0.8);
+                    if (Math.hypot(p[0] - bx, p[1] - bz) < need) {
+                        clash = true;
+                        break;
+                    }
+                    nearest = Math.min(nearest, Math.max(Math.abs(p[0] - bx), Math.abs(p[1] - bz)));
+                }
+                if (clash) continue;
+                good++;
+                if (nearest < bestD) {
+                    bestD = nearest;
+                    best = site;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Chunks in a region where a vein of this radius may sit, worked out once per plan (pass 0: clear of hollow structures). */
+    private final Map<String, List<Long>> siteCache = new java.util.HashMap<>();
+
+    private List<Long> sitesFor(String home, Region region, int radius, double jitter, boolean clearOfHollows) {
+        String key = home + "@" + region.x() + "," + region.z() + "/" + radius + "/" + clearOfHollows;
+        return siteCache.computeIfAbsent(key, k -> {
+            List<Long> out = new ArrayList<>();
+            int x0 = (int) Math.floor((region.x() - jitter) / 16), x1 = (int) Math.floor((region.x() + jitter) / 16);
+            int z0 = (int) Math.floor((region.z() - jitter) / 16), z1 = (int) Math.floor((region.z() + jitter) / 16);
+            for (int cx = x0; cx <= x1; cx++) {
+                for (int cz = z0; cz <= z1; cz++) {
+                    double bx = cx * 16 + 8, bz = cz * 16 + 8;
+                    if (!veinSiteOk(home, bx, bz, radius)) continue;
+                    if (clearOfHollows && nearHollowStructure(bx, bz, radius)) continue;
+                    out.add(pack(cx, cz));
+                }
+            }
+            return out;
+        });
+    }
+
     private Map<String, Set<Long>> placeVeins(Random rng) {
         Map<String, Set<Long>> out = new LinkedHashMap<>();
         double jitter = 0.35 * config.regionSizeBlocks();
         List<double[]> placedVeins = new ArrayList<>(); // x, z, radius, ore index
+        placeSpacedVeins(rng, out, placedVeins);
         int oreIndex = -1;
         for (VeinSpec vein : config.veins()) {
             oreIndex++;
+            if (vein.spacing() > 0) continue;
             Set<Long> chunks = new HashSet<>();
             int[] share = veinShares(vein);
             for (int hi = 0; hi < vein.homes().size(); hi++) {
@@ -582,7 +760,10 @@ public final class ContinentPlan {
             }
             out.put(vein.name(), chunks);
         }
-        return out;
+        // In the config's order, whichever way each was placed.
+        Map<String, Set<Long>> ordered = new LinkedHashMap<>();
+        for (VeinSpec vein : config.veins()) ordered.put(vein.name(), out.getOrDefault(vein.name(), new HashSet<>()));
+        return ordered;
     }
 
     private static int nearest(double[][] centres, double x, double z) {

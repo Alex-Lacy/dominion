@@ -62,11 +62,26 @@ public record PlannerConfig(int regionSizeBlocks, double landFractionOfBorder, L
                                            double veinCount, double upright, List<RegionSpec> regions, List<OreVeinType> veins) {
         int p = Math.max(1, players);
         int regionSize = Math.max(64, (int) Math.round(BASE_REGION_SIZE * Math.sqrt(p / (double) BASE_PLAYERS) * sizeScale));
-        return new PlannerConfig(regionSize, landFraction, regions, OreEconomy.size(veins, p, oreAmount, veinSize, veinCount, upright, regionSize));
+        int land = (int) regions.stream().filter(r -> r.kind() == RegionSpec.Kind.LAND).count();
+        int spacing = veinSpacing(land, regionSize, p);
+        List<VeinSpec> sized = OreEconomy.size(veins, p, oreAmount, veinSize, veinCount, upright, regionSize).stream()
+                .map(v -> v.withSpacing(spacing)).toList();
+        return new PlannerConfig(regionSize, landFraction, regions, sized);
     }
 
+    /**
+     * Vein spacing: three claim cells, so no 3 x 3 start can hold two vein centres. The cell size is the claim
+     * layout's estimate for this world (the survey of the finished continent nearly always agrees).
+     */
+    public static int veinSpacing(int landRegions, int regionSize, int players) {
+        return 3 * io.github.alexlacy.dominion.core.ClaimLayout.estimate(Math.max(2, landRegions), regionSize, players).cellBlocks();
+    }
+
+    /** A fixed region size; vein spacing scales with it (cells grow with the regions for the same players). */
     public PlannerConfig withRegionSize(int blocks) {
-        return new PlannerConfig(blocks, landFractionOfBorder, regions, veins);
+        List<VeinSpec> v = veins.stream().map(x -> x.spacing() == 0 ? x
+                : x.withSpacing((int) Math.round(x.spacing() * blocks / (double) regionSizeBlocks))).toList();
+        return new PlannerConfig(blocks, landFractionOfBorder, regions, v);
     }
 
 }

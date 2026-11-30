@@ -50,17 +50,18 @@ public final class DefaultPreset {
     /**
      * Ore vein types; ore per player comes from {@link OreEconomy}. Vein counts are for 4 players in all, and
      * rare ores have fewer veins than players, so not everyone can own one: diamonds, gold, redstone and
-     * lapis are worth fighting and trading over. When an ore has fewer veins than homes, the world's seed
-     * picks which homes get one.
+     * lapis are worth fighting and trading over. Homes are in order: vein 1 goes to the first biome, vein 2 to
+     * the second, looping round when there are more veins than biomes, and every vein keeps three claim cells
+     * from every other (see {@link VeinSpec}). Each list stays within bands that already have that ore.
      */
     public static final List<OreVeinType> VEINS = List.of(
-            vein("coal", 6, "minecraft:swamp", "minecraft:old_growth_pine_taiga", "minecraft:plains"),
-            vein("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:old_growth_birch_forest"),
-            vein("copper", 3, "minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna"),
-            vein("gold", 2, "minecraft:wooded_badlands", "minecraft:jagged_peaks"),
-            vein("redstone", 2, "minecraft:desert", "minecraft:dark_forest"),
-            vein("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle"),
-            vein("diamond", 2, "minecraft:snowy_plains", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga"));
+            vein("coal", 6, "minecraft:plains", "minecraft:old_growth_pine_taiga", "minecraft:swamp", "minecraft:sunflower_plains", "minecraft:taiga", "minecraft:mangrove_swamp"),
+            vein("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:old_growth_birch_forest", "minecraft:windswept_gravelly_hills", "minecraft:eroded_badlands", "minecraft:birch_forest"),
+            vein("copper", 3, "minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna", "minecraft:meadow", "minecraft:sparse_jungle", "minecraft:savanna"),
+            vein("gold", 2, "minecraft:wooded_badlands", "minecraft:jagged_peaks", "minecraft:eroded_badlands", "minecraft:frozen_peaks"),
+            vein("redstone", 2, "minecraft:desert", "minecraft:dark_forest", "minecraft:savanna_plateau", "minecraft:pale_garden"),
+            vein("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle", "minecraft:grove", "minecraft:sparse_jungle"),
+            vein("diamond", 2, "minecraft:snowy_plains", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga", "minecraft:ice_spikes"));
 
     private static OreVeinType vein(String name, int veinsFor4, String... homes) {
         return new OreVeinType(name, List.of(homes), veinsFor4, OreEconomy.blocksPerPlayer(name));

@@ -125,7 +125,10 @@ public final class Claims {
         return notes.isEmpty() ? "" : " (" + String.join(", ", notes) + ")";
     }
 
-    /** A founding block centred here would hold two or more ore veins' centres: one start can't take both. */
+    /**
+     * A founding block centred here would hold two or more ore veins' centres. New worlds space their veins so this
+     * never happens; the smoke test checks it, and older worlds may still have such spots (founding is allowed).
+     */
     public static boolean tooRich(CellPos centre) {
         Session s = session;
         if (s == null) return false;
@@ -146,7 +149,6 @@ public final class Claims {
         CellPos cell = cellAt(pos);
         ClaimSurvey.CellInfo info = s.survey().cell(cell);
         if (!info.claimable() || info.landShare() < 0.5) return "Found your territory on land, not at sea.";
-        if (tooRich(cell)) return "Two ore veins lie under the 3 x 3 cells a territory here would take. Found a cell or two further from one of them.";
         ClaimMap.Result r = s.state().map().found(player.getUUID(), cell, foundingGap());
         return switch (r) {
             case OK -> {

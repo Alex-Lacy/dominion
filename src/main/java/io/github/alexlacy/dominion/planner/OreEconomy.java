@@ -105,7 +105,17 @@ public final class OreEconomy {
     }
 
     /**
-     * Sizes one ore type for a world. Vein count = veins for 4 players x players / 4 x the vein-count setting
+     * Vein count for this many players, as a multiple of the count for 4: in step with the players up to 4, then
+     * the square root (twice as many veins for 16 players), each vein bigger so the ore per player holds. That
+     * keeps room for every vein to sit three claim cells from the next, however many play.
+     */
+    public static double veinScale(int players) {
+        double r = players / (double) PlannerConfig.BASE_PLAYERS;
+        return r <= 1 ? r : Math.sqrt(r);
+    }
+
+    /**
+     * Sizes one ore type for a world. Vein count = veins for 4 players x {@link #veinScale} x the vein-count setting
      * (at least 1); total ore = players x blocks per player x ore amount, split evenly over the veins, so fewer
      * veins means bigger ones and ore amount makes veins richer. Each vein gets the size that puts its core at
      * the target density, times the vein-size setting; one that can't hold its share grows taller, then longer,
@@ -113,7 +123,7 @@ public final class OreEconomy {
      */
     public static VeinSpec size(OreVeinType t, int players, double oreAmount, double veinSize, double veinCount, double upright, int regionSize) {
         int count = t.veinsFor4() == 0 ? 0
-                : Math.max(1, (int) Math.round(t.veinsFor4() * players / (double) PlannerConfig.BASE_PLAYERS * veinCount));
+                : Math.max(1, (int) Math.round(t.veinsFor4() * veinScale(players) * veinCount));
         int total = (int) Math.round(t.blocksPerPlayer() * (double) players * oreAmount);
         int maxRadius = (int) Math.max(8, Math.min(128, 0.3 * regionSize));
         Proportions pr = Proportions.of(upright);
@@ -124,7 +134,7 @@ public final class OreEconomy {
             while (density(perVein, r, h, pr.width()) > MAX_CORE_DENSITY && h < pr.maxHalfHeight()) h++;
             while (density(perVein, r, h, pr.width()) > MAX_CORE_DENSITY && r < maxRadius) r++;
             if (density(perVein, r, h, pr.width()) <= MAX_CORE_DENSITY || count == 0 || count >= 256) {
-                return new VeinSpec(t.name(), t.homes(), count, r, h, pr.width(), perVein);
+                return new VeinSpec(t.name(), t.homes(), count, r, h, pr.width(), perVein, 0);
             }
             count++;
         }

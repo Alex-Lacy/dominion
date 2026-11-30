@@ -30,13 +30,18 @@ class PlayerScalingTest {
     @Test
     void veinCountGrowsWithPlayers() {
         int four = total(ContinentPlan.create(5, players(4))), sixteen = total(ContinentPlan.create(5, players(16)));
-        assertTrue(sixteen >= 3 * four, four + " veins for 4 players, " + sixteen + " for 16");
+        // Twice the veins for four times the players (the square root), so they keep their spacing.
+        assertTrue(sixteen >= 2 * four - 2 && sixteen <= 2 * four + 2, four + " veins for 4 players, " + sixteen + " for 16");
     }
 
     @Test
-    void veinSizeDoesNotGrowWithGroupSize() {
+    void biggerGroupsGetBiggerVeinsNotOnlyMore() {
         for (int i = 0; i < DefaultPreset.VEINS.size(); i++) {
-            assertEquals(players(4).veins().get(i).radius(), players(32).veins().get(i).radius());
+            VeinSpec four = players(4).veins().get(i), sixteen = players(16).veins().get(i);
+            assertTrue(sixteen.radius() > four.radius(), four.name());
+            // The ore per player is the same either way.
+            assertEquals(four.oreBlocks() * (double) four.count() / 4, sixteen.oreBlocks() * (double) sixteen.count() / 16,
+                    0.05 * four.oreBlocks() * four.count() / 4, four.name());
         }
     }
 

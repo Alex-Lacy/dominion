@@ -43,7 +43,8 @@ public final class PresetText {
     }
 
     /**
-     * A world's sized vein: "<ore> <veins> <radius> <half height> <width> <ore blocks per vein> <homes>".
+     * A world's sized vein: "<ore> <veins> <radius> <half height> <width> <ore blocks per vein> <spacing> <homes>",
+     * homes in order. Worlds made before vein spacing store the same without spacing (placed the older way).
      * Worlds made before veins had a shape store "<ore> <veins per home> <radius> <ore blocks per vein> <homes>",
      * read as the flat seams they were made with.
      */
@@ -54,20 +55,21 @@ public final class PresetText {
             if (perHome < 0 || radius < 4 || blocks < 1) throw new IllegalArgumentException("vein numbers out of range: " + line);
             List<String> homes = homes(p[4]);
             return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes, perHome * homes.size(), radius,
-                    OreEconomy.legacyHalfHeight(radius, blocks), OreEconomy.FLAT_WIDTH, blocks);
+                    OreEconomy.legacyHalfHeight(radius, blocks), OreEconomy.FLAT_WIDTH, blocks, 0);
         }
-        if (p.length != 7) {
-            throw new IllegalArgumentException("vein should be '<ore> <veins> <radius> <half height> <width> <ore blocks per vein> <biome,biome,...>': " + line);
+        if (p.length != 7 && p.length != 8) {
+            throw new IllegalArgumentException("vein should be '<ore> <veins> <radius> <half height> <width> <ore blocks per vein> <spacing> <biome,biome,...>': " + line);
         }
+        int spacing = p.length == 8 ? Integer.parseInt(p[6]) : 0;
         int count = Integer.parseInt(p[1]), radius = Integer.parseInt(p[2]), hh = Integer.parseInt(p[3]), blocks = Integer.parseInt(p[5]);
         double width = Double.parseDouble(p[4]);
-        if (count < 0 || radius < 4 || hh < 2 || width < 0.1 || width > 1 || blocks < 1) throw new IllegalArgumentException("vein numbers out of range: " + line);
-        return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes(p[6]), count, radius, hh, width, blocks);
+        if (count < 0 || radius < 4 || hh < 2 || width < 0.1 || width > 1 || blocks < 1 || spacing < 0) throw new IllegalArgumentException("vein numbers out of range: " + line);
+        return new VeinSpec(p[0].toLowerCase(Locale.ROOT), homes(p[p.length - 1]), count, radius, hh, width, blocks, spacing);
     }
 
     public static String format(VeinSpec v) {
         return v.name() + " " + v.count() + " " + v.radius() + " " + v.halfHeight() + " " + String.format(Locale.ROOT, "%.3f", v.width())
-                + " " + v.oreBlocks() + " " + String.join(",", v.homes());
+                + " " + v.oreBlocks() + (v.spacing() > 0 ? " " + v.spacing() : "") + " " + String.join(",", v.homes());
     }
 
     /** A configured vein type: "<ore> <veins for 4 players> <ore blocks per player> <homes>". */

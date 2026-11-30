@@ -284,7 +284,7 @@ public final class WorldgenSmoke {
             var info = session.survey().cell(grid.cellOfBlock((int) r.x(), (int) r.z()));
             if (info.claimable() && info.landShare() >= 0.9 && !io.github.alexlacy.dominion.claims.Claims.tooRich(grid.cellOfBlock((int) r.x(), (int) r.z()))) spots.add(r);
         }
-        // How many land cells are too rich to found on (two vein centres in their 3 x 3 block).
+        // How many land cells would start with two vein centres in their 3 x 3 block (none, with spaced veins).
         int rich = 0, land = 0;
         for (var r : plan.regions()) {
             var rc = grid.cellOfBlock((int) r.x(), (int) r.z());
@@ -295,7 +295,8 @@ public final class WorldgenSmoke {
                 if (io.github.alexlacy.dominion.claims.Claims.tooRich(c)) rich++;
             }
         }
-        out.append(String.format("claims: %d of %d land cells near region centres are too rich to found on (two veins in one start)%n", rich, land));
+        out.append(String.format("claims: %d of %d land cells near region centres would start with two ore veins (should be 0: veins are spaced 3 cells apart)%n", rich, land));
+        if (rich > 0 && l.players() > 1) ok = false; // a one-player world may be too small to space every vein
         if (spots.size() < 2) {
             out.append("claims: fewer than two land region centres to found on\n");
             return false;

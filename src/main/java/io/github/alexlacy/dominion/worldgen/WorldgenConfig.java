@@ -62,7 +62,8 @@ public final class WorldgenConfig {
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VEINS = BUILDER
             .comment("Ore veins, one per line: '<ore> <veins in all for 4 players> <ore blocks per player> <home biomes, comma separated>'.",
-                    "Vein counts scale with players and veinCount, and are shared over the homes; with fewer veins than homes, the seed picks which get one.",
+                    "Home biomes are in order: vein 1 goes to the first, vein 2 to the second, looping round; every vein sits 3 claim cells from every other,",
+                    "and one whose biome has no room moves on to the next biome on its list. Vein counts grow with players (in step up to 4, then the square root) and veinCount.",
                     "Total ore = players x ore blocks per player x oreAmount, split evenly over the veins.",
                     "(Replaces the old 'oreVeins' list, which counted veins per home and is ignored.)",
                     "Default ore per player is 2.5x what a player needs in a 16-week season (see OreEconomy in the source).",
@@ -109,11 +110,37 @@ public final class WorldgenConfig {
         }
     }
 
+    /** Home lists earlier versions wrote as the default (unordered); a file still holding one gets today's list. */
+    private static final java.util.Map<String, List<List<String>>> OLD_DEFAULT_HOMES = java.util.Map.of(
+            "coal", List.of(List.of("swamp", "old_growth_pine_taiga", "plains")),
+            "iron", List.of(List.of("badlands", "windswept_hills", "savanna_plateau"), List.of("badlands", "windswept_hills", "old_growth_birch_forest")),
+            "copper", List.of(List.of("stony_peaks", "mangrove_swamp", "windswept_savanna")),
+            "gold", List.of(List.of("wooded_badlands", "jagged_peaks")),
+            "redstone", List.of(List.of("desert", "dark_forest")),
+            "lapis", List.of(List.of("snowy_slopes", "jungle")),
+            "diamond", List.of(List.of("frozen_peaks", "bamboo_jungle", "old_growth_spruce_taiga"), List.of("snowy_plains", "bamboo_jungle", "old_growth_spruce_taiga")));
+
+    /** A config file from before ordered vein lists still has the old default homes: swap in the new ordered ones. */
+    static List<io.github.alexlacy.dominion.planner.OreVeinType> upgradeHomes(List<io.github.alexlacy.dominion.planner.OreVeinType> veins) {
+        List<io.github.alexlacy.dominion.planner.OreVeinType> out = new java.util.ArrayList<>();
+        for (var v : veins) {
+            var old = OLD_DEFAULT_HOMES.getOrDefault(v.name(), List.of());
+            List<String> bare = v.homes().stream().map(h -> h.startsWith("minecraft:") ? h.substring(10) : h).toList();
+            var now = DefaultPreset.VEINS.stream().filter(d -> d.name().equals(v.name())).findFirst();
+            if (now.isPresent() && old.contains(bare)) {
+                out.add(new io.github.alexlacy.dominion.planner.OreVeinType(v.name(), now.get().homes(), v.veinsFor4(), v.blocksPerPlayer()));
+            } else {
+                out.add(v);
+            }
+        }
+        return out;
+    }
+
     public static Inputs inputs() {
         try {
             return new Inputs(PLAYERS.get(), WORLD_SIZE.get(), LAND_FRACTION.get(), ORE_AMOUNT.get(), VEIN_SIZE.get(), VEIN_COUNT.get(),
                     VEIN_SHAPE.get(), REGION_SIZE.get(),
-                    PresetText.parseRegions(List.copyOf(REGIONS.get())), PresetText.parseVeinTypes(List.copyOf(VEINS.get())));
+                    PresetText.parseRegions(List.copyOf(REGIONS.get())), upgradeHomes(PresetText.parseVeinTypes(List.copyOf(VEINS.get()))));
         } catch (RuntimeException e) {
             Dominion.LOGGER.warn("dominion-worldgen.toml not usable yet ({}); using default world settings", e.toString());
             return Inputs.defaults();
