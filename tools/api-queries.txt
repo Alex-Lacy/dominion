@@ -1,3 +1,10 @@
-b64:assets/minecraft/textures/entity/creeper/creeper.png
-b64:assets/minecraft/textures/entity/zombie/zombie.png
-b64:assets/minecraft/textures/entity/zombie/zombie_baby.png
+grep:net/minecraft/client/gui/screens/Screen:public.*extract|render
+grep:net/minecraft/client/gui/components/AbstractWidget:extract|render
+grep:net/minecraft/client/gui/components/Button:extract|render|public
+grep:net/minecraft/client/renderer/debug/DebugRenderer:public|boolean
+find:ChunkBorder
+find:DebugScreenEntr
+grep:net/minecraft/world/entity/ai/village/poi/PoiManager:getInRange|findAll|getCountInRange
+grep:net/minecraft/tags/PoiTypeTags:VILLAGE
+grep:net/minecraft/world/entity/raid/Raids:createOrExtendRaid|getCenter|private|public
+grep:net/minecraft/client/gui/GuiGraphicsExtractor:fill|outline|text
