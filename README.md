@@ -124,6 +124,13 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `tokenMobChanceOverrides` | (empty) | Per-mob chance, e.g. `frost_zombie=0.05; dune_husk=0` |
 | `playtestLogs` | true | The CSV logs above |
 
+### For other mods
+
+Dark Torch and Wrought ask Dominion about land through one class, `io.github.alexlacy.dominion.api.DominionApi`:
+who owns a spot, whether something acting for a player may break a block there, whether fire or darkness may
+spread from one spot to another, and whether two players are allied. Its methods don't change within an API
+`VERSION` (a unit test pins them). The entity tag `dominion:token_mobs` lists every biome token mob.
+
 ## Run a server for your group
 
 Dominion is one jar. The server and every player use the same file: there is no separate server version.
