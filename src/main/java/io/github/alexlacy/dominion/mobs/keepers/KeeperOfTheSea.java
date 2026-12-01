@@ -41,8 +41,8 @@ public class KeeperOfTheSea extends Monster {
     enum Mode { CIRCLE, CHARGE, RECOVER, LEAVE }
 
     /**
-     * Blocks per tick. It doesn't match a fast flier height for height: a nimble player can kite it, and a
-     * doubled keeper's brood (KeeperBrood, much faster) are the answer to that.
+     * Blocks per tick. It rises to a flier's height steadily, not instantly: a nimble player can kite it,
+     * and a doubled keeper's brood (KeeperBrood, much faster) are the answer to that.
      */
     static final double CRUISE = 0.9, CHARGE = 2.1, CIRCLE_RADIUS = 34;
 
@@ -226,15 +226,14 @@ public class KeeperOfTheSea extends Monster {
     private Vec3 charge(ServerLevel level, @Nullable Player prey) {
         // Straight on, with a slight correction while still well short of the aim.
         Vec3 toAim = chargeAim.subtract(position());
-        if (prey != null && toAim.dot(chargeDir) > 8) {
+        if (prey != null && toAim.dot(chargeDir) > 12) {
             Vec3 fresh = prey.position().add(0, prey.getBbHeight() * 0.5, 0).subtract(position()).normalize();
             chargeDir = chargeDir.add(fresh.subtract(chargeDir).scale(0.08)).normalize();
-            chargeAim = prey.position().add(0, prey.getBbHeight() * 0.5, 0);
         }
         // Overshoot by about 20 blocks, then turn.
         if (toAim.dot(chargeDir) < -20 || modeTicks >= modeLength) {
             orbitSign = getRandom().nextBoolean() ? 1 : -1;
-            setMode(Mode.RECOVER, 20);
+            setMode(Mode.RECOVER, 30);
         }
         return chargeDir.scale(CHARGE);
     }
@@ -242,9 +241,7 @@ public class KeeperOfTheSea extends Monster {
     private Vec3 recover(@Nullable Player prey) {
         if (modeTicks >= modeLength) setMode(Mode.CIRCLE, 80 + getRandom().nextInt(60));
         Vec3 v = getDeltaMovement().scale(0.9);
-        if (prey != null) {
-            v = v.add(0, Mth.clamp((cruiseY(prey) - getY()) * 0.05, -0.3, 0.3), 0);
-        }
+        if (prey != null) v = v.add(0, Mth.clamp((cruiseY(prey) - getY()) * 0.05, -0.3, 0.3), 0);
         return v;
     }
 
@@ -272,8 +269,7 @@ public class KeeperOfTheSea extends Monster {
     /** Hits whatever living thing it passes through, once per pass; a boat it hits breaks and throws its rider. */
     private void ram(ServerLevel level) {
         long now = level.getGameTime();
-        // Swept over this tick's move, so nothing slips between ticks at full charge.
-        for (Entity e : level.getEntities(this, getBoundingBox().expandTowards(getDeltaMovement().scale(-1)).inflate(0.75))) {
+        for (Entity e : level.getEntities(this, getBoundingBox().inflate(0.75))) {
             if (e instanceof AbstractBoat boat) {
                 boat.ejectPassengers();
                 boat.hurtServer(level, damageSources().mobAttack(this), 1000.0f);
