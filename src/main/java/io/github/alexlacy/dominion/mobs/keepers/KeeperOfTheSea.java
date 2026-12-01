@@ -102,6 +102,7 @@ public class KeeperOfTheSea extends Monster {
         // A doubled keeper is 30% bigger (its hitbox too).
         var scale = getAttribute(Attributes.SCALE);
         if (scale != null) scale.setBaseValue(this.strength > 1 ? 1.3 : 1.0);
+        refreshDimensions();
         if (this.strength > 1) bossEvent.setName(Component.translatable("entity.dominion.keeper_of_the_sea.strong", this.strength));
     }
 
