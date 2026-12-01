@@ -58,6 +58,7 @@ public final class DominionGameTests {
         add(event, env, "outsider_cannot_break_in_claim", DominionGameTests::outsiderCannotBreak);
         add(event, env, "explosions_spare_claims", DominionGameTests::explosionsSpareClaims);
         add(event, env, "mobs_cannot_grief_claims", DominionGameTests::mobsCannotGrief);
+        add(event, env, "break_permission_for_absent_players", DominionGameTests::breakPermissionFor);
         add(event, env, "keepers_break_all_but_unbreakable", KeeperGameTests::breakAllButUnbreakable);
         add(event, env, "keeper_of_the_void_cannot_be_hurt", KeeperGameTests::voidCannotBeHurt);
         add(event, env, "keeper_of_the_sea_doubles", KeeperGameTests::seaDoubles);
@@ -110,6 +111,19 @@ public final class DominionGameTests {
             Player outsider = helper.makeMockPlayer(GameType.SURVIVAL);
             helper.getLevel().explode(outsider, null, null, at, 3f, false, Level.ExplosionInteraction.TNT);
             check(helper, helper.getBlockState(rel).is(Blocks.DIRT), "an outsider's explosion broke a block inside a claim");
+        });
+        helper.succeed();
+    }
+
+    /** Territory.mayBreakFor, which Dark Torch asks before Abaddon carves: the owner yes, an outsider no, the wilderness never. */
+    static void breakPermissionFor(GameTestHelper helper) {
+        BlockPos abs = helper.absolutePos(new BlockPos(1, 1, 1));
+        java.util.UUID stranger = java.util.UUID.randomUUID();
+        withClaim(helper, owner -> {
+            check(helper, Territory.mayBreakFor(helper.getLevel(), abs, owner), "the owner may break their own land");
+            check(helper, !Territory.mayBreakFor(helper.getLevel(), abs, stranger), "a stranger may not break someone's land");
+            check(helper, !Territory.mayBreakFor(helper.getLevel(), abs, null), "nobody may break someone's land");
+            check(helper, !Territory.mayBreakFor(helper.getLevel(), abs.offset(100000, 0, 100000), owner), "the wilderness is never broken on someone's behalf");
         });
         helper.succeed();
     }

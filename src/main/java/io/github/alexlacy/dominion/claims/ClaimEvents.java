@@ -91,6 +91,7 @@ public final class ClaimEvents {
             Villagers.clear();
             TerritoryOutline.clear();
             TerritorySync.clear();
+            START_MAP_DUE.clear();
         });
         gameBus.addListener(ClaimCommands::register);
         gameBus.addListener(DeedItem::onDeath);
@@ -136,6 +137,7 @@ public final class ClaimEvents {
         TerritoryOutline.tick(server);
         TerritorySync.tick(server);
         DowsingRodItem.tick(server);
+        ClaimTable.tick(server);
         if (Claims.session() == null) return;
         // A new player's start map opens a few seconds after they join, once their client has the world on screen.
         if (!START_MAP_DUE.isEmpty()) {

@@ -37,6 +37,8 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onProjectileHit);
         bus.addListener(ProtectionEvents::onFallingLanded);
         bus.addListener(ProtectionEvents::onCartTick);
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> CREATIVE_NOTE.remove(e.getEntity().getUUID()));
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> CREATIVE_NOTE.clear());
     }
 
     /** Game time each creative player last saw the "survival can't break this" reminder. */
@@ -110,6 +112,10 @@ public final class ProtectionEvents {
         Entity cause = event.getExplosion().getIndirectSourceEntity();
         var center = event.getExplosion().center();
         event.getAffectedBlocks().removeIf(pos -> !Territory.explosionMayBreak(pos, cause, center));
+        // A player's blast (a wind charge, their TNT) doesn't fling someone else's animals, frames or carts about.
+        if (cause instanceof net.minecraft.world.entity.player.Player) {
+            event.getAffectedEntities().removeIf(e -> !Territory.canTouchEntity(e.level(), e, cause));
+        }
     }
 
     /**
@@ -265,7 +271,7 @@ public final class ProtectionEvents {
     /**
      * An outsider's arrows, snowballs and the like don't press buttons, hit targets, ring bells, light candles
      * and campfires, or break pots, dripstone and chorus in someone's land, and don't knock item frames,
-     * paintings, boats or minecarts about there. (Hurting things there is handled in onDamage.)
+     * paintings, boats or minecarts about there; their fishing hooks don't catch the animals there. (Hurting things there is handled in onDamage.)
      */
     static void onProjectileHit(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
         var projectile = event.getProjectile();
@@ -289,7 +295,8 @@ public final class ProtectionEvents {
                 event.setCanceled(true);
             }
         } else if (hit instanceof net.minecraft.world.phys.EntityHitResult eh
-                && !(eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
+                // A fishing hook that catches an animal could reel it over the border, so it counts as touching it.
+                && (!(eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity) || projectile instanceof net.minecraft.world.entity.projectile.FishingHook)
                 && !Territory.canTouchEntity(level, eh.getEntity(), shooter)) {
             projectile.discard();
             event.setCanceled(true);

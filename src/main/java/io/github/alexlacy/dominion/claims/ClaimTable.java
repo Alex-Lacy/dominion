@@ -94,6 +94,8 @@ public final class ClaimTable {
         ZOOM.clear();
         OPENED.clear();
         PICKING.clear();
+        LAST_VIEW.clear();
+        PENDING_VIEW.clear();
     }
 
     /** Is the player close enough to the table to pay from it, and is it still there? */
@@ -387,7 +389,42 @@ public final class ClaimTable {
         be.openTray(p);
     }
 
+    /**
+     * Pan and zoom requests are served at most once every VIEW_GAP_TICKS per player; one that comes sooner waits
+     * (replacing any older waiting one), so the last pan is always answered but a flood of them costs nothing.
+     */
+    static final int VIEW_GAP_TICKS = 4;
+    private static final Map<UUID, Integer> LAST_VIEW = new HashMap<>();
+    private static final Map<UUID, ClaimViewPayload> PENDING_VIEW = new HashMap<>();
+
     static void onView(ServerPlayer p, ClaimViewPayload msg) {
+        int now = p.level().getServer().getTickCount();
+        Integer last = LAST_VIEW.get(p.getUUID());
+        if (last != null && now - last >= 0 && now - last < VIEW_GAP_TICKS) {
+            PENDING_VIEW.put(p.getUUID(), msg);
+            return;
+        }
+        LAST_VIEW.put(p.getUUID(), now);
+        serveView(p, msg);
+    }
+
+    /** Serves waiting pan and zoom requests once their gap has passed. Called every server tick. */
+    public static void tick(net.minecraft.server.MinecraftServer server) {
+        if (PENDING_VIEW.isEmpty()) return;
+        int now = server.getTickCount();
+        PENDING_VIEW.entrySet().removeIf(e -> {
+            Integer last = LAST_VIEW.get(e.getKey());
+            if (last != null && now - last >= 0 && now - last < VIEW_GAP_TICKS) return false;
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            if (p != null) {
+                LAST_VIEW.put(e.getKey(), now);
+                serveView(p, e.getValue());
+            }
+            return true;
+        });
+    }
+
+    private static void serveView(ServerPlayer p, ClaimViewPayload msg) {
         if (Claims.session() == null) return;
         CellPos centre = new CellPos(Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreX())), Math.max(-PAN_LIMIT, Math.min(PAN_LIMIT, msg.centreZ())));
         CellPos sel = new CellPos(msg.selX(), msg.selZ());

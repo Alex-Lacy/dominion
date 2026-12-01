@@ -98,6 +98,23 @@ public final class Territory {
         return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
     }
 
+    /**
+     * May blocks at pos be broken on behalf of this player, who needn't be online (for other mods: Dark Torch's
+     * Abaddon carves only land its summoner could break)? Claimed land only: the owner's own, or land whose owner
+     * has granted them an Alliance treaty. Altars stay their founder's alone. Never the wilderness. Where claim
+     * rules don't apply (the Nether, protection off) the answer is yes, and the caller's own rules decide.
+     */
+    public static boolean mayBreakFor(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable UUID actor) {
+        if (!rulesApply(level)) return true;
+        if (actor == null) return false;
+        Optional<UUID> owner = ownerAt(pos);
+        if (owner.isEmpty()) return false;
+        if (owner.get().equals(actor)) return true;
+        var here = level.getBlockState(pos);
+        if (here.is(io.github.alexlacy.dominion.claims.ClaimEvents.FOUNDING_ALTAR.get()) || here.is(io.github.alexlacy.dominion.claims.ClaimEvents.OUTPOST_ALTAR.get())) return false;
+        return io.github.alexlacy.dominion.claims.Treaties.tier(owner.get(), actor).atLeast(io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
+    }
+
     /** May the actor place a block at pos? Claims: owner only. Wilderness: yes (it will decay), but no containers. */
     public static boolean canPlace(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level) || bypass(actor)) return true;
