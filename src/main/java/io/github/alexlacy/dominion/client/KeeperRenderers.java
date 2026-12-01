@@ -40,6 +40,8 @@ public final class KeeperRenderers {
 
     /** Blocks the sea keeper is drawn per model unit: 72 units nose to fluke makes it about 20 blocks long. */
     static final float SEA_SCALE = 4.6f;
+    /** The brood: the same whale, about 2 blocks long. */
+    static final float BROOD_SCALE = 0.45f;
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -50,6 +52,7 @@ public final class KeeperRenderers {
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(KeeperRegistry.KEEPER_OF_THE_VOID.get(), VoidRenderer::new);
         event.registerEntityRenderer(KeeperRegistry.KEEPER_OF_THE_SEA.get(), SeaRenderer::new);
+        event.registerEntityRenderer(KeeperRegistry.KEEPER_BROOD.get(), ctx -> new SeaRenderer<io.github.alexlacy.dominion.mobs.keepers.KeeperBrood>(ctx, BROOD_SCALE, 0.4f));
     }
 
     @SubscribeEvent
@@ -73,9 +76,16 @@ public final class KeeperRenderers {
         }
     }
 
-    static final class SeaRenderer extends MobRenderer<KeeperOfTheSea, LivingEntityRenderState, KeeperOfTheSeaModel> {
+    static final class SeaRenderer<T extends net.minecraft.world.entity.Mob> extends MobRenderer<T, LivingEntityRenderState, KeeperOfTheSeaModel> {
+        private final float size;
+
         SeaRenderer(EntityRendererProvider.Context ctx) {
-            super(ctx, new KeeperOfTheSeaModel(ctx.bakeLayer(KeeperOfTheSeaModel.LAYER)), 2.5f);
+            this(ctx, SEA_SCALE, 2.5f);
+        }
+
+        SeaRenderer(EntityRendererProvider.Context ctx, float size, float shadow) {
+            super(ctx, new KeeperOfTheSeaModel(ctx.bakeLayer(KeeperOfTheSeaModel.LAYER)), shadow);
+            this.size = size;
         }
 
         @Override
@@ -90,14 +100,14 @@ public final class KeeperRenderers {
 
         @Override
         protected void scale(LivingEntityRenderState state, PoseStack pose) {
-            pose.scale(SEA_SCALE, SEA_SCALE, SEA_SCALE);
+            pose.scale(size, size, size);
         }
 
         /** Turns with its heading, and pitches nose up or down about the middle of its body. */
         @Override
         protected void setupRotations(LivingEntityRenderState state, PoseStack pose, float bodyRot, float entityScale) {
             super.setupRotations(state, pose, bodyRot, entityScale);
-            float mid = 7.0f / 16.0f * SEA_SCALE;
+            float mid = 7.0f / 16.0f * size;
             pose.translate(0.0f, mid, 0.0f);
             pose.rotateDegrees(Axis.XP, -state.xRot);
             pose.translate(0.0f, -mid, 0.0f);
@@ -105,8 +115,8 @@ public final class KeeperRenderers {
 
         /** The model is far bigger than its hitbox: don't cull it while any of it could be on screen. */
         @Override
-        protected AABB getBoundingBoxForCulling(KeeperOfTheSea entity, float partialTick) {
-            return entity.getBoundingBox().inflate(14.0);
+        protected AABB getBoundingBoxForCulling(T entity, float partialTick) {
+            return entity.getBoundingBox().inflate(3.2 * size * entity.getScale());
         }
     }
 

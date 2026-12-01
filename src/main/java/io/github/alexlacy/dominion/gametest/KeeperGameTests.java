@@ -66,6 +66,11 @@ final class KeeperGameTests {
             DominionGameTests.check(helper, keeper.getMaxHealth() - keeper.getHealth() <= 10.01f, "x4 keeper lost " + (keeper.getMaxHealth() - keeper.getHealth()) + " to a 40 hit");
             DominionGameTests.check(helper, keeper.getArmorValue() == 12, "x4 keeper's armour is " + keeper.getArmorValue());
             DominionGameTests.check(helper, keeper.strength() == 4, "strength " + keeper.strength());
+            DominionGameTests.check(helper, Math.abs(keeper.getBbWidth() - 6.5f) < 0.01f, "x4 keeper is " + keeper.getBbWidth() + " wide, not 30% over 5");
+            var b = keeper.looseBrood(helper.getLevel(), p, 7);
+            DominionGameTests.check(helper, b != null && b.isAlive(), "no brood");
+            keeper.discard();
+            DominionGameTests.check(helper, b.isRemoved(), "brood outlived its keeper");
         } finally {
             keeper.discard();
         }

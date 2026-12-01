@@ -84,6 +84,19 @@ public final class KeeperConfig {
             .comment("Most times it can double (3: up to 8 times as strong).")
             .defineInRange("maxDoublings", 3, 0, 10);
 
+    public static final ModConfigSpec.IntValue SEA_BROOD_COUNT = BUILDER
+            .comment("A doubled keeper (30% bigger) looses this many player-sized brood at its prey, one at a time.",
+                    "Very fast, no drops, and gone when their keeper dies or leaves (0 = none).")
+            .defineInRange("broodCount", 4, 0, 16);
+
+    public static final ModConfigSpec.IntValue SEA_BROOD_INTERVAL = BUILDER
+            .comment("Seconds between brood.")
+            .defineInRange("broodIntervalSeconds", 15, 1, 600);
+
+    public static final ModConfigSpec.DoubleValue SEA_BROOD_DAMAGE = BUILDER
+            .comment("Damage of one brood bite (an enderman hits for 7).")
+            .defineInRange("broodDamage", 7.0, 0.0, 1000.0);
+
     static {
         BUILDER.pop();
     }

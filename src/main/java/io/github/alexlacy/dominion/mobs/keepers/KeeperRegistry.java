@@ -30,9 +30,15 @@ public final class KeeperRegistry {
                     .fireImmune().sized(5.0f, 4.0f).eyeHeight(2.4f).clientTrackingRange(16).updateInterval(1).noSave()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<KeeperBrood>> KEEPER_BROOD = ENTITY_TYPES.register("keeper_brood",
+            id -> EntityType.Builder.<KeeperBrood>of(KeeperBrood::new, MobCategory.MONSTER)
+                    .fireImmune().sized(0.9f, 0.8f).eyeHeight(0.4f).clientTrackingRange(10).updateInterval(1).noSave().noLootTable()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+
     private static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(KEEPER_OF_THE_VOID.get(), WitherBoss.createAttributes().build());
         event.put(KEEPER_OF_THE_SEA.get(), KeeperOfTheSea.createAttributes().build());
+        event.put(KEEPER_BROOD.get(), KeeperBrood.createAttributes().build());
     }
 
     public static void register(IEventBus modBus) {

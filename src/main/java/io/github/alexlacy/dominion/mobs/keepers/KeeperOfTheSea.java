@@ -40,7 +40,11 @@ import org.jspecify.annotations.Nullable;
 public class KeeperOfTheSea extends Monster {
     enum Mode { CIRCLE, CHARGE, RECOVER, LEAVE }
 
-    static final double CRUISE = 0.9, CHARGE = 2.1, CIRCLE_RADIUS = 34;
+    /**
+     * Blocks per tick. Its charge (68 blocks a second) outruns a diving or rocket-boosted elytra, and against a
+     * flier it circles faster and climbs or dives as fast as they can, so it can't be kited up and down.
+     */
+    static final double CRUISE = 0.9, CRUISE_AIR = 1.5, CHARGE = 3.4, CIRCLE_RADIUS = 34;
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.dominion.keeper_of_the_sea"),
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
@@ -56,6 +60,10 @@ public class KeeperOfTheSea extends Monster {
      * each hit instead: 1000 x 4 = 4000 effective health is 1000 health taking a quarter of every hit.
      */
     private float damageTaken = 1.0f;
+    /** Brood released so far, and the game time of the last; the ones still about (gone with it). */
+    private int broodReleased;
+    private long lastBrood;
+    private final java.util.List<KeeperBrood> brood = new java.util.ArrayList<>();
     /** Game time each entity was last rammed, so one pass hits once. */
     private final Map<Integer, Long> lastRam = new HashMap<>();
 
@@ -91,6 +99,9 @@ public class KeeperOfTheSea extends Monster {
         var dmg = getAttribute(Attributes.ATTACK_DAMAGE);
         if (dmg != null) dmg.setBaseValue(this.ramDamage);
         setHealth(getMaxHealth());
+        // A doubled keeper is 30% bigger (its hitbox too).
+        var scale = getAttribute(Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(this.strength > 1 ? 1.3 : 1.0);
         if (this.strength > 1) bossEvent.setName(Component.translatable("entity.dominion.keeper_of_the_sea.strong", this.strength));
     }
 
@@ -138,7 +149,8 @@ public class KeeperOfTheSea extends Monster {
             case RECOVER -> recover(prey);
             case LEAVE -> leave(level);
         };
-        double turn = mode == Mode.CHARGE ? 0.35 : 0.12;
+        boolean air = prey != null && airborne(prey, level.getSeaLevel());
+        double turn = mode == Mode.CHARGE ? 0.35 : air ? 0.25 : 0.12;
         Vec3 v = getDeltaMovement().add(desired.subtract(getDeltaMovement()).scale(turn));
         // Not into the bedrock floor.
         if (getY() + v.y < level.getMinY() + 6) v = new Vec3(v.x, Math.max(0, v.y), v.z);
@@ -146,6 +158,7 @@ public class KeeperOfTheSea extends Monster {
         face(v);
         KeeperBlocks.clear(level, this, 0.5);
         ram(level);
+        if (prey != null) releaseBrood(level, prey);
         if (mode == Mode.LEAVE && modeTicks >= modeLength) discard();
     }
 
@@ -196,8 +209,12 @@ public class KeeperOfTheSea extends Monster {
         Vec3 tangent = new Vec3(-radial.z * orbitSign, 0, radial.x * orbitSign);
         // Pull towards the orbit radius while sweeping round.
         double pull = (dist - CIRCLE_RADIUS) / CIRCLE_RADIUS;
-        Vec3 flat = tangent.add(radial.scale(Mth.clamp(pull, -1, 1))).normalize().scale(CRUISE);
-        double dy = Mth.clamp((cruiseY(prey) - getY()) * 0.1, -0.6, 0.6);
+        boolean air = airborne(prey, level().getSeaLevel());
+        Vec3 flat = tangent.add(radial.scale(Mth.clamp(pull, -1, 1))).normalize().scale(air ? CRUISE_AIR : CRUISE);
+        // A flier gets matched height for height: it climbs and dives up to 2.5 blocks a tick.
+        double dy = air ? Mth.clamp((cruiseY(prey) - getY()) * 0.3, -2.5, 2.5) : Mth.clamp((cruiseY(prey) - getY()) * 0.1, -0.6, 0.6);
+        // Fliers are charged far more often: kiting buys little time.
+        if (air && modeLength > 60) modeLength = 30 + getRandom().nextInt(30);
         if (modeTicks >= modeLength && dist < 55) startCharge(prey);
         return new Vec3(flat.x, dy, flat.z);
     }
@@ -213,14 +230,17 @@ public class KeeperOfTheSea extends Monster {
     private Vec3 charge(ServerLevel level, @Nullable Player prey) {
         // Straight on, with a slight correction while still well short of the aim.
         Vec3 toAim = chargeAim.subtract(position());
-        if (prey != null && toAim.dot(chargeDir) > 12) {
-            Vec3 fresh = prey.position().add(0, prey.getBbHeight() * 0.5, 0).subtract(position()).normalize();
-            chargeDir = chargeDir.add(fresh.subtract(chargeDir).scale(0.08)).normalize();
+        if (prey != null && toAim.dot(chargeDir) > 8) {
+            // Homes in harder on a flier, who can change height quickly.
+            Vec3 fresh = prey.position().add(0, prey.getBbHeight() * 0.5, 0).add(prey.getDeltaMovement().scale(3)).subtract(position()).normalize();
+            double homing = airborne(prey, level.getSeaLevel()) ? 0.2 : 0.08;
+            chargeDir = chargeDir.add(fresh.subtract(chargeDir).scale(homing)).normalize();
+            chargeAim = prey.position().add(0, prey.getBbHeight() * 0.5, 0);
         }
         // Overshoot by about 20 blocks, then turn.
         if (toAim.dot(chargeDir) < -20 || modeTicks >= modeLength) {
             orbitSign = getRandom().nextBoolean() ? 1 : -1;
-            setMode(Mode.RECOVER, 30);
+            setMode(Mode.RECOVER, 20);
         }
         return chargeDir.scale(CHARGE);
     }
@@ -228,7 +248,10 @@ public class KeeperOfTheSea extends Monster {
     private Vec3 recover(@Nullable Player prey) {
         if (modeTicks >= modeLength) setMode(Mode.CIRCLE, 80 + getRandom().nextInt(60));
         Vec3 v = getDeltaMovement().scale(0.9);
-        if (prey != null) v = v.add(0, Mth.clamp((cruiseY(prey) - getY()) * 0.05, -0.3, 0.3), 0);
+        if (prey != null) {
+            double lim = airborne(prey, level().getSeaLevel()) ? 1.5 : 0.3;
+            v = v.add(0, Mth.clamp((cruiseY(prey) - getY()) * 0.1, -lim, lim), 0);
+        }
         return v;
     }
 
@@ -256,13 +279,14 @@ public class KeeperOfTheSea extends Monster {
     /** Hits whatever living thing it passes through, once per pass; a boat it hits breaks and throws its rider. */
     private void ram(ServerLevel level) {
         long now = level.getGameTime();
-        for (Entity e : level.getEntities(this, getBoundingBox().inflate(0.75))) {
+        // Swept over this tick's move, so nothing slips between ticks at full charge.
+        for (Entity e : level.getEntities(this, getBoundingBox().expandTowards(getDeltaMovement().scale(-1)).inflate(0.75))) {
             if (e instanceof AbstractBoat boat) {
                 boat.ejectPassengers();
                 boat.hurtServer(level, damageSources().mobAttack(this), 1000.0f);
                 continue;
             }
-            if (!(e instanceof LivingEntity living) || e instanceof KeeperOfTheSea) continue;
+            if (!(e instanceof LivingEntity living) || e instanceof KeeperOfTheSea || e instanceof KeeperBrood) continue;
             if (e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
             Long last = lastRam.get(e.getId());
             if (last != null && now - last < 20) continue;
@@ -353,6 +377,45 @@ public class KeeperOfTheSea extends Monster {
     public void remove(RemovalReason reason) {
         super.remove(reason);
         bossEvent.removeAllPlayers();
+        // Its brood goes with it, however it went.
+        for (KeeperBrood b : brood) if (!b.isRemoved()) b.discard();
+        brood.clear();
+    }
+
+    /** A doubled keeper looses its brood at the prey, one at a time (broodCount in all, broodIntervalSeconds apart). */
+    private void releaseBrood(ServerLevel level, Player prey) {
+        if (strength <= 1) return;
+        int count, interval;
+        double bite;
+        try {
+            count = KeeperConfig.SEA_BROOD_COUNT.getAsInt();
+            interval = KeeperConfig.SEA_BROOD_INTERVAL.getAsInt() * 20;
+            bite = KeeperConfig.SEA_BROOD_DAMAGE.getAsDouble();
+        } catch (IllegalStateException e) {
+            return;
+        }
+        long now = level.getGameTime();
+        if (broodReleased >= count) return;
+        if (broodReleased == 0 ? tickCount < 100 : now - lastBrood < interval) return;
+        if (looseBrood(level, prey, bite) != null) {
+            broodReleased++;
+            lastBrood = now;
+        }
+    }
+
+    /** Looses one brood at the prey now; it's discarded with this keeper. Null if it couldn't be made. */
+    public @Nullable KeeperBrood looseBrood(ServerLevel level, LivingEntity prey, double bite) {
+        KeeperBrood b = KeeperRegistry.KEEPER_BROOD.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        if (b == null) return null;
+        b.snapTo(getX(), getY() + getBbHeight() * 0.5, getZ(), getYRot(), 0);
+        b.setParent(this);
+        var dmg = b.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (dmg != null) dmg.setBaseValue(bite);
+        b.setTarget(prey);
+        level.addFreshEntity(b);
+        brood.add(b);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.DOLPHIN_AMBIENT_WATER, SoundSource.HOSTILE, 3.0f, 0.5f);
+        return b;
     }
 
     @Override
