@@ -41,10 +41,10 @@ public class KeeperOfTheSea extends Monster {
     enum Mode { CIRCLE, CHARGE, RECOVER, LEAVE }
 
     /**
-     * Blocks per tick. Its charge (68 blocks a second) outruns a diving or rocket-boosted elytra, and against a
-     * flier it circles faster and climbs or dives as fast as they can, so it can't be kited up and down.
+     * Blocks per tick. It doesn't match a fast flier height for height: a nimble player can kite it, and a
+     * doubled keeper's brood (KeeperBrood, much faster) are the answer to that.
      */
-    static final double CRUISE = 0.9, CRUISE_AIR = 1.5, CHARGE = 3.4, CIRCLE_RADIUS = 34;
+    static final double CRUISE = 0.9, CHARGE = 2.1, CIRCLE_RADIUS = 34;
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.dominion.keeper_of_the_sea"),
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
@@ -150,8 +150,7 @@ public class KeeperOfTheSea extends Monster {
             case RECOVER -> recover(prey);
             case LEAVE -> leave(level);
         };
-        boolean air = prey != null && airborne(prey, level.getSeaLevel());
-        double turn = mode == Mode.CHARGE ? 0.35 : air ? 0.25 : 0.12;
+        double turn = mode == Mode.CHARGE ? 0.35 : 0.12;
         Vec3 v = getDeltaMovement().add(desired.subtract(getDeltaMovement()).scale(turn));
         // Not into the bedrock floor.
         if (getY() + v.y < level.getMinY() + 6) v = new Vec3(v.x, Math.max(0, v.y), v.z);
@@ -210,12 +209,8 @@ public class KeeperOfTheSea extends Monster {
         Vec3 tangent = new Vec3(-radial.z * orbitSign, 0, radial.x * orbitSign);
         // Pull towards the orbit radius while sweeping round.
         double pull = (dist - CIRCLE_RADIUS) / CIRCLE_RADIUS;
-        boolean air = airborne(prey, level().getSeaLevel());
-        Vec3 flat = tangent.add(radial.scale(Mth.clamp(pull, -1, 1))).normalize().scale(air ? CRUISE_AIR : CRUISE);
-        // A flier gets matched height for height: it climbs and dives up to 2.5 blocks a tick.
-        double dy = air ? Mth.clamp((cruiseY(prey) - getY()) * 0.3, -2.5, 2.5) : Mth.clamp((cruiseY(prey) - getY()) * 0.1, -0.6, 0.6);
-        // Fliers are charged far more often: kiting buys little time.
-        if (air && modeLength > 60) modeLength = 30 + getRandom().nextInt(30);
+        Vec3 flat = tangent.add(radial.scale(Mth.clamp(pull, -1, 1))).normalize().scale(CRUISE);
+        double dy = Mth.clamp((cruiseY(prey) - getY()) * 0.1, -0.6, 0.6);
         if (modeTicks >= modeLength && dist < 55) startCharge(prey);
         return new Vec3(flat.x, dy, flat.z);
     }
@@ -232,10 +227,8 @@ public class KeeperOfTheSea extends Monster {
         // Straight on, with a slight correction while still well short of the aim.
         Vec3 toAim = chargeAim.subtract(position());
         if (prey != null && toAim.dot(chargeDir) > 8) {
-            // Homes in harder on a flier, who can change height quickly.
-            Vec3 fresh = prey.position().add(0, prey.getBbHeight() * 0.5, 0).add(prey.getDeltaMovement().scale(3)).subtract(position()).normalize();
-            double homing = airborne(prey, level.getSeaLevel()) ? 0.2 : 0.08;
-            chargeDir = chargeDir.add(fresh.subtract(chargeDir).scale(homing)).normalize();
+            Vec3 fresh = prey.position().add(0, prey.getBbHeight() * 0.5, 0).subtract(position()).normalize();
+            chargeDir = chargeDir.add(fresh.subtract(chargeDir).scale(0.08)).normalize();
             chargeAim = prey.position().add(0, prey.getBbHeight() * 0.5, 0);
         }
         // Overshoot by about 20 blocks, then turn.
@@ -250,8 +243,7 @@ public class KeeperOfTheSea extends Monster {
         if (modeTicks >= modeLength) setMode(Mode.CIRCLE, 80 + getRandom().nextInt(60));
         Vec3 v = getDeltaMovement().scale(0.9);
         if (prey != null) {
-            double lim = airborne(prey, level().getSeaLevel()) ? 1.5 : 0.3;
-            v = v.add(0, Mth.clamp((cruiseY(prey) - getY()) * 0.1, -lim, lim), 0);
+            v = v.add(0, Mth.clamp((cruiseY(prey) - getY()) * 0.05, -0.3, 0.3), 0);
         }
         return v;
     }
