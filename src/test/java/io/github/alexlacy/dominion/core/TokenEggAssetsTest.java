@@ -29,7 +29,7 @@ class TokenEggAssetsTest {
         }
         // The dominion:token_mobs entity tag (other mods use it, e.g. Dark Torch's drops) lists exactly the table's mobs.
         String tag = Files.readString(RES.resolve("data/dominion/tags/entity_type/token_mobs.json"));
-        long listed = tag.chars().filter(c -> c == ':').count();
+        long listed = tag.split("\"dominion:", -1).length - 1;
         org.junit.jupiter.api.Assertions.assertEquals(table.tokens().size(), listed, "token_mobs tag size");
         for (TokenMobs.Token t : table.tokens()) assertTrue(tag.contains("\"dominion:" + t.id() + "\""), "token_mobs tag lists " + t.id());
     }

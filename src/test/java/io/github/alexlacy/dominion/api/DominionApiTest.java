@@ -1,37 +1,38 @@
 package io.github.alexlacy.dominion.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.Arrays;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
  * Pins DominionApi: Dark Torch (and later Wrought) call these methods by name, so changing one silently breaks them.
  * If this fails, either undo the change or bump DominionApi.VERSION, update the list, and update the other mods.
+ * (Read from the source: unit tests run without Minecraft on the classpath.)
  */
 class DominionApiTest {
     private static final List<String> V1 = List.of(
-            "allied(java.util.UUID,java.util.UUID) -> boolean",
-            "isClaimed(net.minecraft.world.level.LevelAccessor,net.minecraft.core.BlockPos) -> boolean",
-            "mayAffect(net.minecraft.world.level.LevelReader,net.minecraft.core.BlockPos,net.minecraft.core.BlockPos) -> boolean",
-            "mayBreak(net.minecraft.world.level.LevelAccessor,net.minecraft.core.BlockPos,java.util.UUID) -> boolean",
-            "ownerAt(net.minecraft.world.level.LevelAccessor,net.minecraft.core.BlockPos) -> java.util.Optional",
-            "rulesApply(net.minecraft.world.level.LevelAccessor) -> boolean");
+            "boolean allied(UUID owner, UUID other)",
+            "boolean isClaimed(LevelAccessor level, BlockPos pos)",
+            "boolean mayAffect(LevelReader level, BlockPos from, BlockPos to)",
+            "boolean mayBreak(LevelAccessor level, BlockPos pos, @Nullable UUID player)",
+            "Optional<UUID> ownerAt(LevelAccessor level, BlockPos pos)",
+            "boolean rulesApply(LevelAccessor level)");
 
     @Test
     void apiIsUnchanged() throws Exception {
-        Class<?> api = Class.forName("io.github.alexlacy.dominion.api.DominionApi", false, getClass().getClassLoader());
-        List<String> methods = Arrays.stream(api.getDeclaredMethods())
-                .filter(m -> Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers()))
-                .map(DominionApiTest::signature).sorted().toList();
+        String src = Files.readString(Path.of("src/main/java/io/github/alexlacy/dominion/api/DominionApi.java"));
+        Matcher m = Pattern.compile("public static (?!final)([^=;{]+?\\))\\s*\\{").matcher(src);
+        List<String> methods = new ArrayList<>();
+        while (m.find()) methods.add(m.group(1).replaceAll("\\s+", " ").trim());
+        methods.sort((a, b) -> a.substring(a.indexOf(' ') + 1).compareTo(b.substring(b.indexOf(' ') + 1)));
         assertEquals(V1, methods, "DominionApi changed: bump VERSION and update Dark Torch, or undo the change");
-        assertEquals(1, api.getField("VERSION").getInt(null));
-    }
-
-    private static String signature(Method m) {
-        return m.getName() + "(" + String.join(",", Arrays.stream(m.getParameterTypes()).map(Class::getName).toList()) + ") -> " + m.getReturnType().getName();
+        assertTrue(src.contains("public static final int VERSION = 1;"), "API version 1");
     }
 }
