@@ -18,8 +18,10 @@ import net.neoforged.neoforge.event.level.block.CropGrowEvent;
  *   and growing-plant heads (kelp, vines, cave vines).
  * - BlockGrowFeatureEvent: saplings via TreeGrower (incl. azalea, mangrove), mushrooms, nether fungi.
  * - BonemealEvent: bone meal by hand and by dispenser.
- * - BabyEntitySpawnEvent: Animal breeding and foxes. Turtles, frogs and sniffers lay eggs instead,
- *   so their babies are caught on EntityJoinLevelEvent.
+ * - BabyEntitySpawnEvent: Animal breeding and foxes. Turtles and sniffers lay eggs instead, so their
+ *   babies are caught on EntityJoinLevelEvent. Frogs lay frogspawn that hatches tadpoles, which aren't
+ *   Animals: a tadpole only grows into a frog in a frog home (LivingConversionEvent.Pre), so a bucket of
+ *   tadpoles carried off still grows up once brought home.
  */
 public final class GrowthLockEvents {
     private GrowthLockEvents() {}
@@ -30,6 +32,7 @@ public final class GrowthLockEvents {
         bus.addListener(GrowthLockEvents::onBonemeal);
         bus.addListener(GrowthLockEvents::onBreed);
         bus.addListener(GrowthLockEvents::onEntityJoin);
+        bus.addListener(GrowthLockEvents::onConvert);
         bus.addListener(GrowthLockEvents::onPlant);
     }
 
@@ -80,6 +83,15 @@ public final class GrowthLockEvents {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                         event.getParentA().getType().getDescription().getString() + "s won't breed here. They breed in: " + GrowthRules.describe(homes) + ".").withStyle(net.minecraft.ChatFormatting.RED));
             }
+        }
+    }
+
+    /** Tadpoles grow into frogs only in frog homes; elsewhere they stay tadpoles (the check runs each tick once due). */
+    static void onConvert(net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Pre event) {
+        if (event.getOutcome() != net.minecraft.world.entity.EntityTypes.FROG) return;
+        var e = event.getEntity();
+        if (!GrowthRules.mayBreed(e.level(), e.blockPosition(), net.minecraft.world.entity.EntityTypes.FROG)) {
+            event.setCanceled(true);
         }
     }
 

@@ -55,7 +55,7 @@ public final class InfoPages {
             if (scarcity.items().containsKey(e.getKey())) continue;
             add(pages, e.getKey(), "Dominion worlds: only grows in " + homes(e.getValue()) + ".");
         }
-        for (var e : scarcity.animals().entrySet()) {
+        for (var e : concat(scarcity.animals(), scarcity.breeders()).entrySet()) {
             add(pages, e.getKey() + "_spawn_egg", "Dominion worlds: " + name(e.getKey()) + "s only breed in " + homes(e.getValue()) + ".");
         }
         for (TokenMobs.Token t : tokens.tokens()) {
@@ -68,6 +68,12 @@ public final class InfoPages {
                     + " spawning there is this instead. Tougher than usual; killing one counts toward the Trophy Hunter victory point.");
         }
         return pages;
+    }
+
+    private static Map<String, List<String>> concat(Map<String, List<String>> a, Map<String, List<String>> b) {
+        Map<String, List<String>> m = new java.util.LinkedHashMap<>(a);
+        m.putAll(b);
+        return m;
     }
 
     private static void add(Map<String, List<String>> pages, String item, String text) {

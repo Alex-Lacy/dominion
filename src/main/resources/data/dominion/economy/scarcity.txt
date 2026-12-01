@@ -2,7 +2,8 @@
 # item <id> <homes...>     an item obtainable only in its homes (biome ids or band:<name>); no homes = open
 # ore <id> <homes...>      an ore item, homed where its veins are
 # crop <id> <homes...>     a crop or plant that grows only in its homes
-# animal <id> <homes...>   an animal that breeds only in its homes
+# animal <id> <homes...>   a staple animal that breeds only in its homes
+# breeder <id> <homes...>  any other animal that breeds only in its homes (not a staple food)
 item minecraft:oak_log minecraft:plains minecraft:forest minecraft:flower_forest minecraft:swamp minecraft:meadow minecraft:windswept_forest minecraft:wooded_badlands
 item minecraft:birch_log minecraft:forest minecraft:flower_forest minecraft:birch_forest minecraft:old_growth_birch_forest minecraft:meadow
 item minecraft:spruce_log band:frozen band:boreal
@@ -85,3 +86,8 @@ animal minecraft:sheep band:temperate band:boreal
 animal minecraft:pig band:frozen band:boreal band:wet
 animal minecraft:chicken band:frozen band:temperate band:wet band:arid
 animal minecraft:rabbit band:frozen band:arid
+breeder minecraft:mooshroom minecraft:mushroom_fields
+breeder minecraft:turtle band:wet band:arid
+breeder minecraft:sniffer band:temperate
+breeder minecraft:frog minecraft:swamp minecraft:mangrove_swamp
+breeder minecraft:hoglin minecraft:crimson_forest

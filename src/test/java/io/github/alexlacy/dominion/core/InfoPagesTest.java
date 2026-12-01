@@ -20,6 +20,7 @@ class InfoPagesTest {
         }
         assertTrue(pages.get("minecraft:wheat_seeds").get(0).contains("temperate lands, boreal lands and arid lands"), pages.get("minecraft:wheat_seeds").toString());
         assertTrue(pages.get("minecraft:cow_spawn_egg").get(0).contains("cows only breed in"));
+        assertTrue(pages.get("minecraft:mooshroom_spawn_egg").get(0).contains("mooshrooms only breed in mushroom fields"));
         for (TokenMobs.Token tok : t.tokens()) assertTrue(pages.containsKey("dominion:" + tok.id() + "_spawn_egg"), tok.id());
     }
 

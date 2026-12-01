@@ -29,6 +29,10 @@ class ScarcityTest {
         assertNotNull(s.breedHomes("minecraft:bee"));
         assertNull(s.growHomes("minecraft:kelp"), "kelp is open");
         assertNull(s.breedHomes("minecraft:horse"), "horses are open");
+        for (String a : new String[] {"minecraft:mooshroom", "minecraft:turtle", "minecraft:sniffer", "minecraft:frog", "minecraft:hoglin"}) {
+            assertNotNull(s.breedHomes(a), a + " should breed only at home");
+            assertFalse(s.animals().containsKey(a), a + " is not a staple food");
+        }
         assertNotNull(s.itemHomes("minecraft:diamond"), "diamonds only from their vein homes");
         for (String block : Scarcity.GROWS_AS.keySet()) {
             String item = Scarcity.GROWS_AS.get(block);

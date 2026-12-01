@@ -77,8 +77,8 @@ public final class GrowthRules {
     }
 
     /**
-     * A baby animal of a homed kind that didn't come from breeding: a chick from a thrown egg, a turtle,
-     * frog (tadpole growing up is separate) or sniffer hatching, or a spawn egg used on an adult. Breeding is
+     * A baby animal of a homed kind that didn't come from breeding: a chick from a thrown egg, a turtle
+     * or sniffer hatching (frogs are locked when the tadpole grows up), or a spawn egg used on an adult. Breeding is
      * already checked by BabyEntitySpawnEvent; these get the same home rule when they join the world.
      */
     public static boolean isEggHatchling(Entity entity) {
@@ -131,7 +131,10 @@ public final class GrowthRules {
         List<String> grows = new java.util.ArrayList<>(), breeds = new java.util.ArrayList<>();
         s.crops().forEach((item, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) grows.add(Claims.shortName(item)); });
         s.animals().forEach((a, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) breeds.add(Claims.shortName(a)); });
-        return "Crops: " + (grows.isEmpty() ? "none" : String.join(", ", grows)) + ". Animals: " + (breeds.isEmpty() ? "none" : String.join(", ", breeds)) + ".";
+        List<String> others = new java.util.ArrayList<>();
+        s.breeders().forEach((a, homes) -> { if (Scarcity.isHome(homes, place.biome(), place.band())) others.add(Claims.shortName(a)); });
+        return "Crops: " + (grows.isEmpty() ? "none" : String.join(", ", grows)) + ". Animals: " + (breeds.isEmpty() ? "none" : String.join(", ", breeds)) + "."
+                + (others.isEmpty() ? "" : " Also breeds here: " + String.join(", ", others) + ".");
     }
 
     /** Ores whose planned vein (centre and radius, from the world's plan) reaches into the box x0..x1, z0..z1. */

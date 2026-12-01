@@ -14,6 +14,8 @@ public final class Scarcity {
     private final Map<String, List<String>> items = new LinkedHashMap<>();
     private final Map<String, List<String>> crops = new LinkedHashMap<>();
     private final Map<String, List<String>> animals = new LinkedHashMap<>();
+    /** Animals homed for breeding that aren't staple foods (mooshrooms, turtles, frogs and the like). */
+    private final Map<String, List<String>> breeders = new LinkedHashMap<>();
 
     /**
      * Blocks that grow, and the item whose home they follow. Saplings follow their log, azalea grows oak.
@@ -68,6 +70,7 @@ public final class Scarcity {
                 case "item", "ore" -> s.items.put(f[1], homes);
                 case "crop" -> s.crops.put(f[1], homes);
                 case "animal" -> s.animals.put(f[1], homes);
+                case "breeder" -> s.breeders.put(f[1], homes);
                 default -> throw new IllegalArgumentException("scarcity line " + n + ": " + line);
             }
         }
@@ -90,6 +93,7 @@ public final class Scarcity {
     /** Homes of an animal for breeding; null if it may breed anywhere. */
     public List<String> breedHomes(String entityType) {
         List<String> h = animals.get(entityType);
+        if (h == null) h = breeders.get(entityType);
         if (h != null) return h;
         String item = BREEDS_AS.get(entityType);
         return item == null ? null : items.get(item);
@@ -105,6 +109,11 @@ public final class Scarcity {
 
     public Map<String, List<String>> animals() {
         return Collections.unmodifiableMap(animals);
+    }
+
+    /** Non-staple animals with breeding homes. */
+    public Map<String, List<String>> breeders() {
+        return Collections.unmodifiableMap(breeders);
     }
 
     /** True if a place with this biome and band is one of the homes (null homes: open, so always true). */
