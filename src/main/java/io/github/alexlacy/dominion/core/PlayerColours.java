@@ -5,14 +5,14 @@ import java.util.Locale;
 
 /**
  * Sixteen territory colours that stay easy to tell apart (after Sasha Trubetskoy's list of distinct colours), one
- * per player. Navy was swapped for mint because it read as ocean on the map. Used for the territory outline, the claim table and the web map. Past sixteen players colours repeat.
+ * per player. No blues: they read as ocean on the map, so blue, cyan and navy became rose, coral and mint. Used for the territory outline, the claim table and the web map. Past sixteen players colours repeat.
  */
 public final class PlayerColours {
     private static final int[] RGB = {
-            0xE6194B, 0x4363D8, 0x3CB44B, 0xFFE119, 0xF58231, 0x911EB4, 0x42D4F4, 0xF032E6,
+            0xE6194B, 0xFF1493, 0x3CB44B, 0xFFE119, 0xF58231, 0x911EB4, 0xFF7F7F, 0xF032E6,
             0xBFEF45, 0xFABED4, 0x469990, 0xDCBEFF, 0x9A6324, 0x800000, 0xAAFFC3, 0xFFFFFF};
     private static final String[] NAME = {
-            "red", "blue", "green", "yellow", "orange", "purple", "cyan", "magenta",
+            "red", "rose", "green", "yellow", "orange", "purple", "coral", "magenta",
             "lime", "pink", "teal", "lavender", "brown", "maroon", "mint", "white"};
 
     private PlayerColours() {}
