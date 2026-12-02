@@ -14,14 +14,16 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
- * The Keeper of the Sea: a whale's body, head and jaw, a tail with broad flukes, and long two-jointed
- * pectoral fins that serve as wings. Built small (72 units nose to fluke) and scaled up by the renderer.
- * Front is -Z. Texture: 256 x 128 (tools/gen-keeper-texture.py).
+ * The Keeper of the Sea: a white whale in the build of a sperm whale. A huge blunt head a third of its length, a
+ * narrow toothed jaw slung under it, a low hump for a dorsal fin, a tail in two joints with broad flukes, old
+ * harpoons still standing in its back, and long two-jointed pectoral fins that serve as wings: it flies.
+ * Built small (74 units nose to fluke) and scaled up by the renderer. Front is -Z.
+ * Texture: 256 x 128 (tools/gen-keeper-texture.py, which lists the same boxes).
  */
 public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Dominion.MODID, "keeper_of_the_sea"), "main");
 
-    private final ModelPart body, head, jaw, tail, fluke, leftFin, leftFinTip, rightFin, rightFinTip;
+    private final ModelPart body, head, jaw, tail, tailTip, fluke, leftFin, leftFinTip, rightFin, rightFinTip;
 
     public KeeperOfTheSeaModel(ModelPart root) {
         super(root);
@@ -29,7 +31,8 @@ public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
         this.head = body.getChild("head");
         this.jaw = head.getChild("jaw");
         this.tail = body.getChild("tail");
-        this.fluke = tail.getChild("fluke");
+        this.tailTip = tail.getChild("tail_tip");
+        this.fluke = tailTip.getChild("fluke");
         this.leftFin = body.getChild("left_fin");
         this.leftFinTip = leftFin.getChild("left_fin_tip");
         this.rightFin = body.getChild("right_fin");
@@ -40,25 +43,36 @@ public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         PartDefinition body = root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-8.0f, -7.0f, -16.0f, 16.0f, 14.0f, 32.0f), PartPose.offset(0.0f, 17.0f, 0.0f));
+                CubeListBuilder.create().texOffs(0, 0).addBox(-8.0f, -7.0f, -12.0f, 16.0f, 14.0f, 24.0f), PartPose.offset(0.0f, 17.0f, 0.0f));
         PartDefinition head = body.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-7.0f, -6.0f, -14.0f, 14.0f, 12.0f, 14.0f), PartPose.offset(0.0f, 0.0f, -16.0f));
-        head.addOrReplaceChild("jaw",
-                CubeListBuilder.create().texOffs(152, 0).addBox(-6.0f, 0.0f, -12.0f, 12.0f, 4.0f, 12.0f), PartPose.offset(0.0f, 3.0f, -1.0f));
-        body.addOrReplaceChild("dorsal",
-                CubeListBuilder.create().texOffs(200, 0).addBox(-1.0f, -4.0f, -3.0f, 2.0f, 4.0f, 6.0f), PartPose.offset(0.0f, -7.0f, 6.0f));
+                CubeListBuilder.create().texOffs(80, 0).addBox(-8.0f, -8.0f, -20.0f, 16.0f, 15.0f, 20.0f), PartPose.offset(0.0f, -1.0f, -12.0f));
+        head.addOrReplaceChild("nose",
+                CubeListBuilder.create().texOffs(152, 0).addBox(-7.0f, -7.0f, -3.0f, 14.0f, 12.0f, 3.0f), PartPose.offset(0.0f, 0.0f, -20.0f));
+        PartDefinition jaw = head.addOrReplaceChild("jaw",
+                CubeListBuilder.create().texOffs(186, 0).addBox(-3.0f, 0.0f, -16.0f, 6.0f, 3.0f, 16.0f), PartPose.offset(0.0f, 7.0f, -2.0f));
+        jaw.addOrReplaceChild("teeth",
+                CubeListBuilder.create().texOffs(190, 22).addBox(-2.5f, -1.0f, -15.0f, 5.0f, 1.0f, 12.0f), PartPose.ZERO);
+        body.addOrReplaceChild("hump",
+                CubeListBuilder.create().texOffs(0, 40).addBox(-1.5f, -3.0f, -4.0f, 3.0f, 3.0f, 8.0f), PartPose.offset(0.0f, -7.0f, 6.0f));
+        // Harpoons from hunts it outlived.
+        body.addOrReplaceChild("harpoon_left",
+                CubeListBuilder.create().texOffs(228, 40).addBox(-0.5f, -9.0f, -0.5f, 1.0f, 9.0f, 1.0f), PartPose.offsetAndRotation(4.0f, -6.5f, -5.0f, -0.35f, 0.0f, 0.45f));
+        body.addOrReplaceChild("harpoon_right",
+                CubeListBuilder.create().texOffs(228, 40).addBox(-0.5f, -9.0f, -0.5f, 1.0f, 9.0f, 1.0f), PartPose.offsetAndRotation(-3.0f, -6.5f, 4.0f, 0.3f, 0.0f, -0.55f));
         PartDefinition tail = body.addOrReplaceChild("tail",
-                CubeListBuilder.create().texOffs(96, 26).addBox(-5.0f, -4.0f, 0.0f, 10.0f, 8.0f, 16.0f), PartPose.offset(0.0f, -1.0f, 16.0f));
-        tail.addOrReplaceChild("fluke",
-                CubeListBuilder.create().texOffs(0, 46).addBox(-14.0f, -1.0f, 0.0f, 28.0f, 2.0f, 10.0f), PartPose.offset(0.0f, 0.0f, 16.0f));
+                CubeListBuilder.create().texOffs(24, 40).addBox(-6.0f, -5.0f, 0.0f, 12.0f, 10.0f, 10.0f), PartPose.offset(0.0f, -1.0f, 12.0f));
+        PartDefinition tailTip = tail.addOrReplaceChild("tail_tip",
+                CubeListBuilder.create().texOffs(70, 40).addBox(-3.5f, -3.5f, 0.0f, 7.0f, 7.0f, 8.0f), PartPose.offset(0.0f, 0.0f, 10.0f));
+        tailTip.addOrReplaceChild("fluke",
+                CubeListBuilder.create().texOffs(0, 64).addBox(-15.0f, -1.0f, 0.0f, 30.0f, 2.0f, 10.0f), PartPose.offset(0.0f, 0.0f, 8.0f));
         PartDefinition leftFin = body.addOrReplaceChild("left_fin",
-                CubeListBuilder.create().texOffs(76, 50).addBox(0.0f, -0.5f, -5.0f, 14.0f, 1.0f, 10.0f), PartPose.offset(8.0f, 3.0f, -6.0f));
+                CubeListBuilder.create().texOffs(104, 40).addBox(0.0f, -0.5f, -5.0f, 14.0f, 1.0f, 10.0f), PartPose.offset(8.0f, 3.0f, -6.0f));
         leftFin.addOrReplaceChild("left_fin_tip",
-                CubeListBuilder.create().texOffs(124, 50).addBox(0.0f, -0.5f, -4.0f, 18.0f, 1.0f, 8.0f), PartPose.offset(14.0f, 0.0f, 1.0f));
+                CubeListBuilder.create().texOffs(152, 40).addBox(0.0f, -0.5f, -4.0f, 18.0f, 1.0f, 8.0f), PartPose.offset(14.0f, 0.0f, 1.0f));
         PartDefinition rightFin = body.addOrReplaceChild("right_fin",
-                CubeListBuilder.create().texOffs(76, 50).mirror().addBox(-14.0f, -0.5f, -5.0f, 14.0f, 1.0f, 10.0f), PartPose.offset(-8.0f, 3.0f, -6.0f));
+                CubeListBuilder.create().texOffs(104, 40).mirror().addBox(-14.0f, -0.5f, -5.0f, 14.0f, 1.0f, 10.0f), PartPose.offset(-8.0f, 3.0f, -6.0f));
         rightFin.addOrReplaceChild("right_fin_tip",
-                CubeListBuilder.create().texOffs(124, 50).mirror().addBox(-18.0f, -0.5f, -4.0f, 18.0f, 1.0f, 8.0f), PartPose.offset(-14.0f, 0.0f, 1.0f));
+                CubeListBuilder.create().texOffs(152, 40).mirror().addBox(-18.0f, -0.5f, -4.0f, 18.0f, 1.0f, 8.0f), PartPose.offset(-14.0f, 0.0f, 1.0f));
         return LayerDefinition.create(mesh, 256, 128);
     }
 
@@ -71,6 +85,7 @@ public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
         float beat = flying ? 0.16f : 0.09f;
         float sweep = flying ? 0.55f : 0.12f;
         tail.xRot = Mth.sin(t * beat) * (flying ? 0.08f : 0.16f);
+        tailTip.xRot = Mth.sin(t * beat - 0.35f) * (flying ? 0.08f : 0.18f);
         fluke.xRot = Mth.sin(t * beat - 0.7f) * (flying ? 0.12f : 0.28f);
         float wing = Mth.cos(t * beat) * sweep;
         // Fins rest drooping a little and lift with each beat; the tips trail the bases.

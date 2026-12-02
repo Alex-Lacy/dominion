@@ -78,16 +78,21 @@ def wither():
 
 def sea_keeper(wing=0.2 * DEG, jaw=0.0):
     """client/KeeperOfTheSeaModel, fins at rest (drooping a little)."""
-    return [P("body", (0, 17, 0), [((0, 0), (-8, -7, -16), (16, 14, 32), 0, False)]),
-            P("head", (0, 0, -16), [((96, 0), (-7, -6, -14), (14, 12, 14), 0, False)], parent="body"),
-            P("jaw", (0, 3, -1), [((152, 0), (-6, 0, -12), (12, 4, 12), 0, False)], (jaw, 0, 0), parent="head"),
-            P("dorsal", (0, -7, 6), [((200, 0), (-1, -4, -3), (2, 4, 6), 0, False)], parent="body"),
-            P("tail", (0, -1, 16), [((96, 26), (-5, -4, 0), (10, 8, 16), 0, False)], parent="body"),
-            P("fluke", (0, 0, 16), [((0, 46), (-14, -1, 0), (28, 2, 10), 0, False)], parent="tail"),
-            P("left_fin", (8, 3, -6), [((76, 50), (0, -0.5, -5), (14, 1, 10), 0, False)], (0, 0, wing), parent="body"),
-            P("left_fin_tip", (14, 0, 1), [((124, 50), (0, -0.5, -4), (18, 1, 8), 0, False)], parent="left_fin"),
-            P("right_fin", (-8, 3, -6), [((76, 50), (-14, -0.5, -5), (14, 1, 10), 0, True)], (0, 0, -wing), parent="body"),
-            P("right_fin_tip", (-14, 0, 1), [((124, 50), (-18, -0.5, -4), (18, 1, 8), 0, True)], parent="right_fin")]
+    return [P("body", (0, 17, 0), [((0, 0), (-8, -7, -12), (16, 14, 24), 0, False)]),
+            P("head", (0, -1, -12), [((80, 0), (-8, -8, -20), (16, 15, 20), 0, False)], parent="body"),
+            P("nose", (0, 0, -20), [((152, 0), (-7, -7, -3), (14, 12, 3), 0, False)], parent="head"),
+            P("jaw", (0, 7, -2), [((186, 0), (-3, 0, -16), (6, 3, 16), 0, False)], (jaw, 0, 0), parent="head"),
+            P("teeth", (0, 0, 0), [((190, 22), (-2.5, -1, -15), (5, 1, 12), 0, False)], parent="jaw"),
+            P("hump", (0, -7, 6), [((0, 40), (-1.5, -3, -4), (3, 3, 8), 0, False)], parent="body"),
+            P("harpoon_left", (4, -6.5, -5), [((228, 40), (-0.5, -9, -0.5), (1, 9, 1), 0, False)], (-0.35 * DEG, 0, 0.45 * DEG), parent="body"),
+            P("harpoon_right", (-3, -6.5, 4), [((228, 40), (-0.5, -9, -0.5), (1, 9, 1), 0, False)], (0.3 * DEG, 0, -0.55 * DEG), parent="body"),
+            P("tail", (0, -1, 12), [((24, 40), (-6, -5, 0), (12, 10, 10), 0, False)], parent="body"),
+            P("tail_tip", (0, 0, 10), [((70, 40), (-3.5, -3.5, 0), (7, 7, 8), 0, False)], parent="tail"),
+            P("fluke", (0, 0, 8), [((0, 64), (-15, -1, 0), (30, 2, 10), 0, False)], parent="tail_tip"),
+            P("left_fin", (8, 3, -6), [((104, 40), (0, -0.5, -5), (14, 1, 10), 0, False)], (0, 0, wing), parent="body"),
+            P("left_fin_tip", (14, 0, 1), [((152, 40), (0, -0.5, -4), (18, 1, 8), 0, False)], parent="left_fin"),
+            P("right_fin", (-8, 3, -6), [((104, 40), (-14, -0.5, -5), (14, 1, 10), 0, True)], (0, 0, -wing), parent="body"),
+            P("right_fin_tip", (-14, 0, 1), [((152, 40), (-18, -0.5, -4), (18, 1, 8), 0, True)], parent="right_fin")]
 
 
 def _box(scene, tex, uv, lo, size, inflate, mirror, m, tint=None):

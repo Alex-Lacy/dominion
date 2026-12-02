@@ -35,6 +35,7 @@ public final class KeeperRenderers {
     private KeeperRenderers() {}
 
     private static final Identifier SEA_TEXTURE = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/entity/keeper_of_the_sea.png");
+    private static final Identifier SEA_EYES = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/entity/keeper_of_the_sea_eyes.png");
     private static final Identifier VOID_TEXTURE = Identifier.fromNamespaceAndPath(Dominion.MODID, "keeper/keeper_of_the_void");
     /** The void keeper's glow: its eyes, mouths and rib tips alone, and a plain swatch for its crown and heart. */
     private static final Identifier VOID_GLOW = Identifier.fromNamespaceAndPath(Dominion.MODID, "keeper/keeper_of_the_void_glow");
@@ -42,7 +43,7 @@ public final class KeeperRenderers {
     static final int VOID_LIGHT = 0xFFD6AAFF;
     private static volatile boolean voidMade;
 
-    /** Blocks the sea keeper is drawn per model unit: 72 units nose to fluke makes it about 20 blocks long. */
+    /** Blocks the sea keeper is drawn per model unit: 74 units nose to fluke makes it about 20 blocks long. */
     static final float SEA_SCALE = 4.6f;
     static final int DOUBLED_TINT = 0xFFD2B4FF;
     /** The brood: the same whale, about 2 blocks long. */
@@ -116,6 +117,13 @@ public final class KeeperRenderers {
             super(ctx, new KeeperOfTheSeaModel(ctx.bakeLayer(KeeperOfTheSeaModel.LAYER)), shadow);
             this.size = size;
             this.brood = brood;
+            // Its eyes glow, so it can be read in dark water and against a night sky.
+            addLayer(new net.minecraft.client.renderer.entity.layers.EyesLayer<LivingEntityRenderState, KeeperOfTheSeaModel>(this) {
+                @Override
+                public net.minecraft.client.renderer.rendertype.RenderType renderType() {
+                    return net.minecraft.client.renderer.rendertype.RenderTypes.eyes(SEA_EYES);
+                }
+            });
         }
 
         /** A doubled keeper (scaled up 30%) and its brood are tinted a little purple, so a doubled keeper reads at a glance. */

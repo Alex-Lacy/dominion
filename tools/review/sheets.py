@@ -375,6 +375,15 @@ def keepers_sheet(out):
     steve_at(sc, T(3.2, 0, 9.5))
     im = render(sc, ortho(14, 8, (0, 2.4, 6), 30, (380, 330)), (380, 330), bg=(52, 92, 132), two_sided_light=False)
     cells.append(("Head on, as it charges you", im))
+    if out.endswith("#sea"):   # the sea keeper alone, with a flying pose: for a quick look at a new design
+        sc = Scene(); add_model(sc, sea_keeper(wing=-0.45 * DEG, jaw=0.18 * DEG), sea, mul(T(0, 6, 0), S(S_SEA)))
+        steve_at(sc, T(5, 0, 9.5))
+        for x in range(-12, 13, 2):
+            for z in range(-12, 13, 2):
+                sc.box((x, -0.2, z), (x + 2, 0, z + 2), (70 + 6 * ((x + z) // 2 % 2), 120, 160))
+        im = render(sc, ortho(50, 14, (0, 5.5, -1.0), 22, (760, 330)), (760, 330), bg=(150, 190, 235), two_sided_light=False)
+        cells.append(("In the air, wings on the upstroke, over the sea with a player below", im))
+        return grid_sheet(cells, 3, (766, 330), "Keeper of the Sea: the white whale", os.path.join(out[:-4], "batch7-sea-keeper.png"), label_h=22)
     sc = Scene(); add_model(sc, sea_keeper(), sea, S(S_SEA)); add_model(sc, sea_keeper(), sea, mul(T(0, 0, 0), R("y", 90), S(S_SEA)))
     sc = Scene(); add_model(sc, sea_keeper(), sea, mul(T(-14, 0, 6), R("y", 90), S(S_SEA))); add_model(sc, sea_keeper(), sea, mul(T(12, 0, -7), R("y", 90), S(S_SEA * 1.3)), tint=(0xD2, 0xB4, 0xFF))
     im = render(sc, ortho(0, 35, (0, 3, 0), 13, (760, 330)), (760, 330), bg=(52, 92, 132), two_sided_light=False)
@@ -546,7 +555,7 @@ def border_sheet(out):
                sub="The border shows one thing only: the owner's colour. Yours, an ally's, a besieged cell and a stranger's all draw the same way.")
 
 
-EXTRA = {"keeper-design": keeper_design_sheet, "border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
+EXTRA = {"sea-design": lambda out: keepers_sheet(out + "#sea"), "keeper-design": keeper_design_sheet, "border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
 if __name__ == "__main__":
     for k in sys.argv[2:] or [k for k in EXTRA if not k.endswith("-design")]:
         if k in EXTRA: EXTRA[k](sys.argv[1])
