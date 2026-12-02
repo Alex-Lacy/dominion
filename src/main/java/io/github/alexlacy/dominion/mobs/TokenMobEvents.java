@@ -159,6 +159,8 @@ public final class TokenMobEvents {
     static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         if (!DominionConfig.TOKEN_MOBS.getAsBoolean() || event.getSpawnType() != EntitySpawnReason.NATURAL) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        // Another mod has already swapped this spawn for a mob of its own: one spawn, one mob.
+        if (event.isSpawnCancelled()) return;
         Mob mob = event.getEntity();
         if (token(mob.getType()) != null) return;
         TokenMobs.Token t = tokenFor(level, mob.blockPosition(), mob.getType());
