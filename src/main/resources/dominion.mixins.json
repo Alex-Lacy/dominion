@@ -4,6 +4,7 @@
   "package": "io.github.alexlacy.dominion.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "BucketItemMixin",
     "ChunkGeneratorStructureStateMixin",
     "DispenserBlockMixin",
     "FireBlockMixin",

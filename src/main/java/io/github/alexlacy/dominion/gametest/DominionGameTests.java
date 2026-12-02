@@ -62,6 +62,7 @@ public final class DominionGameTests {
         add(event, env, "tnt_answers_for_where_it_was_primed", DominionGameTests::tntAnswersForItsHome);
         add(event, env, "ownerless_shots_stop_at_the_border", DominionGameTests::ownerlessShotsStopAtBorder);
         add(event, env, "explosions_are_vanilla_outside_the_overworld", DominionGameTests::explosionsVanillaElsewhere);
+        add(event, env, "harmful_potions_respect_claims", DominionGameTests::harmfulPotionsRespectClaims);
         add(event, env, "keepers_break_all_but_unbreakable", KeeperGameTests::breakAllButUnbreakable);
         add(event, env, "keeper_of_the_void_cannot_be_hurt", KeeperGameTests::voidCannotBeHurt);
         add(event, env, "keeper_of_the_sea_doubles", KeeperGameTests::seaDoubles);
@@ -180,6 +181,25 @@ public final class DominionGameTests {
             level.addFreshEntity(own);
             check(helper, !EventHooks.onProjectileImpact(own, hit), "an ownerless arrow fired inside a claim was stopped there");
             own.discard();
+        });
+        helper.succeed();
+    }
+
+    /** A thrown or lingering poison from an outsider doesn't take hold in someone's land; a helpful one does. */
+    static void harmfulPotionsRespectClaims(GameTestHelper helper) {
+        withClaim(helper, owner -> {
+            ServerLevel level = helper.getLevel();
+            var cow = helper.spawn(EntityTypes.COW, new BlockPos(1, 1, 1));
+            Player outsider = helper.makeMockPlayer(GameType.SURVIVAL);
+            var poison = new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200);
+            check(helper, !cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison), outsider), "an outsider's poison took hold of an animal in a claim");
+            var cloud = new net.minecraft.world.entity.AreaEffectCloud(level, cow.getX(), cow.getY(), cow.getZ());
+            cloud.setOwner(outsider);
+            check(helper, !cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison), cloud), "an outsider's lingering poison took hold in a claim");
+            check(helper, cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200), outsider),
+                    "a helpful potion from an outsider was refused");
+            check(helper, cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison), null), "poison with no one behind it was refused");
+            cow.discard();
         });
         helper.succeed();
     }

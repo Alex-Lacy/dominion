@@ -24,8 +24,10 @@ import org.jspecify.annotations.Nullable;
  * bought cell takes that cell after siegeHours of the defender's online time (or an Alliance ally's), eating
  * food from its supplies each hour. Anyone can break it or empty its supplies; out of food it collapses.
  * Rules that keep it from being spammed: one camp per attacker, one siege per defender at a time, a cooldown
- * for both after any siege ends, and founding and
- * outpost cells (the altar's) can never be taken.
+ * for the attacker after any siege ends, a shield for the defender against that same attacker (so a friend's
+ * quick siege can't shield anyone from everyone else), and founding and outpost cells (the altar's) can never
+ * be taken. A camp in the attacker's own land is no fortress: the defender and their allies may break any block
+ * in the cell it stands in.
  *
  * <p>This class keeps the register of camps and cooldowns; {@link SiegeCampBlockEntity} runs each camp.
  */
@@ -44,8 +46,10 @@ public final class Sieges {
         public static final SavedDataType<Data> TYPE = new SavedDataType<>(Identifier.parse("dominion:sieges"), Data::new, CODEC);
 
         final Map<UUID, Camp> camps = new HashMap<>();
-        /** Attacker -> when they may besiege again; defender -> when they may be besieged again (ms). */
-        final Map<UUID, Long> cooldown = new HashMap<>(), shield = new HashMap<>();
+        /** Attacker -> when they may besiege again (ms). */
+        final Map<UUID, Long> cooldown = new HashMap<>();
+        /** Defender -> attacker -> when that attacker may besiege them again (ms). */
+        final Map<UUID, Map<UUID, Long>> shield = new HashMap<>();
 
         public Data() {}
 
@@ -55,7 +59,7 @@ public final class Sieges {
                     .append(c.pos.getX()).append(' ').append(c.pos.getY()).append(' ').append(c.pos.getZ()).append(' ')
                     .append(c.target.x()).append(' ').append(c.target.z()).append('\n'));
             cooldown.forEach((u, t) -> sb.append("cooldown ").append(u).append(' ').append(t).append('\n'));
-            shield.forEach((u, t) -> sb.append("shield ").append(u).append(' ').append(t).append('\n'));
+            shield.forEach((def, by) -> by.forEach((att, t) -> sb.append("shield ").append(def).append(' ').append(att).append(' ').append(t).append('\n')));
             return sb.toString();
         }
 
@@ -70,9 +74,10 @@ public final class Sieges {
                                 new CellPos(Integer.parseInt(f[6]), Integer.parseInt(f[7]))));
                     } else if (f[0].equals("cooldown") && f.length == 3) {
                         d.cooldown.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
-                    } else if (f[0].equals("shield") && f.length == 3) {
-                        d.shield.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
-                    }
+                    } else if (f[0].equals("shield") && f.length == 4) {
+                        d.shield.computeIfAbsent(UUID.fromString(f[1]), k -> new HashMap<>()).put(UUID.fromString(f[2]), Long.parseLong(f[3]));
+                    } // an old "shield <defender> <time>" line (against everyone) is dropped: shields are per attacker now
+
                 } catch (IllegalArgumentException ignored) {
                     // a damaged line is skipped
                 }
@@ -138,7 +143,8 @@ public final class Sieges {
         if (d.camps.containsKey(me)) return "You already have a siege camp at " + d.camps.get(me).pos.toShortString() + ".";
         long t = now();
         if (d.cooldown.getOrDefault(me, 0L) > t) return "Your last siege was too recent. You can lay another in " + hours(d.cooldown.get(me) - t) + ".";
-        if (d.shield.getOrDefault(defender, 0L) > t) return Claims.nameOf(defender) + " was besieged recently. They can be besieged again in " + hours(d.shield.get(defender) - t) + ".";
+        long shieldUntil = shieldUntil(d, defender, me);
+        if (shieldUntil > t) return "You besieged " + Claims.nameOf(defender) + " recently. You can besiege them again in " + hours(shieldUntil - t) + ".";
         for (Camp c : java.util.List.copyOf(d.camps.values())) {
             if (!c.defender.equals(defender)) continue;
             if (attacker.level().isLoaded(c.pos) && !(attacker.level().getBlockEntity(c.pos) instanceof SiegeCampBlockEntity)) {
@@ -148,6 +154,11 @@ public final class Sieges {
             return Claims.nameOf(defender) + " is already under siege.";
         }
         return null;
+    }
+
+    private static long shieldUntil(Data d, UUID defender, UUID attacker) {
+        Map<UUID, Long> by = d.shield.get(defender);
+        return by == null ? 0L : by.getOrDefault(attacker, 0L);
     }
 
     static String hours(long ms) {
@@ -182,7 +193,11 @@ public final class Sieges {
         if (c == null) return;
         long until = now() + DominionConfig.SIEGE_COOLDOWN_HOURS.getAsInt() * 3_600_000L;
         d.cooldown.put(attacker, until);
-        d.shield.put(c.defender, until);
+        d.shield.computeIfAbsent(c.defender, k -> new HashMap<>()).put(attacker, until);
+        long t = now();
+        d.cooldown.values().removeIf(v -> v <= t);
+        d.shield.values().forEach(by -> by.values().removeIf(v -> v <= t));
+        d.shield.values().removeIf(Map::isEmpty);
         d.setDirty();
     }
 
@@ -196,18 +211,38 @@ public final class Sieges {
         for (UUID u : who) {
             d.cooldown.remove(u);
             d.shield.remove(u);
+            d.shield.values().forEach(by -> by.remove(u));
         }
+        d.shield.values().removeIf(Map::isEmpty);
         d.setDirty();
     }
 
     /** Clears every cooldown and shield on the server (/dominion siege reset). Returns how many were cleared. */
     public static int clearAllCooldowns(MinecraftServer server) {
         Data d = data(server);
-        int n = d.cooldown.size() + d.shield.size();
+        int n = d.cooldown.size() + d.shield.values().stream().mapToInt(Map::size).sum();
         d.cooldown.clear();
         d.shield.clear();
         d.setDirty();
         return n;
+    }
+
+    /**
+     * May this player break the block at pos, in someone else's land, because a siege camp stands in that cell?
+     * Only the camp's defender and their Alliance allies, and only in the attacker's own land (a camp in the
+     * wilderness keeps the wilderness rules). Altars are checked before this and stay their founder's.
+     */
+    public static boolean defenderMayBreak(net.minecraft.server.level.ServerLevel level, BlockPos pos, UUID owner, UUID actor) {
+        if (!enabled()) return false;
+        Data d = data(level.getServer());
+        if (d.camps.isEmpty()) return false;
+        Camp c = d.camps.get(owner);
+        if (c == null) return false;
+        if (!c.defender.equals(actor) && !io.github.alexlacy.dominion.claims.Treaties.tier(c.defender, actor)
+                .atLeast(io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE)) return false;
+        if (!Claims.cellAt(c.pos).equals(Claims.cellAt(pos))) return false;
+        // A ghost (the camp is gone but the register missed it) opens nothing.
+        return !level.isLoaded(c.pos) || level.getBlockEntity(c.pos) instanceof SiegeCampBlockEntity;
     }
 
     /** Every camp standing now. */

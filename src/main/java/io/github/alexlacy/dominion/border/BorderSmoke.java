@@ -68,8 +68,8 @@ public final class BorderSmoke {
 
             check(out, failed, "fluid wilderness->A", fluid(level, wa, y, z));
             check(out, failed, "fluid A->B", fluid(level, ab, y + 8, z));
-            check(out, failed, "fire wilderness->A", fire(level, wa, y + 16, z));
-            check(out, failed, "fire A->B", fire(level, ab, y + 24, z));
+            check(out, failed, "fire wilderness->A", fire(level, wa, y + 16, z, true));
+            check(out, failed, "fire A->B", fire(level, ab, y + 24, z, false));
             check(out, failed, "piston pushes into A", piston(level, wa, y + 32, z));
             check(out, failed, "piston A->B", piston(level, ab, y + 40, z));
             check(out, failed, "hopper wilderness->A", hopper(level, wa, y + 48, z));
@@ -120,12 +120,21 @@ public final class BorderSmoke {
                 + "; source now " + level.getBlockState(source) + ", west " + level.getBlockState(source.west()) + ", below " + level.getBlockState(source.below()) + ")";
     }
 
-    /** A burning fire on netherrack next to planks on both sides: the near side burns, the far side doesn't. */
-    private static String fire(ServerLevel level, int border, int y, int z) {
+    /**
+     * A burning fire on netherrack next to planks on both sides: the near side burns, the far side doesn't. In the
+     * wilderness the near planks count as a player's (placed), and a natural plank beside the fire must not burn.
+     */
+    private static String fire(ServerLevel level, int border, int y, int z, boolean wild) {
         rig(level, border, y, z, Blocks.NETHERRACK.defaultBlockState());
-        BlockPos fire = new BlockPos(border - 1, y, z), across = fire.east(), near = fire.west();
+        BlockPos fire = new BlockPos(border - 1, y, z), across = fire.east(), near = fire.west(), natural = fire.north();
         level.setBlock(across, Blocks.OAK_PLANKS.defaultBlockState(), FLAGS);
         level.setBlock(near, Blocks.OAK_PLANKS.defaultBlockState(), FLAGS);
+        var wilderness = io.github.alexlacy.dominion.claims.Wilderness.of(level);
+        boolean wildRules = wild && Territory.wildernessRules(level);
+        if (wildRules) {
+            wilderness.placed(near, level.getGameTime());
+            level.setBlock(natural, Blocks.OAK_PLANKS.defaultBlockState(), FLAGS);
+        }
         // Fire only spreads near players; the fake players in this test don't count, so lift the limit while it runs.
         var rules = level.getGameRules();
         int radius = rules.get(net.minecraft.world.level.gamerules.GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
@@ -143,8 +152,14 @@ public final class BorderSmoke {
                 for (int dz = -2; dz <= 2; dz++)
                     if (level.getBlockState(new BlockPos(border + dx, y + dy, z + dz)).is(Blocks.FIRE)) fireAcross++;
         boolean nearBurned = !level.getBlockState(near).is(Blocks.OAK_PLANKS);
-        return (!acrossBurned && fireAcross == 0 && nearBurned ? "ok" : "BAD") + " (planks over the border burned: " + acrossBurned
-                + ", fires over the border: " + fireAcross + ", own side burned: " + nearBurned + ", fire may spread here: " + canSpread + ")";
+        boolean naturalBurned = wildRules && !level.getBlockState(natural).is(Blocks.OAK_PLANKS);
+        if (wildRules) {
+            wilderness.forget(near);
+            level.setBlock(natural, Blocks.AIR.defaultBlockState(), FLAGS);
+        }
+        return (!acrossBurned && fireAcross == 0 && nearBurned && !naturalBurned ? "ok" : "BAD") + " (planks over the border burned: " + acrossBurned
+                + ", fires over the border: " + fireAcross + ", own side burned: " + nearBurned
+                + (wildRules ? ", natural wilderness plank burned: " + naturalBurned : "") + ", fire may spread here: " + canSpread + ")";
     }
 
     /**
