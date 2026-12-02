@@ -19,13 +19,14 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Keeper's Brood: a player-sized whale a doubled Keeper of the Sea looses at its prey. Extremely fast; it
+ * Keeper's Brood: a player-sized whale a doubled Keeper of the Sea looses at its prey. Faster than its keeper
+ * cruises but slow enough to see coming and dodge (it was 2.8 blocks a tick, too fast to react to); it
  * darts at the prey, bites in passing (an enderman's hit), swings round and comes again. It swims through
  * blocks without breaking them, drops nothing, and is gone the moment its keeper dies or leaves (or if it
  * loses its keeper some other way). Not saved with the world.
  */
 public class KeeperBrood extends Monster {
-    static final double DART = 2.8, TURN = 0.3;
+    static final double DART = 1.1, TURN = 0.2;
 
     private @Nullable KeeperOfTheSea parent;
     private int passTicks;

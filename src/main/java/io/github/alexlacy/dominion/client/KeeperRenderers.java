@@ -40,8 +40,9 @@ public final class KeeperRenderers {
 
     /** Blocks the sea keeper is drawn per model unit: 72 units nose to fluke makes it about 20 blocks long. */
     static final float SEA_SCALE = 4.6f;
+    static final int DOUBLED_TINT = 0xFFD2B4FF;
     /** The brood: the same whale, about 2 blocks long. */
-    static final float BROOD_SCALE = 0.45f;
+    static final float BROOD_SCALE = 0.8f; // the model at this size fills its 0.9-block hitbox
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -52,7 +53,7 @@ public final class KeeperRenderers {
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(KeeperRegistry.KEEPER_OF_THE_VOID.get(), VoidRenderer::new);
         event.registerEntityRenderer(KeeperRegistry.KEEPER_OF_THE_SEA.get(), SeaRenderer::new);
-        event.registerEntityRenderer(KeeperRegistry.KEEPER_BROOD.get(), ctx -> new SeaRenderer<io.github.alexlacy.dominion.mobs.keepers.KeeperBrood>(ctx, BROOD_SCALE, 0.4f));
+        event.registerEntityRenderer(KeeperRegistry.KEEPER_BROOD.get(), ctx -> new SeaRenderer<io.github.alexlacy.dominion.mobs.keepers.KeeperBrood>(ctx, BROOD_SCALE, 0.4f, true));
     }
 
     @SubscribeEvent
@@ -78,14 +79,22 @@ public final class KeeperRenderers {
 
     static final class SeaRenderer<T extends net.minecraft.world.entity.Mob> extends MobRenderer<T, LivingEntityRenderState, KeeperOfTheSeaModel> {
         private final float size;
+        private final boolean brood;
 
         SeaRenderer(EntityRendererProvider.Context ctx) {
-            this(ctx, SEA_SCALE, 2.5f);
+            this(ctx, SEA_SCALE, 2.5f, false);
         }
 
-        SeaRenderer(EntityRendererProvider.Context ctx, float size, float shadow) {
+        SeaRenderer(EntityRendererProvider.Context ctx, float size, float shadow, boolean brood) {
             super(ctx, new KeeperOfTheSeaModel(ctx.bakeLayer(KeeperOfTheSeaModel.LAYER)), shadow);
             this.size = size;
+            this.brood = brood;
+        }
+
+        /** A doubled keeper (scaled up 30%) and its brood are tinted a little purple, so a doubled keeper reads at a glance. */
+        @Override
+        protected int getModelTint(LivingEntityRenderState state) {
+            return brood || state.scale > 1.05f ? DOUBLED_TINT : 0xFFFFFFFF;
         }
 
         @Override
