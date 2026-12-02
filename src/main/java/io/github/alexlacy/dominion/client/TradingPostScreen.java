@@ -29,7 +29,7 @@ public class TradingPostScreen extends AbstractContainerScreen<TradingPostMenu> 
                     if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
                 })
                 .bounds(leftPos + 108, topPos + TradingPostMenu.VISITOR_Y + 38, 60, 16)
-                .tooltip(Tooltip.create(Component.literal("When both of you accept, the two sides swap. Any change to either side takes both accepts back.")))
+                .tooltip(Tooltip.create(Component.literal("When both of you accept, the two sides swap. Any change to either side takes both accepts back. Worth is on the scale claim prices use: goods a claim can ask for have a worth, everything else counts as other.")))
                 .build();
         addRenderableWidget(accept);
     }
@@ -57,12 +57,29 @@ public class TradingPostScreen extends AbstractContainerScreen<TradingPostMenu> 
         }
     }
 
+    /** The worth label for the side whose slots start at this index. */
+    private String worth(int firstSlot) {
+        java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+        for (int i = firstSlot; i < firstSlot + TradingPostMenu.SIDE; i++) {
+            net.minecraft.world.item.ItemStack stack = menu.slots.get(i).getItem();
+            if (stack.isEmpty()) continue;
+            counts.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum);
+        }
+        return io.github.alexlacy.dominion.core.TradeWorth.of(counts, io.github.alexlacy.dominion.claims.Claims.economy()).label();
+    }
+
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int dark = 0xFF404040;
         String visitor = menu.visitorName.isEmpty() ? "Visitor" : menu.visitorName;
-        g.text(font, Component.literal(Fit.trim(font, menu.ownerName + "'s side" + (menu.asOwner ? " (yours)" : ""), 160)), 8, TradingPostMenu.OWNER_Y - 11, dark, false);
-        g.text(font, Component.literal(Fit.trim(font, menu.asOwner ? "Visitor" : visitor + " (yours)", 160)), 8, TradingPostMenu.VISITOR_Y - 11, dark, false);
+        // What each side is worth on the claim-price scale, at the right of its heading; the name gets the rest.
+        String ownerWorth = worth(0), visitorWorth = worth(TradingPostMenu.SIDE);
+        int ownerRoom = 160 - (ownerWorth.isEmpty() ? 0 : font.width(ownerWorth) + 6);
+        int visitorRoom = 160 - (visitorWorth.isEmpty() ? 0 : font.width(visitorWorth) + 6);
+        g.text(font, Component.literal(Fit.trim(font, menu.ownerName + "'s side" + (menu.asOwner ? " (yours)" : ""), ownerRoom)), 8, TradingPostMenu.OWNER_Y - 11, dark, false);
+        g.text(font, Component.literal(Fit.trim(font, menu.asOwner ? "Visitor" : visitor + " (yours)", visitorRoom)), 8, TradingPostMenu.VISITOR_Y - 11, dark, false);
+        g.text(font, Component.literal(ownerWorth), 168 - font.width(ownerWorth), TradingPostMenu.OWNER_Y - 11, 0xFF1F5F9F, false);
+        g.text(font, Component.literal(visitorWorth), 168 - font.width(visitorWorth), TradingPostMenu.VISITOR_Y - 11, 0xFF1F5F9F, false);
         int sy = TradingPostMenu.VISITOR_Y + 42;
         g.text(font, Component.literal(Fit.trim(font, "Owner: " + (menu.ownerAccepts() ? "accepted" : "not yet"), 96)).withStyle(menu.ownerAccepts() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 8, sy - 4, dark, false);
         g.text(font, Component.literal(Fit.trim(font, "Visitor: " + (menu.visitorAccepts() ? "accepted" : "not yet"), 96)).withStyle(menu.visitorAccepts() ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_GRAY), 8, sy + 6, dark, false);
