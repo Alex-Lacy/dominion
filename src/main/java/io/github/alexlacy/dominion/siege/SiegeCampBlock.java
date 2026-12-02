@@ -27,9 +27,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
-/** The siege camp: a campfire with supplies. Right-click to see how the siege goes and to stock or raid its food. */
+/** The siege camp: a tent with a pennant, a fire and supplies. Right-click to see how the siege goes and to stock or raid its food. */
 public class SiegeCampBlock extends Block implements EntityBlock {
-    private static final VoxelShape SHAPE = Shapes.box(0, 0, 0, 1, 7 / 16.0, 1);
+    private static final VoxelShape SHAPE = Shapes.box(0, 0, 0, 1, 12 / 16.0, 1);   // the tent's ridge
 
     public SiegeCampBlock(BlockBehaviour.Properties properties) {
         super(properties);

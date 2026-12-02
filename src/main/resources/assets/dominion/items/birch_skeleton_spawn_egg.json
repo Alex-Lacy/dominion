@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/skeleton_spawn_egg"
+    "model": "dominion:item/birch_skeleton_spawn_egg"
   }
 }

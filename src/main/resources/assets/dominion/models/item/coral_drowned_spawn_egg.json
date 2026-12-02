@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dominion:item/spawn_egg/coral_drowned"
+  }
+}

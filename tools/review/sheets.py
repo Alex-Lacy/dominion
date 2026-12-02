@@ -264,7 +264,7 @@ def item_icon(tex_ref, k=1):
 def block_icon(model, px=16, y=0):
     """The inventory view of a block (the game's gui transform: turned 225, tipped 30, at 0.625)."""
     sc = Scene(); add_block_model(sc, model, (0, 0, 0), y)
-    big = render(sc, ortho(225 - 180, 30, (0.5, 0.5, 0.5), px * 0.625 * 8, (px * 8, px * 8)), (px * 8, px * 8), bg=KEY, two_sided_light=False)
+    big = render(sc, ortho(135, 30, (0.5, 0.5, 0.5), px * 0.625 * 8, (px * 8, px * 8)), (px * 8, px * 8), bg=KEY, two_sided_light=False)
     return big
 
 
