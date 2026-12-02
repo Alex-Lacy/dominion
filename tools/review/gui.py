@@ -380,7 +380,15 @@ def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_D
 def slots(g, x, y, pts):
     for sx, sy in pts:
         g.fill(x + sx - 1, y + sy - 1, x + sx + 17, y + sy + 17, 0xFF373737)
+        g.fill(x + sx, y + sy, x + sx + 17, y + sy + 17, 0xFFFFFFFF)
         g.fill(x + sx, y + sy, x + sx + 16, y + sy + 16, 0xFF8B8B8B)
+
+
+def panel(g, x, y, w, h):
+    """Twin of client/Frames.panel."""
+    g.fill(x, y, x + w, y + h, 0xFF000000); g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFC6C6C6)
+    g.fill(x + 1, y + 1, x + w - 3, y + 3, 0xFFFFFFFF); g.fill(x + 1, y + 1, x + 3, y + h - 3, 0xFFFFFFFF)
+    g.fill(x + 3, y + h - 3, x + w - 1, y + h - 1, 0xFF555555); g.fill(x + w - 3, y + 3, x + w - 1, y + h - 1, 0xFF555555)
 
 
 def inv_slots(inv_y):
@@ -396,16 +404,16 @@ def trim(s, w):
 
 
 def trading_post(width=427, height=240, as_owner=True, owner="Brindlewood", visitor="Ann", owner_ok=True, visitor_ok=False):
-    g = Gui(width, height); OWNER_Y, VISITOR_Y, INV_Y = 18, 70, 140
+    g = Gui(width, height); OWNER_Y, VISITOR_Y, INV_Y = 29, 81, 151
     iw, ih = 176, INV_Y + 82
     x, y = (width - iw) // 2, (height - ih) // 2
-    g.fill(x, y, x + iw, y + ih, 0xFFC6C6C6); g.outline(x, y, iw, ih, 0xFF555555)
+    panel(g, x, y, iw, ih)
     myY = OWNER_Y if as_owner else VISITOR_Y
     g.fill(x + 5, y + myY - 3, x + 171, y + myY + 39, 0xFFE0B040); g.fill(x + 6, y + myY - 2, x + 170, y + myY + 38, 0xFFC6C6C6)
     pts = [(8 + (i % 9) * 18, OWNER_Y + (i // 9) * 18) for i in range(18)] + [(8 + (i % 9) * 18, VISITOR_Y + (i // 9) * 18) for i in range(18)]
     slots(g, x, y, pts + inv_slots(INV_Y))
     dark = 0x404040
-    # extractLabels is overridden without the title, so "Trading Post" is never drawn
+    g.text("Trading Post", x + 8, y + 6, dark, False)
     g.text(trim(owner + "'s side" + (" (yours)" if as_owner else ""), 160), x + 8, y + OWNER_Y - 11, dark, False)
     g.text(trim("Visitor" if as_owner else visitor + " (yours)", 160), x + 8, y + VISITOR_Y - 11, dark, False)
     sy = VISITOR_Y + 42
@@ -423,11 +431,14 @@ def treaty_table(width=427, height=240, as_host=True, host="Brindlewood", guest=
     g = Gui(width, height); PAPER_Y, INV_Y = 20, 146
     iw, ih = 176, INV_Y + 82
     x, y = (width - iw) // 2, (height - ih) // 2
-    g.fill(x, y, x + iw, y + ih, 0xFFC6C6C6); g.outline(x, y, iw, ih, 0xFF555555)
+    panel(g, x, y, iw, ih)
     slots(g, x, y, [(8, PAPER_Y)] + inv_slots(INV_Y))
     dark = 0x404040; lh = 10
     desc = wrap((guest or "a guest") + " may use " + tier[1] + " in " + host + "'s land.", 160)
-    label = wrap("Terms (yours to write; not enforced):" if as_host else "Terms (the owner writes them):", 160)
+    label = wrap("Your terms (not enforced):" if as_host else "Terms (the owner writes them):", 160)
+    room = max(1, (INV_Y - 11 - 2 - (PAPER_Y + 21) - 2 - len(label) * lh - 17 - 2 * lh) // lh)
+    if len(desc) > room:
+        desc = desc[:room]; desc[-1] = trim(desc[-1] + " ...", 159)
     yy = PAPER_Y + 21; descY = yy; yy += len(desc) * lh + 2; labelY = yy; yy += len(label) * lh; boxY = yy; yy += 17; statusY = yy
     g.text("Treaty Table", x + 8, y + 6, dark, False)
     g.button("Tier: " + tier[0], x + 30, y + PAPER_Y - 1, 138, 18, as_host)
@@ -449,15 +460,15 @@ def world_screen(width=427, height=240):
     g = Gui(width, height, backdrop=False)
     x, w, y = width // 2 - 155, 310, 28
     g.string_widget("Dominion world settings", x, 12, w)
+    by = height - 28; step = max(21, min(24, (by - 16 - y) // 7))
     for label in ("Players: 4", "World size: 100%", "Land vs ocean: 55% of the map is land", "Total ore: 100%", "Vein spread: 100%",
                   "Number of veins: 100%", "Vein shape: in between, 50% upright"):
         g.sprite9("slider", x, y, w, 20)
         g.sprite9("slider_handle", x + int((w - 8) * 0.4), y, 8, 20)
         tw = font().width(label); g.text(label, x + (w - tw) // 2, y + 6)
-        y += 24
-    y += 6
-    g.string_widget("Continent about 2400 blocks across, 86 ore veins (2 diamond)", x, y, w)
-    by = height - 28
+        y += step
+    y = min(y + 6, by - 14)
+    g.string_widget("Land about 2400 blocks across, 86 ore veins (2 diamond)", x, y, w)
     if y + 12 > by: g.over.append((x, y, w, 12, "the summary line ends at %d, the Done button starts at %d" % (y + 12, by)))
     g.button("Done", width // 2 - 155, by, 150, 20); g.button("Cancel", width // 2 + 5, by, 150, 20)
     return g

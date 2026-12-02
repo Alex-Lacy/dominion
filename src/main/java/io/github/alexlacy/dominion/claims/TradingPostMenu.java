@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 public class TradingPostMenu extends AbstractContainerMenu {
     public static final int SIDE = TradingPostBlockEntity.SIDE;
     /** Where the slots sit on the screen. */
-    public static final int OWNER_Y = 18, VISITOR_Y = 70, INV_Y = 140;
+    public static final int OWNER_Y = 29, VISITOR_Y = 81, INV_Y = 151;
 
     public final boolean asOwner;
     public final BlockPos pos;

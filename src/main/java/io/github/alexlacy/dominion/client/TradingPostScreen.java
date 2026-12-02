@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 
 /**
  * The trading post: the owner's two rows on top, the visitor's two rows below, your pack at the bottom. Drawn
- * with plain fills so it needs no texture. Your own side is framed in gold; the other side is for looking.
+ * with plain fills (Frames) so it needs no texture. Your own side is framed in gold; the other side is for looking.
  */
 public class TradingPostScreen extends AbstractContainerScreen<TradingPostMenu> {
     private Button accept;
@@ -45,22 +45,19 @@ public class TradingPostScreen extends AbstractContainerScreen<TradingPostMenu> 
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         super.extractBackground(g, mouseX, mouseY, partial);
         int x = leftPos, y = topPos;
-        g.fill(x, y, x + imageWidth, y + imageHeight, 0xFFC6C6C6);
-        g.outline(x, y, imageWidth, imageHeight, 0xFF555555);
+        Frames.panel(g, x, y, imageWidth, imageHeight);
         // Your side gets a gold frame.
         int myY = menu.asOwner ? TradingPostMenu.OWNER_Y : TradingPostMenu.VISITOR_Y;
         g.fill(x + 5, y + myY - 3, x + 171, y + myY + 39, 0xFFE0B040);
         g.fill(x + 6, y + myY - 2, x + 170, y + myY + 38, 0xFFC6C6C6);
-        for (Slot s : menu.slots) {
-            g.fill(x + s.x - 1, y + s.y - 1, x + s.x + 17, y + s.y + 17, 0xFF373737);
-            g.fill(x + s.x, y + s.y, x + s.x + 16, y + s.y + 16, 0xFF8B8B8B);
-        }
+        for (Slot s : menu.slots) Frames.slot(g, x + s.x, y + s.y);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int dark = 0xFF404040;
         String visitor = menu.visitorName.isEmpty() ? "Visitor" : menu.visitorName;
+        g.text(font, Component.literal(Fit.trim(font, title.getString(), 160)), titleLabelX, titleLabelY, dark, false);
         g.text(font, Component.literal(Fit.trim(font, menu.ownerName + "'s side" + (menu.asOwner ? " (yours)" : ""), 160)), 8, TradingPostMenu.OWNER_Y - 11, dark, false);
         g.text(font, Component.literal(Fit.trim(font, menu.asOwner ? "Visitor" : visitor + " (yours)", 160)), 8, TradingPostMenu.VISITOR_Y - 11, dark, false);
         int sy = TradingPostMenu.VISITOR_Y + 42;

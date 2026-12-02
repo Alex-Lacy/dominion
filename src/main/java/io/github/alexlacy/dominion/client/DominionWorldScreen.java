@@ -43,27 +43,28 @@ public final class DominionWorldScreen extends Screen {
     @Override
     protected void init() {
         int x = width / 2 - 155, w = 310, y = 28;
+        // Rows close up on a short window so the summary always clears the buttons.
+        int by = height - 28, step = Math.max(21, Math.min(24, (by - 16 - y) / 7));
         addRenderableWidget(new StringWidget(x, 12, w, 12, title, font));
         addRenderableWidget(slider(x, y, w, "Players", 1, 64, 1, v -> players, v -> players = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))));
-        y += 24;
+        y += step;
         addRenderableWidget(slider(x, y, w, "World size", 0.5, 2.0, 0.05, v -> worldSize, v -> worldSize = v, v -> pct(v)));
-        y += 24;
+        y += step;
         addRenderableWidget(slider(x, y, w, "Land vs ocean", 0.3, 0.8, 0.01, v -> landFraction, v -> landFraction = v, v -> pct(v) + " of the map is land"));
-        y += 24;
+        y += step;
         addRenderableWidget(slider(x, y, w, "Total ore", 0.25, 4.0, 0.05, v -> oreAmount, v -> oreAmount = v, v -> pct(v)));
-        y += 24;
+        y += step;
         addRenderableWidget(slider(x, y, w, "Vein spread", 0.5, 2.0, 0.05, v -> veinSize, v -> veinSize = v,
                 v -> pct(v) + (v < 0.95 ? " (packed tighter)" : v > 1.05 ? " (spread thinner)" : "")));
-        y += 24;
+        y += step;
         addRenderableWidget(slider(x, y, w, "Number of veins", 0.25, 2.0, 0.05, v -> veinCount, v -> veinCount = v,
                 v -> pct(v) + (v < 0.95 ? " (fewer, richer)" : v > 1.05 ? " (more, poorer)" : "")));
-        y += 24;
+        y += step;
         addRenderableWidget(slider(x, y, w, "Vein shape", 0.0, 1.0, 0.1, v -> veinShape, v -> veinShape = v,
                 v -> (v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between") + ", " + pct(v) + " upright"));
-        y += 30;
+        y = Math.min(y + step + 6, by - 14);
         summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
         updateSummary();
-        int by = height - 28;
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> apply()).bounds(width / 2 - 155, by, 150, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(width / 2 + 5, by, 150, 20).build());
     }
@@ -84,7 +85,7 @@ public final class DominionWorldScreen extends Screen {
         long across = Math.round(2 * Math.sqrt(land * (double) c.regionSizeBlocks() * c.regionSizeBlocks() / Math.PI));
         int veins = c.veins().stream().mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
         int diamonds = c.veins().stream().filter(v -> v.name().equals("diamond")).mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
-        summary.setMessage(Component.literal("Continent about " + across + " blocks across, " + veins + " ore veins (" + diamonds + " diamond)"));
+        summary.setMessage(Component.literal("Land about " + across + " blocks across, " + veins + " ore veins (" + diamonds + " diamond)"));
     }
 
     /** A slider that snaps to whole steps of the setting, so the handle only rests on values it can take. */
