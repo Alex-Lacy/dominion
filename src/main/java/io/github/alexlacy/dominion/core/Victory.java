@@ -46,9 +46,14 @@ public final class Victory {
             new String[] {"minecraft:nether/netherite_armor", "Cover Me in Debris"});
 
     /** One player's score, with its parts for /claim score. */
-    public record Score(int biomes, boolean largest, int achievements, int hardVanilla, boolean allVanilla) {
+    public record Score(int biomes, boolean largest, int achievements, int hardVanilla, boolean allVanilla, int offerings) {
+        /** Without offerings. */
+        public Score(int biomes, boolean largest, int achievements, int hardVanilla, boolean allVanilla) {
+            this(biomes, largest, achievements, hardVanilla, allVanilla, 0);
+        }
+
         public int total() {
-            return biomes + (largest ? LARGEST_VP : 0) + achievements + hardVanilla + (allVanilla ? ALL_VANILLA_VP : 0);
+            return biomes + (largest ? LARGEST_VP : 0) + achievements + hardVanilla + (allVanilla ? ALL_VANILLA_VP : 0) + offerings;
         }
     }
 

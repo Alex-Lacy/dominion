@@ -36,6 +36,7 @@ public final class ClaimCommands {
                 .then(Commands.literal("map").executes(ClaimCommands::map))
                 .then(Commands.literal("outline").executes(ClaimCommands::outline))
                 .then(Commands.literal("score").executes(ClaimCommands::score))
+                .then(Commands.literal("offering").executes(ClaimCommands::offering))
                 .then(Commands.literal("start").executes(c -> {
                     String why = ClaimTable.openStart(c.getSource().getPlayerOrException());
                     if (why != null) {
@@ -129,6 +130,15 @@ public final class ClaimCommands {
         boolean shown = Claims.session().state().toggleOutline(p.getUUID());
         TerritorySync.onLogin(p);
         s.sendSuccess(() -> Component.literal(shown ? "Territory outlines shown." : "Territory outlines hidden. /claim outline shows them again."), false);
+        return 1;
+    }
+
+    /** What this period's altar offering asks; giving it happens at the altar. */
+    private static int offering(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack s = c.getSource();
+        if (!ready(s)) return 0;
+        String text = Claims.offering(s.getPlayerOrException(), false);
+        s.sendSuccess(() -> Component.literal(text != null ? text : "Altar offerings are off on this server (offeringDays, victoryPoints).").withStyle(net.minecraft.ChatFormatting.GOLD), false);
         return 1;
     }
 

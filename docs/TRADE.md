@@ -23,6 +23,12 @@ From a player's third claim, 15% to 35% of the price is **foreign goods**.
 
 Before this rule the foreign part named any tribute item of a nearby biome the buyer didn't own, whether or not anyone owned it. Measured over 200 four-player worlds, 63% to 71% of those asks were for something the buyer already made at home (wheat, carrots, spruce), 4% to 8% for goods open to all, and up to 14% early on for goods nobody could supply, which held the claim up until someone settled that biome. About one ask in five took a trade.
 
+## The altar offering: a sink that lasts
+
+The claim price is the main sink (it destroys the goods paid), and it stops when the land runs out, a few weeks into a 16-week season. So the Founding Altar takes an **offering** once a week: the price of the player's next claim for an average cell, with the same foreign share and the same rules above. Suppliers go on taking turns with each offering made, and the goods change each week. Every 4 offerings make 1 victory point (`offeringsPerPoint`), so there is something to gain and nothing to lose: a missed week just isn't counted.
+
+Other approved changes of 2 December 2026: the victory target is 15 (holding biomes already takes trade, since buying claims does); coal and iron veins keep step with players up to 8 (see ORE_ECONOMY.md); wild animals respawn only where they breed; the trading post shows what each side is worth. Trading with an offline player is in the backlog.
+
 ## Measured (200 worlds of 4 players, everyone grown to a fair share)
 
 | | Before | Now |
@@ -42,6 +48,7 @@ At 2, 8 and 16 players the picture is the same: every ask takes a trade, a seaso
 - On worlds of 2, 4 and 8 players, every foreign item asked is homed, isn't made by the buyer, and is made by another player; every claim has a price; at most 1 claim in 10 finds no supplier.
 - A player alone is asked for nothing foreign.
 - With 4 players grown to 60 cells, every player sells between 0.2 and 2.5 of an equal split and at least a quarter of what they buy, and every pair trades both ways.
+- Altar offerings, 12 weeks running with no land bought: each one asks for another player's goods under the same rules, the suppliers and the goods change, and a player alone is asked for nothing foreign.
 - An ore takes its vein: a cell in diamond's home biome that no vein reaches makes no diamonds.
 
 ## Simulation

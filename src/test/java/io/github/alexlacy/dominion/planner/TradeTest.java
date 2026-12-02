@@ -188,6 +188,47 @@ class TradeTest {
     }
 
     @Test
+    void altarOfferingsKeepAskingForForeignGoodsWhenNobodyIsBuyingLand() throws Exception {
+        Game g = new Game(11, 4);
+        g.grow(40);
+        g.foreignSlots = 0;
+        for (int p = 0; p < 4; p++) {
+            UUID id = g.players.get(p);
+            int claimsBefore = g.map.extraClaims(id);
+            Set<Set<Integer>> suppliersAsked = new HashSet<>();
+            Set<String> asks = new HashSet<>();
+            for (int week = 0; week < 12; week++) {
+                ClaimQuote.Quote q = g.quotes.offering(g.map, id, week, 2900 + week);
+                // Priced like the next claim of an average cell, and checked by the same rules as a claim's price.
+                assertEquals(g.quotes.quote(g.map, id, new CellPos(9999, 9999)).claimNumber(), q.claimNumber());
+                double before = g.bought(p);
+                g.check(p, q);
+                assertTrue(g.bought(p) > before, "player " + p + ", week " + week + ": the offering asks for another player's goods");
+                Set<Integer> sellers = new HashSet<>();
+                for (TributePicker.Slot s : q.slots()) {
+                    if (!s.foreign()) continue;
+                    asks.add(s.item());
+                    for (int o = 0; o < 4; o++) if (o != p && g.holdings(g.players.get(o)).makes(s.item(), g.scarcity)) sellers.add(o);
+                }
+                suppliersAsked.add(sellers);
+            }
+            assertEquals(claimsBefore, g.map.extraClaims(id), "an offering buys no land");
+            // Suppliers go on taking turns although no claim is bought, and the goods change from week to week.
+            assertTrue(suppliersAsked.size() > 1, "player " + p + " is always sent to the same supplier");
+            assertTrue(asks.size() > 1, "player " + p + " is asked for the same thing every week: " + asks);
+        }
+    }
+
+    @Test
+    void aloneAnOfferingIsAllLocal() throws Exception {
+        Game g = new Game(5, 1);
+        g.grow(20);
+        ClaimQuote.Quote q = g.quotes.offering(g.map, g.players.get(0), 3, 2900);
+        assertFalse(q.slots().isEmpty());
+        assertTrue(q.slots().stream().noneMatch(TributePicker.Slot::foreign));
+    }
+
+    @Test
     void anOreTakesItsVeinNotJustItsBiome() throws Exception {
         Economy eco = ClaimSurveyTest.economy();
         Scarcity scarcity = ScarcityTest.scarcity();

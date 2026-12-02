@@ -36,6 +36,7 @@ class VictoryTest {
     void totalAddsTheParts() {
         assertEquals(3 + 2 + 1 + 2 + 2, new Victory.Score(3, true, 1, 2, true).total());
         assertEquals(3, new Victory.Score(3, false, 0, 0, false).total());
+        assertEquals(3 + 2, new Victory.Score(3, false, 0, 0, false, 2).total());
     }
 
     @Test

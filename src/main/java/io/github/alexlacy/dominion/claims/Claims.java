@@ -332,6 +332,53 @@ public final class Claims {
     }
 
 
+    /** Players who were shown their offering and when (game time), so a second click on the altar within a short while pays it. */
+    private static final java.util.Map<UUID, Long> offeringShown = new java.util.HashMap<>();
+    private static final long OFFERING_CONFIRM_TICKS = 300;
+
+    /**
+     * The altar offering, as text: what it asks and what the player still lacks. With confirm (a click on the
+     * altar), a second call within 15 seconds, holding everything, takes the goods and records it.
+     * Null if offerings don't apply here (not a Dominion world, switched off, or victory points off).
+     */
+    public static @Nullable String offering(ServerPlayer player, boolean confirm) {
+        Session s = session;
+        int days = io.github.alexlacy.dominion.DominionConfig.OFFERING_DAYS.getAsInt();
+        var tally = io.github.alexlacy.dominion.score.VictoryPoints.offerings(player.getUUID());
+        if (s == null || days <= 0 || tally == null) return null;
+        if (s.state().map().cellsOf(player.getUUID()).isEmpty()) return "Found a territory first: offerings are made at your Founding Altar.";
+        long now = System.currentTimeMillis();
+        long period = io.github.alexlacy.dominion.core.Offerings.period(now, days);
+        int per = io.github.alexlacy.dominion.DominionConfig.OFFERINGS_PER_POINT.getAsInt();
+        if (!tally.due(period)) {
+            int left = io.github.alexlacy.dominion.core.Offerings.daysUntilNext(now, days);
+            return "Your offering is made (" + tally.made() + " so far, 1 VP for every " + per + "). The next opens in " + left + (left == 1 ? " day." : " days.");
+        }
+        ClaimQuote.Quote q = s.quotes().offering(s.state().map(), player.getUUID(), tally.made(), period);
+        String asks = String.join(", ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item()) + (sl.foreign() ? " (from another player's land)" : "")).toList());
+        String head = io.github.alexlacy.dominion.core.Offerings.name(days) + ": " + asks + ". ";
+        List<String> missing = missing(player.getInventory(), q);
+        if (!missing.isEmpty()) {
+            offeringShown.remove(player.getUUID());
+            return head + "Still needed: " + String.join(", ", missing) + ". Every " + per + " offerings make 1 VP; you have made " + tally.made() + ".";
+        }
+        if (!confirm) return head + "You hold all of it: right-click your Founding Altar to give it.";
+        long tick = player.level().getGameTime();
+        Long shown = offeringShown.get(player.getUUID());
+        if (shown == null || tick - shown > OFFERING_CONFIRM_TICKS || tick < shown) {
+            offeringShown.put(player.getUUID(), tick);
+            return head + "You hold all of it: right-click your Founding Altar again to give it.";
+        }
+        offeringShown.remove(player.getUUID());
+        for (TributePicker.Slot slot : q.slots()) take(player.getInventory(), item(slot.item()), slot.qty());
+        if (q.slots().stream().anyMatch(TributePicker.Slot::foreign)) io.github.alexlacy.dominion.score.VictoryPoints.award(player, "foreign_goods");
+        io.github.alexlacy.dominion.score.VictoryPoints.offered(player, period);
+        io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "offering", 0, 0, tally.made() + 1, q.vp(),
+                String.join(" + ", q.slots().stream().map(sl -> sl.qty() + " " + shortName(sl.item())).toList()));
+        int made = tally.made() + 1, toGo = per - made % per;
+        return "The altar takes your offering. " + made + " made" + (made % per == 0 ? ": a victory point is yours." : ", " + toGo + " more for a VP.");
+    }
+
     /** Does the cell lie over a stronghold's End portal room? Whoever claims it controls the way to the End. */
     public static boolean overStronghold(net.minecraft.world.level.Level level, CellPos cell) {
         int cb = requireSession().layout().cellBlocks();

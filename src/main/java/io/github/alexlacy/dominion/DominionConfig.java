@@ -49,6 +49,16 @@ public final class DominionConfig {
                     "can't be hunted for ever outside their homes. Off: animals respawn slowly wherever vanilla allows.")
             .define("wildAnimalsRespawnAtHomeOnly", true);
 
+    public static final ModConfigSpec.IntValue OFFERING_DAYS = BUILDER
+            .comment("Altar offerings: once every this many real days, a player may give goods at their Founding Altar, priced like",
+                    "their next claim with the same share of other players' goods. It keeps trade going after the land is all",
+                    "claimed. Missing one costs nothing. 0 = no offerings. Needs victoryPoints.")
+            .defineInRange("offeringDays", 7, 0, 60);
+
+    public static final ModConfigSpec.IntValue OFFERINGS_PER_POINT = BUILDER
+            .comment("One victory point for every this many altar offerings (4 = up to 4 points in a 16-week season).")
+            .defineInRange("offeringsPerPoint", 4, 1, 100);
+
     public static final ModConfigSpec.BooleanValue PLAYTEST_LOGS = BUILDER
             .comment("Write playtest logs as CSV in the world folder (dominion-logs): every claim, every item one player hands another, and server TPS every 10 minutes.")
             .define("playtestLogs", true);

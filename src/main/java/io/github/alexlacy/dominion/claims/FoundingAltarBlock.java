@@ -27,6 +27,19 @@ public class FoundingAltarBlock extends Block {
         return super.getDestroyProgress(state, player, level, pos);
     }
 
+    /** Your own Founding Altar shows the offering; a second click, holding the goods, gives it. Outpost altars and other people's do nothing. */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!state.is(ClaimEvents.FOUNDING_ALTAR.get())) return net.minecraft.world.InteractionResult.PASS;
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (Claims.session() == null || !player.getUUID().equals(Claims.owner(Claims.cellAt(pos)))) return net.minecraft.world.InteractionResult.PASS;
+        String text = Claims.offering(sp, true);
+        if (text == null) return net.minecraft.world.InteractionResult.PASS;
+        sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.GOLD));
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;

@@ -87,6 +87,23 @@ public final class ClaimQuote {
         return new Quoter(map, player, map.extraClaims(player), ownedMix(map, player), foreignOffers(map, player));
     }
 
+    /**
+     * The price of an altar offering: what the player's next claim would cost for an average cell, with the
+     * same foreign share, so the altar keeps asking for other players' goods when there is no land left to buy.
+     * Suppliers go on taking turns with each offering made, and the goods change with the period.
+     *
+     * @param made   offerings this player has made so far
+     * @param period the period being offered for (see {@link io.github.alexlacy.dominion.core.Offerings#period})
+     */
+    public Quote offering(ClaimMap map, UUID player, int made, long period) {
+        int n = map.extraClaims(player);
+        double fair = survey.layout().fairShare();
+        double vp = pricing.priceVp(n, fair, p0, 1.0, ClaimMap.Shape.PLAIN) * scale.getAsDouble();
+        List<TributePicker.Slot> slots = new TributePicker(economy, pricing).pick(vp, n + 1, fair, ownedMix(map, player),
+                foreignOffers(map, player, n + made), worldSeed ^ (0x9E3779B97F4A7C15L * (period + 1)), player.toString(), n);
+        return new Quote(ClaimMap.Result.OK, n + 1, vp, 1.0, ClaimMap.Shape.PLAIN, slots, 0.0);
+    }
+
     public final class Quoter {
         private final ClaimMap map;
         private final UUID player;
@@ -140,6 +157,11 @@ public final class ClaimQuote {
      * <p>Without a scarcity preset (the old constructor), the old pool: every biome the player doesn't own.
      */
     public Map<String, List<String>> foreignOffers(ClaimMap map, UUID player) {
+        return foreignOffers(map, player, map.extraClaims(player));
+    }
+
+    /** As {@link #foreignOffers(ClaimMap, UUID)}, for a given turn in the round of suppliers (claims bought, plus offerings made). */
+    public Map<String, List<String>> foreignOffers(ClaimMap map, UUID player, int turnNumber) {
         Map<String, List<String>> out = new LinkedHashMap<>();
         if (scarcity == null) {
             for (String b : foreignPool(map, player)) out.put(b, economy.biome(b).tribute());
@@ -179,7 +201,7 @@ public final class ClaimQuote {
         }
         if (suppliers.isEmpty()) return out;
         // Suppliers in turn: the buyer's id gives each buyer a different starting point.
-        int turn = Math.floorMod(map.extraClaims(player) + player.hashCode(), suppliers.size());
+        int turn = Math.floorMod(turnNumber + player.hashCode(), suppliers.size());
         Map<String, Set<String>> goods = suppliers.get(turn);
         Map<String, Double> nearest = distances.get(turn);
         List<Offer> order = new ArrayList<>();
