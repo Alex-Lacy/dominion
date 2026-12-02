@@ -1,6 +1,7 @@
 package io.github.alexlacy.dominion.planner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -117,5 +118,23 @@ class ClaimSurveyTest {
         CellPos corner = survey.layout().grid().cellOfBlock(edge, edge);
         assertTrue(!survey.cell(corner).claimable(), "far ocean at the border corner");
         assertNotEquals(0, survey.layout().foundingGapCells());
+    }
+
+    /** Cell numbers come from clients too (a map pan, a pay request): any of them must answer, as unclaimable sea. */
+    @Test
+    void cellsFarOutsideTheWorldAreOpenSea() {
+        ContinentPlan plan = ContinentPlan.create(7, world(4, 1));
+        ClaimSurvey survey = ClaimSurvey.create(plan, 4);
+        for (CellPos far : new CellPos[] {new CellPos(1_000_000, 0), new CellPos(0, -1_000_000),
+                new CellPos(Integer.MAX_VALUE, Integer.MIN_VALUE), new CellPos(Integer.MIN_VALUE, Integer.MAX_VALUE)}) {
+            ClaimSurvey.CellInfo info = survey.cell(far);
+            assertFalse(info.claimable(), far + " is claimable");
+            assertEquals(0.0, info.landShare(), far + " has land");
+            assertEquals("minecraft:ocean", info.mainBiome());
+        }
+        // A cell just past the border measures the same as it always did.
+        int r = (int) (plan.borderSide() / 2 / survey.layout().cellBlocks()) + 3;
+        assertFalse(survey.cell(new CellPos(r, 0)).claimable());
+        assertTrue(survey.cell(new CellPos(0, 0)).claimable());
     }
 }
