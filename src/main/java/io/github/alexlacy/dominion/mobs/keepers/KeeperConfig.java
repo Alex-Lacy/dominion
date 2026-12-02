@@ -38,6 +38,11 @@ public final class KeeperConfig {
             .comment("Seconds the keeper stays once nobody is on the roof, then it's gone.")
             .defineInRange("lingerSeconds", 30, 1, 3600);
 
+    public static final ModConfigSpec.IntValue VOID_SWITCH = BUILDER
+            .comment("If the keeper's prey goes this many seconds without taking damage from it (a greatshield wall, say), it turns",
+                    "to another player on the roof, if there is one. 0: it never switches.")
+            .defineInRange("switchAfterSeconds", 60, 0, 3600);
+
     static {
         BUILDER.pop();
         BUILDER.comment("Keeper of the Sea: a vast pale whale that hunts players far out at sea. Dominion worlds only.").push("sea");
