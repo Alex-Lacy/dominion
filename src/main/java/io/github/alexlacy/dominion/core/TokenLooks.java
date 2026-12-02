@@ -139,7 +139,7 @@ public final class TokenLooks {
         return nr << 16 | ng << 8 | nb;
     }
 
-    /** The groups a base's texture is split into ("drowned_outer" is the drowned's outer layer). */
+    /** The groups a base's texture is split into ("drowned_outer", "stray_outer" and "bogged_outer" are those mobs' outer layers). */
     public static List<String> groups(String base) {
         return switch (base) {
             case "zombie" -> List.of("skin", "shirt", "pants", "dark");
@@ -147,6 +147,8 @@ public final class TokenLooks {
             case "drowned" -> List.of("skin", "glow");
             case "drowned_outer" -> List.of("skin", "cloth", "weed");
             case "skeleton", "stray" -> List.of("bone", "dark");
+            case "stray_outer" -> List.of("rags");
+            case "bogged_outer" -> List.of("moss");
             case "spider" -> List.of("body", "eyes");
             case "creeper" -> List.of("body", "face");
             default -> List.of("body");
@@ -174,6 +176,8 @@ public final class TokenLooks {
             case "drowned" -> s > 0.5 || v > 0.85 ? "glow" : "skin";
             case "skeleton" -> v >= 0.45 ? "bone" : "dark";
             case "stray" -> v >= 0.35 ? "bone" : "dark";
+            case "stray_outer" -> "rags";
+            case "bogged_outer" -> "moss";
             case "spider" -> r > 2 * g && r > 40 ? "eyes" : "body";
             case "creeper" -> v >= 0.15 ? "body" : "face";
             default -> "body";

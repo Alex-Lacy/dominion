@@ -37,6 +37,29 @@ public final class TokenMobRenderers {
         public String token = "";
     }
 
+    /** A stray or bogged token's state carries its id, so its rags or moss can be swapped too (mixin.client.SkeletonClothingLayerMixin). */
+    public interface Clothed {
+        String token();
+    }
+
+    public static final class TokenStrayState extends SkeletonRenderState implements Clothed {
+        public String token = "";
+
+        @Override
+        public String token() {
+            return token;
+        }
+    }
+
+    public static final class TokenBoggedState extends BoggedRenderState implements Clothed {
+        public String token = "";
+
+        @Override
+        public String token() {
+            return token;
+        }
+    }
+
     private static int tint(String id, int argb) {
         return TokenTextures.body(id) != null ? 0xFFFFFFFF : argb;
     }
@@ -85,10 +108,20 @@ public final class TokenMobRenderers {
                 case "stray" -> event.registerEntityRenderer(type, ctx -> new StrayRenderer(ctx) {
                     @Override protected int getModelTint(SkeletonRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(SkeletonRenderState s) { return tex(id, super.getTextureLocation(s)); }
+                    @Override public SkeletonRenderState createRenderState() {
+                        TokenStrayState s = new TokenStrayState();
+                        s.token = id;
+                        return s;
+                    }
                 });
                 case "bogged" -> event.registerEntityRenderer(type, ctx -> new BoggedRenderer(ctx) {
                     @Override protected int getModelTint(BoggedRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(BoggedRenderState s) { return tex(id, super.getTextureLocation(s)); }
+                    @Override public BoggedRenderState createRenderState() {
+                        TokenBoggedState s = new TokenBoggedState();
+                        s.token = id;
+                        return s;
+                    }
                 });
                 case "spider" -> event.registerEntityRenderer(type, ctx -> new SpiderRenderer<Spider>(ctx) {
                     @Override protected int getModelTint(LivingEntityRenderState s) { return tint(id, argb); }

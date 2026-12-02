@@ -31,6 +31,7 @@ class TokenLooksTest {
             assertEquals(tok.base(), look.base(), tok.id() + " base");
             Set<String> groups = new HashSet<>(TokenLooks.groups(look.base()));
             if (look.base().equals("drowned")) groups.addAll(TokenLooks.groups("drowned_outer"));
+            if (look.base().equals("stray") || look.base().equals("bogged")) groups.addAll(TokenLooks.groups(look.base() + "_outer"));
             for (var op : look.ops()) assertTrue(groups.contains(op.group()), tok.id() + ": no group " + op.group());
             for (var sp : look.speckles()) {
                 assertTrue(groups.contains(sp.group()), tok.id() + ": no group " + sp.group());

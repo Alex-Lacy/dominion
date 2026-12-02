@@ -170,6 +170,8 @@ def token_textures(base, ops=None, tid=""):
         body = token_looks.apply(base, body, ops, tid)
         if base == "drowned":
             over = token_looks.apply("drowned_outer", over, ops, tid)
+        if base in ("stray", "bogged"):
+            over = token_looks.apply(base + "_outer", over, {**ops, "rect": []}, tid)
     return arr(body), (arr(over) if over is not None else None)
 
 

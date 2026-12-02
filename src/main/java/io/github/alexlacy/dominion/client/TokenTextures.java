@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 public final class TokenTextures {
     private TokenTextures() {}
 
-    /** Token id to its texture, and (drowned) to its outer layer's. */
+    /** Token id to its texture, and (drowned, stray, bogged) to its outer layer's. */
     private static final Map<String, Identifier> BODY = new ConcurrentHashMap<>(), OUTER = new ConcurrentHashMap<>();
 
     // Babies (zombie kinds) have their own model and texture layout in 26.x.
@@ -38,6 +38,8 @@ public final class TokenTextures {
             Map.entry("skeleton", "textures/entity/skeleton/skeleton.png"),
             Map.entry("stray", "textures/entity/skeleton/stray.png"),
             Map.entry("bogged", "textures/entity/skeleton/bogged.png"),
+            Map.entry("stray_outer", "textures/entity/skeleton/stray_overlay.png"),
+            Map.entry("bogged_outer", "textures/entity/skeleton/bogged_overlay.png"),
             Map.entry("spider", "textures/entity/spider/spider.png"),
             Map.entry("creeper", "textures/entity/creeper/creeper.png"),
             Map.entry("zombie_baby", "textures/entity/zombie/zombie_baby.png"),
@@ -98,6 +100,10 @@ public final class TokenTextures {
             }
             if (VANILLA.containsKey(look.base() + "_baby")) put(BABY, look.id(), make(resources, look.withoutRects(), look.base() + "_baby", "token/" + look.id() + "_baby"));
             if (look.base().equals("drowned")) put(OUTER_BABY, look.id(), make(resources, look.withoutRects(), "drowned_outer_baby", "token/" + look.id() + "_outer_baby"));
+            // A stray's rags and a bogged's moss are a layer of their own: recoloured too, by their "rags" and "moss" groups.
+            if (look.base().equals("stray") || look.base().equals("bogged")) {
+                put(OUTER, look.id(), make(resources, look.withoutRects(), look.base() + "_outer", "token/" + look.id() + "_outer"));
+            }
             if (look.base().equals("drowned")) {
                 Identifier outer = make(resources, look, "drowned_outer", "token/" + look.id() + "_outer");
                 if (outer != null) OUTER.put(look.id(), outer);

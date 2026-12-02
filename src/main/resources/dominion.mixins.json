@@ -18,7 +18,8 @@
     "CreeperAccessor"
   ],
   "client": [
-    "client.DrownedOuterLayerMixin"
+    "client.DrownedOuterLayerMixin",
+    "client.SkeletonClothingLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

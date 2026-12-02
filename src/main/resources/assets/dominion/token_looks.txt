@@ -5,7 +5,7 @@
 #
 # Groups are picked from the vanilla pixels by colour (core/TokenLooks.group):
 #   zombie: skin, shirt, pants, dark    husk: skin, wrap, dark    skeleton, stray: bone, dark
-#   drowned: skin, glow, and on its outer layer cloth, weed (and skin)    spider: body, eyes    creeper: body, face
+#   drowned: skin, glow, and on its outer layer cloth, weed (and skin)    stray's rags: rags    bogged's moss layer: moss    spider: body, eyes    creeper: body, face
 #   bogged: body
 # ramp maps each pixel's brightness within its group onto the colours, so the shading and detail stay;
 # tint multiplies like the old look. speckle sprinkles a colour over a group (the same pixels every time);
@@ -13,12 +13,12 @@
 # Groups not named keep their vanilla colours. tools/token-looks-preview.py draws a contact sheet.
 # Frozen
 look frost_zombie zombie skin=ramp:7890a8,c0d2e2,f4fafe shirt=ramp:4a3a2a,6e5840,927a5c pants=ramp:2a3038,48525e speckle=skin:ffffff:120 speckle=shirt:f4fafe:90
-look shard_stray stray bone=tint:50b8ff speckle=bone:e8f8ff:40
+look shard_stray stray bone=tint:50b8ff rags=ramp:2a5a8a,5a9ad0,b8e4ff speckle=bone:e8f8ff:40 speckle=rags:f4fcff:70
 look snow_creeper creeper body=ramp:6a7a90,b8c8d8,f4f8fc speckle=body:8a9ab0:40
 look hoarfrost_spider spider body=ramp:3a4e62,7a96b0,c8dcec speckle=body:ffffff:60
 look drift_skeleton skeleton bone=ramp:8098b8,c4d6ec,f4faff speckle=bone:ffffff:60
 look glacier_zombie zombie skin=ramp:1a3550,3d6f96,7fb8d8 shirt=ramp:3c6aa0,7ea8d8,b8d4f0 pants=ramp:2a3440,4a5868 speckle=shirt:ffffff:40
-look peak_stray stray bone=ramp:5a6068,9aa2aa,dfe6ec speckle=bone:ffffff:50
+look peak_stray stray bone=ramp:2e3238,565c64,848c94 rags=ramp:8a98a8,d4e0ea,ffffff patch=bone:f4f8fa:120 rect=8,0,8,8:c8d4de,eef4f8,ffffff
 # Boreal
 look pine_spider spider body=ramp:14281e,24463a,3a6a56 streak=body:4a3422:110 speckle=body:6e5034:40
 look moss_zombie zombie skin=ramp:34402a,5a6a44,8c9c6c shirt=ramp:3a2614,5c3d20,7a5530 pants=ramp:1e2414,3a4026 speckle=skin:9cc04a:80
@@ -33,7 +33,7 @@ look field_zombie zombie skin=ramp:3e5a1c,6f8f2a,a8c050 shirt=ramp:8a6a1c,c8a040
 look sunburst_creeper creeper body=ramp:8a6a00,d8a810,fff070 speckle=body:6a4a10:40
 look oakheart_zombie zombie skin=ramp:3a2a18,5e4428,8a6a40 shirt=ramp:1e4a18,3c7a2a,64a040 pants=ramp:2a2018,46362a speckle=shirt:7cc050:60
 look pollen_spider spider body=ramp:a87c08,e8b818,fff080 band=body:f0c020,f0c020,2a1e0a:2 speckle=body:fff8c0:50
-look birch_skeleton skeleton bone=ramp:b4b4a8,e2e2d6,fafaf2 band=bone:f2f2ea,f2f2ea,f2f2ea,2a2a26:1 speckle=bone:2a2a26:60 rect=8,0,8,8:4a7a2a,6aa040,9ac860 rect=0,8,32,2:4a7a2a,6aa040,9ac860
+look birch_skeleton skeleton bone=ramp:8e8254,d2c48c,f4ecc8 band=bone:f4ecc8,f4ecc8,f4ecc8,2a2a26:1 speckle=bone:2a2a26:60 rect=8,0,8,8:4a7a2a,6aa040,9ac860 rect=0,8,32,2:4a7a2a,6aa040,9ac860
 look pale_creeper creeper body=ramp:8a8a80,c8c8bc,f2f2ea speckle=body:2a2a2a:50
 look gloom_zombie zombie skin=ramp:1c2216,363e2c,58624a shirt=ramp:24180e,40301c,5e4628 pants=ramp:141410,26241c rect=8,0,8,8:7a1414,c02a22,e85040 rect=0,8,32,2:7a1414,c02a22,e85040 speckle=shirt:c02a22:40
 look ashen_skeleton skeleton bone=ramp:1c1c1a,4a4a46,8e8c86 speckle=bone:0c0a08:140 speckle=bone:e0602a:30
@@ -45,7 +45,7 @@ look jungle_spider spider body=ramp:1e5210,3a8a1c,6cbc34 patch=body:6a4424:90 sp
 look vine_zombie zombie skin=ramp:1a4a10,3a7a1c,6ab830 shirt=ramp:3a200e,62381a,8a5228 pants=ramp:4a3418,6e5028 speckle=shirt:3e8a1e:120
 look bamboo_skeleton skeleton bone=tint:8ab040 speckle=bone:5a7a20:50
 look swamp_zombie zombie skin=ramp:2a4a3a,467a5e,70a888 shirt=ramp:2a2418,4a3e2a,6a5a40 pants=ramp:18201a,2e382c speckle=shirt:5a7a2a:100
-look mangrove_bogged bogged body=tint:6a4a34 speckle=body:8a3a28:30
+look mangrove_bogged bogged body=tint:6a4a34 moss=ramp:3a1e14,7a3a22,5a8a2a speckle=body:8a3a28:30 speckle=moss:8ab030:60
 # Arid
 look dune_husk husk skin=ramp:8a7048,c8ac78,f0dcaa wrap=ramp:4a3218,7a5a30 patch=skin:eee2c4:70 streak=skin:f6e6b8:60 rect=8,0,8,8:6a2c1e,a8482c,d47a4a rect=0,8,32,3:6a2c1e,a8482c,d47a4a rect=0,29,16,3:c8b07a,e8d4a0 rect=16,61,16,3:c8b07a,e8d4a0
 look acacia_creeper creeper body=ramp:4a4234,7a6a50,a8987a streak=body:3a2e1c:140 speckle=body:d86a28:45 rect=8,0,8,8:3a5a18,6a8a28,9ab040 rect=0,8,32,2:3a5a18,6a8a28,9ab040
