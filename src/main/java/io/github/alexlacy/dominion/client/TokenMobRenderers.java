@@ -85,14 +85,17 @@ public final class TokenMobRenderers {
             String id = t.id();
             switch (t.base()) {
                 case "zombie" -> event.registerEntityRenderer(type, ctx -> new ZombieRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, s.isBaby, super.getTextureLocation(s)); }
                 });
                 case "husk" -> event.registerEntityRenderer(type, ctx -> new HuskRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, s.isBaby, super.getTextureLocation(s)); }
                 });
                 case "drowned" -> event.registerEntityRenderer(type, ctx -> new DrownedRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(ZombieRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(ZombieRenderState s) { return tex(id, s.isBaby, super.getTextureLocation(s)); }
                     @Override public ZombieRenderState createRenderState() {
@@ -102,10 +105,12 @@ public final class TokenMobRenderers {
                     }
                 });
                 case "skeleton" -> event.registerEntityRenderer(type, ctx -> new SkeletonRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(SkeletonRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(SkeletonRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "stray" -> event.registerEntityRenderer(type, ctx -> new StrayRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(SkeletonRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(SkeletonRenderState s) { return tex(id, super.getTextureLocation(s)); }
                     @Override public SkeletonRenderState createRenderState() {
@@ -115,6 +120,7 @@ public final class TokenMobRenderers {
                     }
                 });
                 case "bogged" -> event.registerEntityRenderer(type, ctx -> new BoggedRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(BoggedRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(BoggedRenderState s) { return tex(id, super.getTextureLocation(s)); }
                     @Override public BoggedRenderState createRenderState() {
@@ -128,6 +134,7 @@ public final class TokenMobRenderers {
                     @Override public Identifier getTextureLocation(LivingEntityRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });
                 case "creeper" -> event.registerEntityRenderer(type, ctx -> new CreeperRenderer(ctx) {
+                    { addLayer(new TokenEyesLayer<>(this, id)); }
                     @Override protected int getModelTint(CreeperRenderState s) { return tint(id, argb); }
                     @Override public Identifier getTextureLocation(CreeperRenderState s) { return tex(id, super.getTextureLocation(s)); }
                 });

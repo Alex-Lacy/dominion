@@ -38,19 +38,30 @@ def grid_sheet(cells, cols, cell, title, path, label_h=30, sub=None):
     return out
 
 
-def on_backdrop(im, bg, mult=None):
+def glow(a, eyes):
+    """Lay a glow-layer render (black but for the eyes) over a darkened one: glowing texels ignore the light."""
+    if eyes is None:
+        return a
+    e = np.asarray(eyes).astype(float)
+    lit = e.sum(axis=2) > 40
+    e = e / max(1.0, e[lit].max() if lit.any() else 1.0) * 255  # undo the face shading: full brightness
+    a[lit] = np.maximum(a[lit], e[lit])
+    return a
+
+
+def on_backdrop(im, bg, mult=None, eyes=None):
     """Swap the render's key background for a backdrop, optionally darkening the subject (night)."""
     a = np.asarray(im).astype(float)
     mask = (np.abs(a - np.array(KEY)).sum(axis=2) < 6)
     if mult is not None:
-        a = a * mult
+        a = glow(a * mult, eyes)
     a[mask] = bg
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def mob_shot(base, ops=None, tid="", scale=1.0, size=(150, 190), az=28, pitch=12, ppb=74):
-    sc = Scene(); add_token(sc, base, ops, tid, scale=scale)
-    return render(sc, ortho(az, pitch, (0, 1.0, 0), ppb, size), size, bg=KEY, two_sided_light=False)
+def mob_shot(base, ops=None, tid="", scale=1.0, size=(150, 190), az=28, pitch=12, ppb=74, eyes=None):
+    sc = Scene(); add_token(sc, base, ops, tid, scale=scale, eyes=eyes)
+    return render(sc, ortho(az, pitch, (0, 1.0, 0), ppb, size), size, bg=KEY if eyes is None else (0, 0, 0), two_sided_light=False)
 
 
 def tokens():
@@ -81,12 +92,12 @@ def lab(rgb):
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def signature(im, mult=None):
+def signature(im, mult=None, eyes=None):
     """Mean Lab colour of the mob in six horizontal bands of its silhouette, top to bottom."""
     a = np.asarray(im).astype(float)
     mask = ~(np.abs(a - np.array(KEY)).sum(axis=2) < 6)
     if mult is not None:
-        a = a * mult
+        a = glow(a * mult, eyes)
     ys = np.where(mask.any(axis=1))[0]
     y0, y1 = ys[0], ys[-1] + 1
     sig = []
@@ -106,9 +117,11 @@ def token_metrics(out):
     shots = {b: mob_shot(b) for b in BASES}
     for tid, (base, ops) in L.items():
         shots[tid] = mob_shot(base, ops, tid)
+    # The glow layer: every token but spiders (vanilla's red eyes) and babies.
+    eyes = {tid: mob_shot(base, ops, tid, eyes=eye_colour(tk[tid]["biome"])) for tid, (base, ops) in L.items() if base in EYE_AT and not tk[tid]["baby"]}
     res = {}
     for light, mult in (("day", None), ("night", NIGHT)):
-        sig = {k: signature(v, mult) for k, v in shots.items()}
+        sig = {k: signature(v, mult, eyes.get(k)) for k, v in shots.items()}
         rows = {}
         for tid, (base, ops) in L.items():
             fam = [o for o in L if o != tid and FAMILY[L[o][0]] == FAMILY[base]]
@@ -119,7 +132,7 @@ def token_metrics(out):
                          "nearest_vanilla": nv, "d_vanilla": round(delta(sig[tid], sig[nv]), 1)}
         res[light] = rows
     json.dump(res, open(os.path.join(out, "token-metrics.json"), "w"), indent=1)
-    return res, shots
+    return res, shots, eyes
 
 
 def verdict(d):
@@ -131,7 +144,7 @@ VC = {"fail": (240, 110, 100), "weak": (240, 200, 90), "pass": (130, 210, 140)}
 
 def token_sheets(out):
     L = looks(); tk = tokens()
-    res, shots = token_metrics(out)
+    res, shots, eyes = token_metrics(out)
     for light, bg, mult in (("day", DAY_BG, None), ("night", NIGHT_BG, NIGHT)):
         cells = []
         for fam in ("zombie kinds", "skeleton kinds", "creepers", "spiders"):
@@ -144,7 +157,7 @@ def token_sheets(out):
                 r = res[light][tid]
                 worst = min(r["d_nearest"], r["d_vanilla"])
                 who = r["nearest"] if r["d_nearest"] <= r["d_vanilla"] else "vanilla " + r["nearest_vanilla"]
-                cells.append(("%s\n%.0f from %s" % (tid, worst, who.replace("vanilla ", "van. ")), on_backdrop(shots[tid], bg, mult), VC[verdict(worst)]))
+                cells.append(("%s\n%.0f from %s" % (tid, worst, who.replace("vanilla ", "van. ")), on_backdrop(shots[tid], bg, mult, eyes.get(tid)), VC[verdict(worst)]))
             while len(cells) % 9:
                 cells.append(("", None))
         grid_sheet(cells, 9, (150, 190), "Token mobs by body type, %s" % ("daylight" if light == "day" else "moonlight (approximate)"),

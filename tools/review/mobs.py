@@ -175,8 +175,28 @@ def token_textures(base, ops=None, tid=""):
     return arr(body), (arr(over) if over is not None else None)
 
 
-def add_token(scene, base, ops=None, tid="", m=None, scale=1.0):
+EYE_AT = {"zombie": [(9, 12), (10, 12), (13, 12), (14, 12)], "creeper": [(9, 10), (10, 10), (9, 11), (10, 11), (13, 10), (14, 10), (13, 11), (14, 11)]}
+for _b in ("husk", "drowned", "skeleton", "stray", "bogged"):
+    EYE_AT[_b] = EYE_AT["zombie"]
+
+
+def eye_colour(biome):
+    """Twin of TokenLooks.eyeColour: the glow colour by home climate."""
+    if "ocean" in biome: return (0x40, 0xff, 0xd0)
+    if biome.startswith(("snowy", "frozen")) or biome in ("ice_spikes", "grove", "jagged_peaks"): return (0x80, 0xd8, 0xff)
+    if any(k in biome for k in ("desert", "savanna", "badlands")): return (0xff, 0xa0, 0x30)
+    return (0xc8, 0xff, 0x50)
+
+
+def add_token(scene, base, ops=None, tid="", m=None, scale=1.0, eyes=None):
+    """eyes=(r,g,b): draw only the glow layer (body black, eye texels in that colour), for a night composite."""
     body, over = token_textures(base, ops, tid)
+    if eyes is not None:
+        body = body.copy(); body[..., :3] = 0
+        for x, y in EYE_AT.get(base, []):
+            body[y, x] = (*eyes, 255)
+        if over is not None:
+            over = over.copy(); over[..., :3] = 0
     if scale != 1.0:
         m = (np.eye(4) if m is None else m) @ S(scale)
     if base in ("zombie", "husk", "drowned"):

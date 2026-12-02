@@ -3,6 +3,8 @@ package io.github.alexlacy.dominion.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.alexlacy.dominion.Dominion;
 import io.github.alexlacy.dominion.core.TokenLooks;
+import io.github.alexlacy.dominion.core.TokenMobs;
+import io.github.alexlacy.dominion.mobs.TokenMobRegistry;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -48,7 +50,7 @@ public final class TokenTextures {
             Map.entry("drowned_outer_baby", "textures/entity/zombie/drowned_outer_layer_baby.png"));
     /** Colour groups of a baby texture are read as for the grown-up. */
     private static final Map<String, String> GROUPS_AS = Map.of("zombie_baby", "zombie", "husk_baby", "husk", "drowned_baby", "drowned", "drowned_outer_baby", "drowned_outer");
-    private static final Map<String, Identifier> BABY = new ConcurrentHashMap<>(), OUTER_BABY = new ConcurrentHashMap<>();
+    private static final Map<String, Identifier> BABY = new ConcurrentHashMap<>(), OUTER_BABY = new ConcurrentHashMap<>(), EYES = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onReloadListeners(AddClientReloadListenersEvent event) {
@@ -67,6 +69,11 @@ public final class TokenTextures {
     /** The token's own baby texture (zombie kinds), or null. */
     public static Identifier baby(String id) {
         return BABY.get(id);
+    }
+
+    /** The token's glowing eyes (everything else clear), or null. */
+    public static Identifier eyes(String id) {
+        return EYES.get(id);
     }
 
     public static Identifier outerBaby(String id) {
@@ -110,7 +117,28 @@ public final class TokenTextures {
                 else OUTER.remove(look.id());
             }
         }
+        for (TokenMobs.Token t : TokenMobRegistry.TABLE.tokens()) put(EYES, t.id(), eyes(t));
         Dominion.LOGGER.info("Made {} token mob textures", made);
+    }
+
+    /** Drawn from nothing: the eye pixels in the token's climate colour, for a glow layer over the body. */
+    private static Identifier eyes(TokenMobs.Token t) {
+        int[] at = TokenLooks.eyePixels(t.base());
+        if (at == null || t.baby()) return null;
+        try {
+            NativeImage made = new NativeImage(at[0], at[1], true);
+            int argb = 0xFF000000 | TokenLooks.eyeColour(t.biome());
+            for (int i = 2; i + 1 < at.length; i += 2) made.setPixel(at[i], at[i + 1], argb);
+            String path = "token/" + t.id() + "_eyes";
+            Identifier id = Identifier.fromNamespaceAndPath(Dominion.MODID, path);
+            DynamicTexture tex = new DynamicTexture(() -> "Dominion " + path, made);
+            tex.upload();
+            Minecraft.getInstance().getTextureManager().register(id, tex);
+            return id;
+        } catch (Exception e) {
+            Dominion.LOGGER.warn("Could not make the eyes of {}: {}", t.id(), e.toString());
+            return null;
+        }
     }
 
     private static Identifier make(ResourceManager resources, TokenLooks.Look look, String base, String path) {

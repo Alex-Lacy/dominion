@@ -1,6 +1,7 @@
 package io.github.alexlacy.dominion.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -94,5 +95,20 @@ class TokenLooksTest {
         out = TokenLooks.recolour("creeper", px, 2, 2, noSpeckle);
         assertEquals(0xff000000, out[1], "darkest body pixel takes the dark end");
         assertEquals(0xffffffff, out[2], "lightest takes the light end");
+    }
+
+    @Test
+    void eyesGlowInTheColourOfTheClimate() {
+        assertEquals(0x80d8ff, TokenLooks.eyeColour("minecraft:snowy_plains"));
+        assertEquals(0x80d8ff, TokenLooks.eyeColour("minecraft:jagged_peaks"));
+        assertEquals(0x40ffd0, TokenLooks.eyeColour("minecraft:frozen_ocean"));
+        assertEquals(0xffa030, TokenLooks.eyeColour("minecraft:wooded_badlands"));
+        assertEquals(0xc8ff50, TokenLooks.eyeColour("minecraft:dark_forest"));
+        for (String base : List.of("zombie", "husk", "drowned", "skeleton", "stray", "bogged", "creeper")) {
+            int[] at = TokenLooks.eyePixels(base);
+            assertTrue(at.length >= 6 && at.length % 2 == 0, base);
+            for (int i = 2; i < at.length; i += 2) assertTrue(at[i] < at[0] && at[i + 1] < at[1], base + ": an eye off its texture");
+        }
+        assertNull(TokenLooks.eyePixels("spider"), "spiders keep vanilla's glowing eyes");
     }
 }
