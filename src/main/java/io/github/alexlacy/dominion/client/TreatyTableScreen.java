@@ -72,7 +72,13 @@ public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> 
     private void layout() {
         String guest = menu.guestName.isEmpty() ? "a guest" : menu.guestName;
         descLines = Fit.wrap(font, guest + " may use " + menu.tier().allows + " in " + menu.hostName + "'s land.", TEXT_W);
-        labelLines = Fit.wrap(font, menu.asHost ? "Terms (yours to write; not enforced):" : "Terms (the owner writes them):", TEXT_W);
+        labelLines = Fit.wrap(font, menu.asHost ? "Your terms (not enforced):" : "Terms (the owner writes them):", TEXT_W);
+        // Everything down to the signatures has to end above the "Inventory" label: a long description is cut to fit.
+        int lines = (inventoryLabelY - 2 - (TreatyTableMenu.PAPER_Y + 21) - 2 - labelLines.size() * (font.lineHeight + 1) - 17 - 2 * (font.lineHeight + 1)) / (font.lineHeight + 1);
+        if (descLines.size() > Math.max(1, lines)) {
+            descLines = new java.util.ArrayList<>(descLines.subList(0, Math.max(1, lines)));
+            descLines.set(descLines.size() - 1, Fit.trim(font, descLines.get(descLines.size() - 1) + " ...", TEXT_W - 1));
+        }
         int lh = font.lineHeight + 1;
         int y = TreatyTableMenu.PAPER_Y + 21;
         descY = y;
@@ -111,12 +117,8 @@ public class TreatyTableScreen extends AbstractContainerScreen<TreatyTableMenu> 
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         super.extractBackground(g, mouseX, mouseY, partial);
         int x = leftPos, y = topPos;
-        g.fill(x, y, x + imageWidth, y + imageHeight, 0xFFC6C6C6);
-        g.outline(x, y, imageWidth, imageHeight, 0xFF555555);
-        for (Slot s : menu.slots) {
-            g.fill(x + s.x - 1, y + s.y - 1, x + s.x + 17, y + s.y + 17, 0xFF373737);
-            g.fill(x + s.x, y + s.y, x + s.x + 16, y + s.y + 16, 0xFF8B8B8B);
-        }
+        Frames.panel(g, x, y, imageWidth, imageHeight);
+        for (Slot s : menu.slots) Frames.slot(g, x + s.x, y + s.y);
     }
 
     @Override

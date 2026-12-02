@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/creeper_spawn_egg"
+    "model": "dominion:item/gale_creeper_spawn_egg"
   }
 }

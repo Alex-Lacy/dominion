@@ -26,7 +26,7 @@ public final class ClaimEvents {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Dominion.MODID);
     public static final net.neoforged.neoforge.registries.DeferredBlock<ClaimTableBlock> CLAIM_TABLE =
             BLOCKS.registerBlock("claim_table", ClaimTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
-                    .strength(2.5f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+                    .strength(2.5f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD));
     /** Explosion-proof (like bedrock), mined with a pickaxe like stone. Pistons can't move it: its place is on record. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<FoundingAltarBlock> FOUNDING_ALTAR =
             BLOCKS.registerBlock("founding_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.STONE)
@@ -41,11 +41,11 @@ public final class ClaimEvents {
                     .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
     public static final net.neoforged.neoforge.registries.DeferredBlock<TradingPostBlock> TRADING_POST =
             BLOCKS.registerBlock("trading_post", TradingPostBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
-                    .strength(2.5f, 1200f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+                    .strength(2.5f, 1200f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TRADING_POST_ITEM = ITEMS.registerSimpleBlockItem("trading_post", TRADING_POST);
     public static final net.neoforged.neoforge.registries.DeferredBlock<TreatyTableBlock> TREATY_TABLE =
             BLOCKS.registerBlock("treaty_table", TreatyTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
-                    .strength(2.5f, 1200f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+                    .strength(2.5f, 1200f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TREATY_TABLE_ITEM = ITEMS.registerSimpleBlockItem("treaty_table", TREATY_TABLE);
     /** Siege camps: behind the siegeCamps config switch (see io.github.alexlacy.dominion.siege.Sieges). */
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.alexlacy.dominion.siege.SiegeCampBlock> SIEGE_CAMP =
@@ -54,7 +54,7 @@ public final class ClaimEvents {
     public static final DeferredItem<net.minecraft.world.item.BlockItem> SIEGE_CAMP_ITEM = ITEMS.registerSimpleBlockItem("siege_camp", SIEGE_CAMP);
     public static final net.neoforged.neoforge.registries.DeferredBlock<TradeLog.BoardBlock> MARKET_BOARD =
             BLOCKS.registerBlock("market_board", TradeLog.BoardBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
-                    .strength(2.0f).sound(net.minecraft.world.level.block.SoundType.WOOD));
+                    .strength(2.0f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> MARKET_BOARD_ITEM = ITEMS.registerSimpleBlockItem("market_board", MARKET_BOARD);
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Dominion.MODID);

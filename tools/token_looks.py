@@ -25,6 +25,8 @@ def group(base, r,g,b):
         return 'skin'
     if base=='skeleton':
         return 'bone' if v>=0.45 else 'dark'
+    if base=='stray_outer': return 'rags'
+    if base=='bogged_outer': return 'moss'
     if base=='stray':
         return 'bone' if v>=0.35 else 'dark'
     if base=='spider':

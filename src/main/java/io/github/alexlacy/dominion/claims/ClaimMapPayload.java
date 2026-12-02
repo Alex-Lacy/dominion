@@ -18,8 +18,12 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
     /** Cell kinds, in the order the screen's legend lists them. */
     public static final byte MINE = 0, OPEN = 1, WILD = 2, OTHER = 3, STRONGHOLD = 4, SEA = 5;
 
-    /** biomeRgb colours the cell by its main biome. owner is the owner's name ("" if none) and rgb their territory colour, so the map can tell players apart. */
-    public record Cell(byte kind, String biome, String detail, String owner, int rgb, boolean vein, int biomeRgb) {}
+    /**
+     * biomeRgb colours the cell by its main biome. owner is the owner's name ("" if none) and rgb their territory colour,
+     * so the map can tell players apart. price (OPEN cells, else "") is what the cell costs this player, and need what of
+     * that they still lack ("" when they can pay): kept apart from detail so the screen can pin them by the Pay button.
+     */
+    public record Cell(byte kind, String biome, String detail, String owner, int rgb, boolean vein, int biomeRgb, String price, String need) {}
 
     public static final Type<ClaimMapPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Dominion.MODID, "claim_map"));
     public static final StreamCodec<FriendlyByteBuf, ClaimMapPayload> CODEC = StreamCodec.of(ClaimMapPayload::write, ClaimMapPayload::read);
@@ -48,6 +52,8 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
             buf.writeInt(c.rgb);
             buf.writeBoolean(c.vein);
             buf.writeInt(c.biomeRgb);
+            buf.writeUtf(c.price);
+            buf.writeUtf(c.need);
         }
         buf.writeBoolean(p.picker);
     }
@@ -60,7 +66,7 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
         int n = buf.readVarInt();
         if (n < 0 || n > 4096) throw new IllegalArgumentException("bad claim map size " + n);
         List<Cell> cells = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) cells.add(new Cell(buf.readByte(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readBoolean(), buf.readInt()));
+        for (int i = 0; i < n; i++) cells.add(new Cell(buf.readByte(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readBoolean(), buf.readInt(), buf.readUtf(), buf.readUtf()));
         return new ClaimMapPayload(cx, cz, r, hx, hz, sx, sz, canPay, note, List.copyOf(cells), buf.readBoolean());
     }
 

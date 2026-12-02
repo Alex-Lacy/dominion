@@ -73,6 +73,47 @@ public class KeeperOfTheSea extends Monster {
         this.setNoGravity(true);
         this.xpReward = 500;
         this.setPersistenceRequired();
+        // Made straight after the whale itself, so their ids follow its own (see recreateFromPacket).
+        this.parts = new KeeperPart[] {
+                new KeeperPart(this, 6.5f, 0.0f, 6.0f, 4.4f),    // head
+                new KeeperPart(this, -5.0f, 0.6f, 4.0f, 3.0f),   // tail
+                new KeeperPart(this, -9.3f, 1.2f, 5.0f, 1.6f)};  // flukes
+    }
+
+    /** Head, tail and flukes: the rest of the body that the hitbox doesn't reach (KeeperPart). */
+    private final KeeperPart[] parts;
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public net.neoforged.neoforge.entity.PartEntity<?>[] getParts() {
+        return parts == null ? new net.neoforged.neoforge.entity.PartEntity<?>[0] : parts; // null while the constructor above runs
+    }
+
+    /** As the ender dragon does: on the client the parts take the ids after the whale's own. */
+    @Override
+    public void recreateFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        for (int i = 0; i < parts.length; i++) parts[i].setId(i + packet.getId() + 1);
+    }
+
+    /** Keeps each part where the model draws it: ahead of or behind the middle along the whale's heading. */
+    private void placeParts() {
+        float yaw = yBodyRot * Mth.DEG_TO_RAD, scale = getScale();
+        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
+        for (KeeperPart part : parts) {
+            double ox = part.getX(), oy = part.getY(), oz = part.getZ();
+            part.setPos(getX() + fx * part.along * scale, getY() + part.up * scale, getZ() + fz * part.along * scale);
+            part.xo = ox;
+            part.yo = oy;
+            part.zo = oz;
+            part.xOld = ox;
+            part.yOld = oy;
+            part.zOld = oz;
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -123,6 +164,7 @@ public class KeeperOfTheSea extends Monster {
         super.tick();
         this.noPhysics = true;
         this.setNoGravity(true);
+        placeParts();
     }
 
     /** It steers itself: no gravity, drag or water physics, just its own velocity. */

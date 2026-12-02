@@ -23,7 +23,10 @@ class TokenEggAssetsTest {
         for (TokenMobs.Token t : table.tokens()) {
             Path model = RES.resolve("assets/dominion/items/" + t.id() + "_spawn_egg.json");
             assertTrue(Files.exists(model), "egg model for " + t.id());
-            assertTrue(Files.readString(model).contains("minecraft:item/" + t.base() + "_spawn_egg"), "egg model base for " + t.id());
+            // Each egg is drawn in its token's own colours (tools/gen-item-art.py), not the base mob's vanilla egg.
+            assertTrue(Files.readString(model).contains("dominion:item/" + t.id() + "_spawn_egg"), "egg model for " + t.id());
+            assertTrue(Files.exists(RES.resolve("assets/dominion/models/item/" + t.id() + "_spawn_egg.json")), "egg item model for " + t.id());
+            assertTrue(Files.exists(RES.resolve("assets/dominion/textures/item/spawn_egg/" + t.id() + ".png")), "egg texture for " + t.id());
             assertTrue(lang.contains("\"item.dominion." + t.id() + "_spawn_egg\""), "egg name for " + t.id());
             assertTrue(lang.contains("\"entity.dominion." + t.id() + "\""), "mob name for " + t.id());
         }

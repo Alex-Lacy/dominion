@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/drowned_spawn_egg"
+    "model": "dominion:item/reef_drowned_spawn_egg"
   }
 }

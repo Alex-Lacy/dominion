@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/stray_spawn_egg"
+    "model": "dominion:item/peak_stray_spawn_egg"
   }
 }
