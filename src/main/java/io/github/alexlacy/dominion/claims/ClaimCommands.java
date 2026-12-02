@@ -178,7 +178,7 @@ public final class ClaimCommands {
         ClaimMap map = session.state().map();
         int owned = map.cellsOf(p.getUUID()).size();
         var l = session.layout();
-        s.sendSuccess(() -> Component.literal("§6You own " + owned + " cells §7(" + Math.max(0, owned - 9) + " bought).\n§7Fair share: §fabout "
+        s.sendSuccess(() -> Component.literal("§6You own " + owned + " cells §7(next cell priced as claim " + (map.extraClaims(p.getUUID()) + 1) + ").\n§7Fair share: §fabout "
                 + Math.round(l.fairShare()) + " cells of " + l.cellBlocks() + " x " + l.cellBlocks() + " blocks.\n"
                 + "§7Biomes: §f" + session.quotes().ownedMix(map, p.getUUID())), false);
         return 1;

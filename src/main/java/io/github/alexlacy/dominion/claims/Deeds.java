@@ -112,6 +112,7 @@ public final class Deeds {
     /** Sends a cell back to the wilderness and voids its deed. */
     public static void release(CellPos cell) {
         var s = Claims.requireSession();
+        LandReverts.queue(cell); // its altar, posts and tables come down on the next tick check
         s.state().map().release(cell);
         s.state().voidDeed(cell);
         s.state().setDirty();
@@ -128,6 +129,7 @@ public final class Deeds {
         var s = Claims.session();
         if (s == null) return;
         ServerLevel level = event.getServer().overworld();
+        LandReverts.drain(event.getServer());
         checkAltars(level);
         if (event.getServer().getTickCount() % 1200 == 0) {
             long t = now();

@@ -253,6 +253,7 @@ public final class ClaimState extends SavedData {
         sb.append("serial ").append(nextSerial).append('\n');
         lastSeen.forEach((u, t) -> sb.append("seen ").append(u).append(' ').append(t).append('\n'));
         lastOfflineDecay.forEach((u, t) -> sb.append("offdecay ").append(u).append(' ').append(t).append('\n'));
+        map.boughtCounts().forEach((u, n) -> sb.append("bought ").append(u).append(' ').append(n).append('\n'));
         deeds.forEach((c, n) -> sb.append("deed ").append(c.x()).append(' ').append(c.z()).append(' ').append(n).append('\n'));
         anchors.values().forEach(a -> sb.append("anchor ").append(a.centre.x()).append(' ').append(a.centre.z()).append(' ').append(a.owner)
                 .append(' ').append(a.home ? "home" : "outpost").append(' ').append(a.altar == null ? "-" : a.altar.getX() + "," + a.altar.getY() + "," + a.altar.getZ())
@@ -286,6 +287,7 @@ public final class ClaimState extends SavedData {
             case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
             case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
             case "serial" -> s.nextSerial = Long.parseLong(f[1]);
+            case "bought" -> s.map.setBought(UUID.fromString(f[1]), Integer.parseInt(f[2]));
             case "seen" -> s.lastSeen.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
             case "offdecay" -> s.lastOfflineDecay.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
             case "deed" -> s.deeds.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), Long.parseLong(f[3]));

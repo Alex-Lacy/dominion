@@ -93,7 +93,12 @@ public final class Territory {
         if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
                 && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true;
         Optional<UUID> owner = ownerAt(pos);
-        if (owner.isPresent()) return allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
+        if (owner.isPresent()) {
+            if (allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE)) return true;
+            // A siege camp in the attacker's own land can't be walled in: its defenders may break anything in that cell.
+            return actor instanceof net.minecraft.world.entity.player.Player && level instanceof net.minecraft.server.level.ServerLevel campLevel
+                    && io.github.alexlacy.dominion.siege.Sieges.defenderMayBreak(campLevel, pos, owner.get(), actor.getUUID());
+        }
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
         return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
     }

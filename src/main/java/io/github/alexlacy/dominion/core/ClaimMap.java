@@ -26,9 +26,39 @@ public final class ClaimMap {
         return Set.copyOf(byOwner.getOrDefault(player, Set.of()));
     }
 
-    /** Extra claims owned beyond the free 3x3 founding block: the n in the price formula. */
+    /** Cells each player has bought at a claims table, ever (a sale or a lost siege doesn't lower it). */
+    private final Map<UUID, Integer> bought = new HashMap<>();
+
+    /**
+     * The n in the price formula: cells held beyond the free 3x3 founding block, or cells ever bought, whichever
+     * is more. Counting purchases stops deed shuttling: handing deeds to a friend, buying cheap, then taking
+     * them back. A player who receives deeds pays more for their next cell, as before.
+     */
     public int extraClaims(UUID player) {
-        return Math.max(0, count(player) - 9);
+        return Math.max(Math.max(0, count(player) - 9), bought(player));
+    }
+
+    /** Cells the player has bought at a claims table. */
+    public int bought(UUID player) {
+        return bought.getOrDefault(player, 0);
+    }
+
+    /**
+     * Records a purchase, after the cell is claimed. A world saved before purchases were counted starts from
+     * the cells held beyond the founding block.
+     */
+    public void recordPurchase(UUID player) {
+        bought.put(player, Math.max(bought(player) + 1, count(player) - 9));
+    }
+
+    /** Sets the purchase count (loading a save). */
+    public void setBought(UUID player, int n) {
+        if (n > 0) bought.put(player, n); else bought.remove(player);
+    }
+
+    /** Every player's purchase count (saving). */
+    public Map<UUID, Integer> boughtCounts() {
+        return java.util.Collections.unmodifiableMap(bought);
     }
 
     /** How many cells the player owns. */

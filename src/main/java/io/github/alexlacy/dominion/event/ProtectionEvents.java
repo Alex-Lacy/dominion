@@ -38,6 +38,7 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onFallingLanded);
         bus.addListener(ProtectionEvents::onCartTick);
         bus.addListener(ProtectionEvents::onLaunch);
+        bus.addListener(ProtectionEvents::onEffect);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> CREATIVE_NOTE.remove(e.getEntity().getUUID()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> CREATIVE_NOTE.clear());
     }
@@ -103,6 +104,16 @@ public final class ProtectionEvents {
             event.setCanceled(true);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("That chest would join one in someone else's land.").withStyle(net.minecraft.ChatFormatting.RED));
+            }
+            return;
+        }
+        // A claims table holds bought deeds in its tray: in the wilderness it would wear away with them inside.
+        if (event.getPlacedBlock().is(io.github.alexlacy.dominion.claims.ClaimEvents.CLAIM_TABLE.get())
+                && Territory.wildernessRules(event.getLevel()) && !Territory.isClaimed(event.getPos())
+                && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player pl && pl.isCreative())) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Set a claims table down in your own land.").withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -210,7 +221,18 @@ public final class ProtectionEvents {
     /** Lava lighting fires and fluids turning blocks into stone or obsidian stay on their own side. */
     static void onFluidPlace(BlockEvent.FluidPlaceBlockEvent event) {
         // NeoForge 26.3 ignores cancelling this event and uses getNewState, so put the old block back instead.
-        if (!BorderRules.mayAffect(event.getLevel(), event.getLiquidPos(), event.getPos())) event.setNewState(event.getOriginalState());
+        if (!BorderRules.mayAffect(event.getLevel(), event.getLiquidPos(), event.getPos())) {
+            event.setNewState(event.getOriginalState());
+            return;
+        }
+        // Stone, cobblestone and obsidian made where fluids meet in the wilderness count as placed: they can be
+        // mined, and they wear away like a player's build (poured lava and water do too).
+        var made = event.getNewState();
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && !made.isAir() && made.getFluidState().isEmpty()
+                && !(made.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock)
+                && Territory.wildernessRules(sl) && !Territory.isClaimed(event.getPos())) {
+            io.github.alexlacy.dominion.claims.Wilderness.of(sl).placed(event.getPos(), sl.getGameTime());
+        }
     }
 
     /** A chest that would join a chest of a different owner into a double chest (whose halves then share contents). */
@@ -313,6 +335,22 @@ public final class ProtectionEvents {
         }
         if (attacker != null && !Territory.canHurt(event.getEntity().level(), event.getEntity(), attacker)) {
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Splash and lingering potions, tipped arrows and the like: a harmful effect from a player (or their shot,
+     * cloud or pet) lands only where that player could hurt the target, so poison and slowness can't be thrown
+     * at someone standing in their own land. Helpful effects always land.
+     */
+    static void onEffect(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable event) {
+        if (event.getEffectInstance().getEffect().value().getCategory() != net.minecraft.world.effect.MobEffectCategory.HARMFUL) return;
+        Entity from = event.getEffectSource();
+        if (from instanceof net.minecraft.world.entity.projectile.Projectile shot) from = shot.getOwner();
+        else if (from instanceof net.minecraft.world.entity.AreaEffectCloud cloud) from = cloud.getOwner();
+        if (from instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getRootOwner() instanceof net.minecraft.world.entity.player.Player master) from = master;
+        if (from != null && from != event.getEntity() && !Territory.canHurt(event.getEntity().level(), event.getEntity(), from)) {
+            event.setResult(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
     }
 

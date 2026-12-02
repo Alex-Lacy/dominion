@@ -733,6 +733,11 @@ public final class WorldgenSmoke {
             return be;
         };
         var c1 = camp.get();
+        // Pitched in B's own land, the camp's cell is open to its defender: A may break the block under it.
+        boolean wildFirst = !io.github.alexlacy.dominion.Territory.canBreak(level, at.below(), a);
+        map.forceClaim(b.getUUID(), atCell);
+        boolean defenderBreaks = io.github.alexlacy.dominion.Territory.canBreak(level, at.below(), a);
+        map.release(atCell);
         boolean raidable = io.github.alexlacy.dominion.Territory.needed(level, at) == io.github.alexlacy.dominion.core.Treaty.Tier.NONE;
         String second = io.github.alexlacy.dominion.siege.Sieges.whyNot(b, at.offset(dir[1], 0, dir[0]));
         int perHour = io.github.alexlacy.dominion.DominionConfig.SIEGE_FOOD_PER_HOUR.getAsInt();
@@ -765,10 +770,10 @@ public final class WorldgenSmoke {
         io.github.alexlacy.dominion.claims.Parcels.onLogin(b);
         b.getInventory().clearContent();
         st.setDirty();
-        boolean ok = inside != null && byOwner != null && okHere == null && ownLand == null && raidable && second != null && halfway && taken && campGone && deedOwed == 1
+        boolean ok = inside != null && byOwner != null && okHere == null && ownLand == null && wildFirst && defenderBreaks && raidable && second != null && halfway && taken && campGone && deedOwed == 1
                 && cooldown != null && starved && brokenEnds;
         out.append("siege: in land refused ").append(inside != null).append(", by the owner refused ").append(byOwner != null)
-                .append(", beside A's cell ").append(okHere == null ? "ok" : okHere).append(", from B's own land ").append(ownLand == null ? "ok" : ownLand).append(", anyone may open it ").append(raidable).append(", second camp refused ").append(second != null)
+                .append(", beside A's cell ").append(okHere == null ? "ok" : okHere).append(", from B's own land ").append(ownLand == null ? "ok" : ownLand).append(", defender may break in B's camp cell ").append(wildFirst && defenderBreaks).append(", anyone may open it ").append(raidable).append(", second camp refused ").append(second != null)
                 .append(", halfway still A's ").append(halfway).append(", after ").append(hours).append("h taken ").append(taken)
                 .append(" (camp gone ").append(campGone).append(", deed owed ").append(deedOwed).append("), then cooldown ").append(cooldown != null)
                 .append(", no food collapses ").append(starved).append(", broken ends it ").append(brokenEnds).append(ok ? " ok" : " FAIL").append('\n');

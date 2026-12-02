@@ -236,6 +236,7 @@ public final class Claims {
             s.state().voidDeed(c);
         }
         s.state().map().releaseAll(me);
+        s.state().map().setBought(me, 0); // a fresh start prices from scratch
         s.state().markRefounded(me);
         s.state().setDirty();
         io.github.alexlacy.dominion.log.PlaytestLog.claim(player, "refound", 0, 0, 0, 0, "land reset by an operator (" + cells.size() + " cells)");
@@ -320,6 +321,7 @@ public final class Claims {
             }
         }
         s.state().map().claim(player.getUUID(), cell);
+        s.state().map().recordPurchase(player.getUUID());
         s.state().setDirty();
         lastDeed = Deeds.mint(cell);
         if (q.slots().stream().anyMatch(TributePicker.Slot::foreign)) io.github.alexlacy.dominion.score.VictoryPoints.award(player, "foreign_goods");

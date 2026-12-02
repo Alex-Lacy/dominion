@@ -90,6 +90,7 @@ public final class ClaimEvents {
             Claims.stop();
             Treaties.stop();
             ClaimTable.clear();
+            LandReverts.forgetAll();
             Villagers.clear();
             TerritoryOutline.clear();
             TerritorySync.clear();
