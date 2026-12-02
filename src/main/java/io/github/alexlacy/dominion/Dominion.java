@@ -44,6 +44,7 @@ public class Dominion {
         DominionTab.register(modBus);
         io.github.alexlacy.dominion.mobs.TokenMobEvents.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.mobs.keepers.Keepers.register(modBus, NeoForge.EVENT_BUS);
+        io.github.alexlacy.dominion.mobs.keepers.SoundingBoots.register(modBus, NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.log.PlaytestLog.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.score.VictoryPoints.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.dominion.diet.Nutrition.register(NeoForge.EVENT_BUS);

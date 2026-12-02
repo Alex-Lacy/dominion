@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LHL",
+    "L L"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "H": "dominion:pale_hide"
+  },
+  "result": {"id": "dominion:sounding_boots"}
+}

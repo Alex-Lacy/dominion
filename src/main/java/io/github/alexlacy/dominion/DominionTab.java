@@ -27,10 +27,11 @@ public final class DominionTab {
             .displayItems((params, out) -> items().forEach(out::accept))
             .build());
 
-    /** Every Dominion item: the claim items first, then one spawn egg per biome token mob. */
+    /** Every Dominion item: the claim items first, then Pale Hide and Sounding Boots, then one spawn egg per biome token mob. */
     public static List<Item> items() {
         List<Item> all = new ArrayList<>();
         ClaimEvents.ITEMS.getEntries().forEach(h -> all.add(h.get()));
+        io.github.alexlacy.dominion.mobs.keepers.SoundingBoots.ITEMS.getEntries().forEach(h -> all.add(h.get()));
         TokenMobRegistry.EGGS.getEntries().forEach(h -> all.add(h.get()));
         return all;
     }

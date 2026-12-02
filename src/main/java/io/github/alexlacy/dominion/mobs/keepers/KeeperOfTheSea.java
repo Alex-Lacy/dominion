@@ -479,11 +479,21 @@ public class KeeperOfTheSea extends Monster {
         return 0.5f;
     }
 
-    /** Loot rolls once per doubling of strength (a x4 keeper drops four times the loot). */
+    /** Loot rolls once per doubling of strength (a x4 keeper drops four times the loot); Pale Hide rolls once per kill. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
         for (int i = 1; i < Math.min(strength, 8); i++) dropFromLootTable(level, source, killedByPlayer);
+        if (getRandom().nextDouble() < paleHideChance()) spawnAtLocation(level, new net.minecraft.world.item.ItemStack(SoundingBoots.PALE_HIDE.get()));
+    }
+
+    /** Pale Hide's drop chance (paleHideChance in dominion-keepers.toml), 0.5 before the config loads. */
+    static double paleHideChance() {
+        try {
+            return KeeperConfig.SEA_PALE_HIDE_CHANCE.getAsDouble();
+        } catch (IllegalStateException e) {
+            return 0.5;
+        }
     }
 
     @Override

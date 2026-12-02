@@ -102,6 +102,10 @@ public final class KeeperConfig {
             .comment("Damage of one brood bite (an enderman hits for 7).")
             .defineInRange("broodDamage", 7.0, 0.0, 1000.0);
 
+    public static final ModConfigSpec.DoubleValue SEA_PALE_HIDE_CHANCE = BUILDER
+            .comment("Chance a killed keeper drops a Pale Hide (for Sounding Boots), rolled once per kill however strong it was.")
+            .defineInRange("paleHideChance", 0.5, 0.0, 1.0);
+
     static {
         BUILDER.pop();
     }

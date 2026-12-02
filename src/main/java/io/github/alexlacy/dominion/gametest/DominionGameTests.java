@@ -66,6 +66,9 @@ public final class DominionGameTests {
         add(event, env, "keepers_break_all_but_unbreakable", KeeperGameTests::breakAllButUnbreakable);
         add(event, env, "keeper_of_the_void_cannot_be_hurt", KeeperGameTests::voidCannotBeHurt);
         add(event, env, "keeper_of_the_sea_doubles", KeeperGameTests::seaDoubles);
+        add(event, env, "sounding_boots_fall_through_bedrock", SoundingBootsGameTests::fallThroughBedrock);
+        add(event, env, "sounding_boots_no_suffocation_in_bedrock", SoundingBootsGameTests::noSuffocationInBedrock);
+        add(event, env, "sounding_boots_recipe", SoundingBootsGameTests::recipe);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {

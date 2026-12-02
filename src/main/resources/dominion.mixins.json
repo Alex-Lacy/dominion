@@ -15,7 +15,8 @@
     "RaidsMixin",
     "RandomSpreadStructurePlacementMixin",
     "AbstractSpreadingStructurePlacementMixin",
-    "CreeperAccessor"
+    "CreeperAccessor",
+    "BlockStateBaseMixin"
   ],
   "client": [
     "client.DrownedOuterLayerMixin",
