@@ -222,11 +222,19 @@ public final class Claims {
         if (cells.isEmpty()) return who + " hasn't founded a territory yet.";
         var level = player.level().getServer().overworld();
         for (var a : s.state().anchors()) {
-            if (a.owner.equals(me) && a.altar != null && level.getBlockState(a.altar).is(ClaimEvents.FOUNDING_ALTAR.get())) {
+            if (!a.owner.equals(me) || a.altar == null) continue;
+            // The home altar goes (a new Founding Stone comes back below). An outpost's altar goes too, and its
+            // Outpost Stone comes back: left standing in the wilderness, anyone could mine it for the stone.
+            if (level.getBlockState(a.altar).is(a.home ? ClaimEvents.FOUNDING_ALTAR.get() : ClaimEvents.OUTPOST_ALTAR.get())) {
                 level.setBlock(a.altar, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                if (!a.home) Deeds.give(player, new ItemStack(ClaimEvents.OUTPOST_STONE.get()));
             }
         }
-        for (CellPos c : java.util.List.copyOf(cells)) s.state().forgetCore(c);
+        for (CellPos c : cells) {
+            s.state().forgetCore(c);
+            // Their deeds are void: a deed left live would take the cell from whoever founds or buys there next.
+            s.state().voidDeed(c);
+        }
         s.state().map().releaseAll(me);
         s.state().markRefounded(me);
         s.state().setDirty();

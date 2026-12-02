@@ -265,34 +265,43 @@ public final class ClaimState extends SavedData {
         ClaimState s = new ClaimState();
         for (String line : text.split("\n")) {
             String[] f = line.strip().split("\\s+");
-            switch (f[0]) {
-                case "layout" -> s.layout = ClaimLayout.parse(line.strip().substring("layout".length()));
-                case "cell" -> s.map.forceClaim(UUID.fromString(f[3]), new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])));
-                case "stone" -> s.givenStone.add(UUID.fromString(f[1]));
-                case "refounded" -> s.refounded.add(UUID.fromString(f[1]));
-                case "started" -> s.started.add(UUID.fromString(f[1]));
-                case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
-                case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
-                case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
-                case "serial" -> s.nextSerial = Long.parseLong(f[1]);
-                case "seen" -> s.lastSeen.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
-                case "offdecay" -> s.lastOfflineDecay.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
-                case "deed" -> s.deeds.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), Long.parseLong(f[3]));
-                case "core" -> s.core.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), new CellPos(Integer.parseInt(f[3]), Integer.parseInt(f[4])));
-                case "anchor" -> {
-                    CellPos c = new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2]));
-                    Anchor a = new Anchor(c, UUID.fromString(f[3]), f[4].equals("home"));
-                    if (!f[5].equals("-")) {
-                        String[] xyz = f[5].split(",");
-                        a.altar = new net.minecraft.core.BlockPos(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
-                    }
-                    a.lostSince = Long.parseLong(f[6]);
-                    a.lastDecay = Long.parseLong(f[7]);
-                    s.anchors.put(c, a);
-                }
-                default -> { }
+            // A damaged line is skipped and logged: one bad line must not lose every claim in the world.
+            try {
+                parseLine(s, line, f);
+            } catch (RuntimeException e) {
+                io.github.alexlacy.dominion.Dominion.LOGGER.warn("Dominion claims: skipped a damaged line in the saved claims: '{}'", line.strip());
             }
         }
         return s;
+    }
+
+    private static void parseLine(ClaimState s, String line, String[] f) {
+        switch (f[0]) {
+            case "layout" -> s.layout = ClaimLayout.parse(line.strip().substring("layout".length()));
+            case "cell" -> s.map.forceClaim(UUID.fromString(f[3]), new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])));
+            case "stone" -> s.givenStone.add(UUID.fromString(f[1]));
+            case "refounded" -> s.refounded.add(UUID.fromString(f[1]));
+            case "started" -> s.started.add(UUID.fromString(f[1]));
+            case "colour" -> s.colours.put(UUID.fromString(f[1]), Integer.parseInt(f[2]));
+            case "nooutline" -> s.hideOutline.add(UUID.fromString(f[1]));
+            case "name" -> { if (f.length > 2) s.names.put(UUID.fromString(f[1]), f[2]); }
+            case "serial" -> s.nextSerial = Long.parseLong(f[1]);
+            case "seen" -> s.lastSeen.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
+            case "offdecay" -> s.lastOfflineDecay.put(UUID.fromString(f[1]), Long.parseLong(f[2]));
+            case "deed" -> s.deeds.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), Long.parseLong(f[3]));
+            case "core" -> s.core.put(new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2])), new CellPos(Integer.parseInt(f[3]), Integer.parseInt(f[4])));
+            case "anchor" -> {
+                CellPos c = new CellPos(Integer.parseInt(f[1]), Integer.parseInt(f[2]));
+                Anchor a = new Anchor(c, UUID.fromString(f[3]), f[4].equals("home"));
+                if (!f[5].equals("-")) {
+                    String[] xyz = f[5].split(",");
+                    a.altar = new net.minecraft.core.BlockPos(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
+                }
+                a.lostSince = Long.parseLong(f[6]);
+                a.lastDecay = Long.parseLong(f[7]);
+                s.anchors.put(c, a);
+            }
+            default -> { }
+        }
     }
 }
