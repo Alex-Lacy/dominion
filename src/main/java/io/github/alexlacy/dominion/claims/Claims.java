@@ -93,7 +93,8 @@ public final class Claims {
             survey = ClaimSurvey.withLayout(plan, state.layout());
         }
         ClaimLayout l = survey.layout();
-        ClaimQuote quotes = new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed());
+        ClaimQuote quotes = new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed(),
+                io.github.alexlacy.dominion.scarcity.GrowthRules.scarcity());
         quotes.setScale(() -> io.github.alexlacy.dominion.DominionConfig.CLAIM_PRICE_SCALE.getAsDouble());
         quotes.setDiscount(Villagers::factor);
         quotes.setOpenSea(() -> io.github.alexlacy.dominion.DominionConfig.OPEN_SEA_CLAIMS.getAsBoolean());

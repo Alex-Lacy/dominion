@@ -16,6 +16,8 @@ public final class Scarcity {
     private final Map<String, List<String>> animals = new LinkedHashMap<>();
     /** Animals homed for breeding that aren't staple foods (mooshrooms, turtles, frogs and the like). */
     private final Map<String, List<String>> breeders = new LinkedHashMap<>();
+    /** Items that come from ore veins: homed in a vein's biomes, but only made where a vein really is. */
+    private final java.util.Set<String> oreItems = new java.util.LinkedHashSet<>();
 
     /**
      * Blocks that grow, and the item whose home they follow. Saplings follow their log, azalea grows oak.
@@ -57,6 +59,13 @@ public final class Scarcity {
             "minecraft:armadillo", "minecraft:armadillo_scute",
             "minecraft:goat", "minecraft:goat_milk_bucket");
 
+    /** Goods that come from keeping an animal, so they can only be made for good where that animal breeds. */
+    public static final Map<String, String> PRODUCED_BY = Map.of(
+            "minecraft:leather", "minecraft:cow",
+            "minecraft:white_wool", "minecraft:sheep",
+            "minecraft:rabbit_hide", "minecraft:rabbit",
+            "minecraft:feather", "minecraft:chicken");
+
     public static Scarcity parse(String text) {
         Scarcity s = new Scarcity();
         int n = 0;
@@ -67,7 +76,11 @@ public final class Scarcity {
             String[] f = line.split("\\s+");
             List<String> homes = List.of(f).subList(2, f.length);
             switch (f[0]) {
-                case "item", "ore" -> s.items.put(f[1], homes);
+                case "item" -> s.items.put(f[1], homes);
+                case "ore" -> {
+                    s.items.put(f[1], homes);
+                    s.oreItems.add(f[1]);
+                }
                 case "crop" -> s.crops.put(f[1], homes);
                 case "animal" -> s.animals.put(f[1], homes);
                 case "breeder" -> s.breeders.put(f[1], homes);
@@ -80,6 +93,22 @@ public final class Scarcity {
     /** Homes of an item for drops, loot and trades; null if it's open. */
     public List<String> itemHomes(String item) {
         return items.get(item);
+    }
+
+    /** True for an item that comes from an ore vein. */
+    public boolean isOre(String item) {
+        return oreItems.contains(item);
+    }
+
+    /**
+     * Where an item can be made for good: its homes, or for an animal's goods (leather, wool, hides, feathers)
+     * the homes where that animal breeds. Null if anyone can make it anywhere.
+     */
+    public List<String> makeHomes(String item) {
+        List<String> h = items.get(item);
+        if (h != null) return h;
+        String animal = PRODUCED_BY.get(item);
+        return animal == null ? null : breedHomes(animal);
     }
 
     /** Homes of a growing block (crop, plant or sapling id); null if it may grow anywhere. */

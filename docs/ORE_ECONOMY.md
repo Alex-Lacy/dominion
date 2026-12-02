@@ -24,7 +24,7 @@ Fortune adds roughly 1.5 to 2.2x on top, which is a reward for investing in ench
 
 ## Vein count and shape
 
-Rare ores have **fewer veins than players**, so not everyone can own one: for 4 players there are 2 diamond, 2 gold, 2 redstone and 2 lapis veins, against 6 coal, 4 iron and 3 copper. Counts scale with players (16 players get 8 diamond veins). When an ore has fewer veins than home regions, the world's seed picks which homes get one, and `/claim` only lists veins that really exist where you stand.
+Rare ores have **fewer veins than players**, so not everyone can own one: for 4 players there are 2 diamond, 2 gold, 2 redstone and 2 lapis veins, against 6 coal, 4 iron and 3 copper. Counts grow in step with players up to 4, then with the square root, each vein getting bigger so ore per player stays the same (16 players get 4 diamond veins, 8 iron and 12 coal). When an ore has fewer veins than home regions, the world's seed picks which homes get one, and `/claim` only lists veins that really exist where you stand.
 
 Veins are **upright ore bodies** by default: an ellipsoid about 1.6 times as tall as it is long and 0.7 times as wide, the kind of deposit you dig a quarry down into. Ore chance is highest at the core and falls to zero at the edge; the size is chosen so the core is about 40% ore. A vein always stays at least 12 blocks under the lowest ground or seabed above it and above the bedrock layers; under low ground (a coast, a valley) a tall vein is squashed to fit and made richer to keep its ore.
 

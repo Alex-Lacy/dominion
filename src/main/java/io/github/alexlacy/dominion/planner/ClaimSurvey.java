@@ -97,6 +97,10 @@ public final class ClaimSurvey {
         return layout;
     }
 
+    public ContinentPlan plan() {
+        return plan;
+    }
+
     private int x(int i) {
         return (i - half) * STEP + STEP / 2;
     }
