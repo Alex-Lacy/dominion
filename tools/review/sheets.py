@@ -392,6 +392,71 @@ def keepers_sheet(out):
     grid_sheet(cells, 3, (766, 330), "The Keepers", os.path.join(out, "06-keepers.png"), label_h=22)
 
 
+def keeper_design_sheet(out):
+    """A proposal, not the mod: the Sea Keeper rebuilt from more parts with eyes and hit parts; the Void Keeper with a glow and a crown."""
+    cells = []
+    sea = arr(Image.open(os.path.join(ROOT, "src/main/resources/assets/dominion/textures/entity/keeper_of_the_sea.png")).convert("RGBA"))
+    WATER = (52, 92, 132)
+    BACK, BELLY, EYE, SCAR = (58, 72, 90), (196, 204, 200), (150, 255, 240), (150, 160, 165)
+    rng = np.random.RandomState(5)
+
+    def whale(sc, hits=False):
+        def seg(hw, y0, y1, z0, z1):
+            split = y0 + (y1 - y0) * 0.42
+            sc.box((-hw, split, z0), (hw, y1, z1), lambda k: tuple(np.array(BACK) * (0.93 + 0.12 * rng.rand())))
+            sc.box((-hw, y0, z0), (hw, split, z1), lambda k: tuple(np.array(BELLY) * (0.95 + 0.08 * rng.rand())))
+        seg(2.0, 1.0, 4.0, -10.8, -10); seg(2.6, 0.6, 4.6, -10, -5); seg(3.2, 0.2, 5.6, -5, 1); seg(2.6, 0.6, 5.0, 1, 5)
+        seg(1.7, 1.4, 4.2, 5, 8); seg(1.0, 2.0, 3.6, 8, 10)
+        sc.box((-4.5, 2.6, 9.5), (4.5, 3.0, 12), BACK); sc.box((-0.25, 5.0, 1), (0.25, 6.4, 3), BACK)
+        for sx in (-1, 1):
+            sc.box((min(sx * 3.2, sx * 7.5), 1.0, -4), (max(sx * 3.2, sx * 7.5), 1.4, -1), BACK)
+            sc.box((min(sx * 7.5, sx * 10.5), 1.0, -3.2), (max(sx * 7.5, sx * 10.5), 1.4, -1), BACK)
+            sc.box((min(sx * 2.6, sx * 2.66), 2.3, -8.5), (max(sx * 2.6, sx * 2.66), 2.9, -7.9), EYE)
+            for k in range(4):   # throat grooves
+                sc.box((sx * (0.4 + k * 0.55) - 0.08, 0.55, -9.6), (sx * (0.4 + k * 0.55) + 0.08, 0.62, -5.2), (120, 128, 128))
+        for bx, bz in ((-1.5, -3), (1.0, -1.2), (-0.6, 2.2), (1.6, -7), (-1.9, -8.2)):   # barnacle scars
+            sc.box((bx, 5.6 if -5 <= bz < 1 else 5.0 if bz >= 1 else 4.6, bz), (bx + 0.5, (5.6 if -5 <= bz < 1 else 5.0 if bz >= 1 else 4.6) + 0.12, bz + 0.5), SCAR)
+        if hits:
+            for lo, hi in (((-2.8, 0.4, -10.8), (2.8, 4.8, -5)), ((-3.4, 0, -5), (3.4, 5.8, 5)), ((-1.9, 1.2, 5), (1.9, 4.4, 10))):
+                sc.box(lo, hi, (255, 70, 70), alpha=0.28)
+            sc.quads.sort(key=lambda q: q[2] < 1)
+    view = lambda: ortho(62, 12, (1.0, 2.6, -1.0), 27, (760, 330))
+    sc = Scene(); add_model(sc, sea_keeper(), sea, S(4.6)); steve_at(sc, T(5, 0, 9.5))
+    sc.box((-2.5, 0.5, -2.5), (2.5, 5.5, 2.5), (255, 70, 70), alpha=0.28); sc.quads.sort(key=lambda q: q[2] < 1)
+    cells.append(("Sea Keeper today: six big boxes, no eyes, and one 5-block hit box (red) in a 20-block body", render(sc, view(), (760, 330), bg=WATER, two_sided_light=False)))
+    view = lambda: ortho(242, 12, (-1.0, 2.6, 1.0), 27, (760, 330))
+    sc = Scene(); whale(sc); steve_at(sc, mul(T(-5, 0, -11.5), R("y", 180)))
+    cells.append(("Proposed: a tapered body, dark back over a pale belly, glowing eyes, throat grooves, scars", render(sc, view(), (760, 330), bg=WATER, two_sided_light=False)))
+    sc = Scene(); whale(sc, hits=True); steve_at(sc, mul(T(-5, 0, -11.5), R("y", 180)))
+    cells.append(("Proposed hit parts (red): head, body and tail, so a hit lands where the body is", render(sc, view(), (760, 330), bg=WATER, two_sided_light=False)))
+
+    w = arr(vanilla_img("wither/wither")); v = void_colour(w)
+    hot = (w[..., :3].max(axis=2) > 150) & (w[..., 3] > 0)
+    glowtex = v.copy(); glowtex[..., :3] = 0; glowtex[hot, :3] = (214, 170, 255)
+    flat = lambda rgb: np.tile(np.array([*rgb, 255], float), (64, 64, 1))
+    crown = [P("shard%d" % i, (0 + 8.5 * math.cos(i * math.pi / 4), -8.5 - (i % 2) * 1.5, 8.5 * math.sin(i * math.pi / 4)), [((0, 0), (-0.8, -2, -0.8), (1.6, 4, 1.6), 0, False)]) for i in range(8)]
+    heart = [P("heart", (0, 12, 0.5), [((0, 0), (-1.5, -1.5, -1.5), (3, 3, 3), 0, False)])]
+    vview = lambda: ortho(20, 8, (0.8, 2.5, 0), 50, (760, 330))
+
+    def void(proposed, glow_pass=False):
+        sc = Scene(); m = mul(T(0, 0.9, 0), S(2.0))
+        add_model(sc, wither(), glowtex if glow_pass else v, m)
+        if proposed:
+            add_model(sc, crown, flat((214, 170, 255) if glow_pass else (40, 24, 70)), m)
+            add_model(sc, heart, flat((214, 170, 255) if glow_pass else (120, 90, 190)), m)
+        steve_at(sc, T(2.6, 0, 0)) if not glow_pass else add_model(sc, humanoid(4, 4, split=True, arms_out=False, hat=True), flat((0, 0, 0)), T(2.6, 0, 0))
+        for x in range(-4, 6):
+            if glow_pass: sc.box((x - 0.5, -1, -0.5), (x + 0.5, 0, 0.5), (0, 0, 0))
+            else: add_block_model(sc, "minecraft:block/end_stone", (x - 0.5, -1, -0.5))
+        return render(sc, vview(), (760, 330), bg=(0, 0, 0) if glow_pass else KEY, two_sided_light=False)
+    dark = np.array([0.8, 0.8, 0.8])
+    cells.append(("Void Keeper today, against the End sky: a dim wither that all but vanishes", on_backdrop(void(False), (4, 3, 8), dark)))
+    cells.append(("Proposed: eyes, mouths and a heart that glow, under a crown of floating shards (its own feature)", on_backdrop(void(True), (4, 3, 8), dark, void(True, True))))
+    cells.append(("", None))
+    grid_sheet(cells, 3, (766, 330), "The Keepers: a design", os.path.join(out, "batch7-keeper-design.png"), label_h=22,
+               sub="A proposal drawn with plain boxes. The real textures would be painted to match once the shapes are agreed.")
+
+
 def border_sheet(out):
     """BorderRenderer's wall and ground line over stepped terrain, with two neighbours and wilderness."""
     def scene(states=False):
@@ -481,7 +546,7 @@ def border_sheet(out):
                sub="The border shows one thing only: the owner's colour. Yours, an ally's, a besieged cell and a stranger's all draw the same way.")
 
 
-EXTRA = {"border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
+EXTRA = {"keeper-design": keeper_design_sheet, "border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
 if __name__ == "__main__":
-    for k in sys.argv[2:] or [k for k in EXTRA if k != "border-design"]:
+    for k in sys.argv[2:] or [k for k in EXTRA if not k.endswith("-design")]:
         if k in EXTRA: EXTRA[k](sys.argv[1])
