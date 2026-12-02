@@ -419,6 +419,48 @@ def border_sheet(out):
             sc.quad(q, rgb, alpha=al)
         q = [(wall, y0, along), (wall, y0, along + 1), (inner, y0, along + 1), (inner, y0, along)] if axis == 0 else [(along, y0, wall), (along + 1, y0, wall), (along + 1, y0, inner), (along, y0, inner)]
         sc.quad(q, rgb, alpha=210 / 255)
+
+    def edge2(sc, H, axis, line, along, inside, rgb, style):
+        """Proposed styles. yours: ground line and a knee-high wall. ally: the full wall, dashed. stranger: the full
+        wall, solid (today's look). siege: the solid wall, taller, with red bars running through it."""
+        bx, bz = (int(math.floor(line + inside * 0.5)), along) if axis == 0 else (along, int(math.floor(line + inside * 0.5)))
+        g = H(bx, bz); y0 = g + 0.02
+        wall = line + inside * INSET; inner = line + inside * (INSET + LINE)
+        top = {"yours": 0.9, "ally": WALL, "stranger": WALL, "siege": WALL + 1.0}[style]
+        for k in range(4):   # quarter-block segments along the edge
+            a0, a1 = along + k / 4, along + (k + 1) / 4
+            if style == "ally" and k % 2: continue
+            col = (230, 40, 40) if style == "siege" and k % 2 else rgb
+            for i in range(10):
+                ya, yb = y0 + (top - 0.02) * i / 10, y0 + (top - 0.02) * (i + 1) / 10
+                al = 150 / 255 * (1 - (i + 0.5) / 10) * (1.5 if style == "siege" else 1.0)
+                q = [(wall, ya, a0), (wall, ya, a1), (wall, yb, a1), (wall, yb, a0)] if axis == 0 else [(a0, ya, wall), (a1, ya, wall), (a1, yb, wall), (a0, yb, wall)]
+                sc.quad(q, col, alpha=min(1.0, al))
+            q = [(wall, y0, a0), (wall, y0, a1), (inner, y0, a1), (inner, y0, a0)] if axis == 0 else [(a0, y0, wall), (a1, y0, wall), (a1, y0, inner), (a0, y0, inner)]
+            sc.quad(q, col, alpha=230 / 255)
+
+    def design(out):
+        cells = []
+        g, y = (0x3C, 0xB4, 0x4B), (0xFF, 0xE1, 0x19)
+        for label, left, right in (("Today: every border is the same wall, whoever it belongs to", None, None),
+                                   ("Proposed. Your own land (left): a low wall. A stranger's (right): the full wall, as today", "yours", "stranger"),
+                                   ("Proposed. An ally's land (right, you hold a treaty): the same wall, dashed", "yours", "ally"),
+                                   ("Proposed. A cell under siege (right): taller, with red bars through it", "yours", "siege")):
+            sc, H = scene()
+            steve_at(sc, T(-2.5, H(-3, 3), 3.5))
+            for z in range(-7, 2):
+                if left is None: edge(sc, H, 0, 0, z, -1, g); edge(sc, H, 0, 0, z, 1, y)
+                else: edge2(sc, H, 0, 0, z, -1, g, left); edge2(sc, H, 0, 0, z, 1, y, right)
+            for x in range(-9, 9):
+                c, st = (g, left) if x < 0 else (y, right)
+                if left is None: edge(sc, H, 1, 2, x, -1, c)
+                else: edge2(sc, H, 1, 2, x, -1, c, st)
+            sc.quads.sort(key=lambda q: q[2] < 1)
+            cells.append((label, render(sc, ortho(200, 22, (0, 2.2, 0), 46, (760, 380)), (760, 380), bg=DAY_BG, two_sided_light=False)))
+        grid_sheet(cells, 2, (766, 380), "Claim borders: a design for showing whose land it is to you", os.path.join(out, "batch6-border-design.png"), label_h=22,
+                   sub="Colour still says who owns it. The shape of the wall says what it means for you: yours, an ally's, a stranger's, or under siege.")
+    if out.endswith("#design"):
+        return design(out[:-7])
     cells = []
     for label, pairs in (("Your land (green, left) meets a neighbour's (yellow); wilderness in front", ((0x3CB44B, 0xFFE119),)),
                          ("Two look-alike colours side by side: red and maroon", ((0xE6194B, 0x800000),)),
@@ -439,7 +481,7 @@ def border_sheet(out):
                sub="The border shows one thing only: the owner's colour. Yours, an ally's, a besieged cell and a stranger's all draw the same way.")
 
 
-EXTRA = {"tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
+EXTRA = {"border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
 if __name__ == "__main__":
-    for k in sys.argv[2:] or EXTRA:
+    for k in sys.argv[2:] or [k for k in EXTRA if k != "border-design"]:
         if k in EXTRA: EXTRA[k](sys.argv[1])
