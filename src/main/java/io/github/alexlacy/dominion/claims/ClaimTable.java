@@ -159,6 +159,7 @@ public final class ClaimTable {
                 UUID owner = map.owner(c).orElse(null);
                 byte kind;
                 String detail;
+                String price = "", need = "";
                 if (owner != null) {
                     kind = owner.equals(me) ? ClaimMapPayload.MINE : ClaimMapPayload.OTHER;
                     // The panel's heading already says whose it is ("Yours", "Ann's land"): no second line saying the same.
@@ -180,9 +181,12 @@ public final class ClaimTable {
                         kind = ClaimMapPayload.OPEN;
                         List<String> missing = Claims.missing(p.getInventory(), q, stores);
                         // The colour codes (§) are drawn by the screen; gold is the price, green/red what you have.
-                        detail = "§7Your claim #" + q.claimNumber() + " (each claim costs a little more).\n"
-                                + "§7Price" + Claims.priceNotes(q) + ":§6 " + ClaimCommands.items(q) + "."
-                                + (missing.isEmpty() ? "\n§aYou have everything. Press Pay." : "\n§cStill needed:§f " + String.join(", ", missing) + ".");
+                        // The price and what's still needed go apart from the rest: the screen pins them by the Pay button.
+                        String notes = Claims.priceNotes(q);
+                        detail = "§7Your claim #" + q.claimNumber() + " (each claim costs a little more)."
+                                + (notes.isBlank() ? "" : "\n§7Priced" + notes + ".");
+                        price = ClaimCommands.items(q);
+                        need = String.join(", ", missing);
                     }
                 }
                 // What grows and breeds there (and its ore), so nobody has to walk to each cell and type /claim.
@@ -195,7 +199,7 @@ public final class ClaimTable {
                 // Strongholds aren't marked: whoever owns the land finds out with eyes of ender, like everyone else.
                 String ownerName = owner == null ? "" : Claims.nameOf(owner);
                 int rgb = owner == null ? 0 : io.github.alexlacy.dominion.core.PlayerColours.rgb(s.state().colour(owner));
-                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, false, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome())));
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, false, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome()), price, need));
             }
         }
         return new ClaimMapPayload(centre.x(), centre.z(), radius, here.x(), here.z(), selected.x(), selected.z(),
@@ -274,7 +278,7 @@ public final class ClaimTable {
                 }
                 String ownerName = owner == null ? "" : Claims.nameOf(owner);
                 int rgb = owner == null ? 0 : io.github.alexlacy.dominion.core.PlayerColours.rgb(s.state().colour(owner));
-                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, vein, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome())));
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, vein, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome()), "", ""));
             }
         }
         return new ClaimMapPayload(centre.x(), centre.z(), radius, here.x(), here.z(), selected.x(), selected.z(),

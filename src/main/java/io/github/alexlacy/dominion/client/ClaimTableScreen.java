@@ -18,9 +18,8 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
  * Pay takes the price from your inventory. Built from plain widgets only.
  */
 public final class ClaimTableScreen extends Screen {
-    private static final String[] SYMBOL = {"■", "+", "·", "■", "◆", "~"};
-    /** The same colours as plain RGB, for the symbols drawn over the biome tint. */
-    private static final int[] RGB = {0x55FF55, 0xFFFF55, 0xAAAAAA, 0xFF5555, 0xFF55FF, 0x5555FF};
+    /** Frame colours for your land and the stronghold commons (other players' land is framed in their own colour). */
+    private static final int MINE_FRAME = 0xFF55FF55, STRONGHOLD_FRAME = 0xFFFF55FF;
     /** The same colours as section codes, for the text panel. */
     private static final String[] CODE = {"§a", "§e", "§7", "§c", "§d", "§9"};
     private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Stronghold commons", "Sea"};
@@ -32,6 +31,8 @@ public final class ClaimTableScreen extends Screen {
     /** Info lines scrolled past (mouse wheel over the panel), and the panel's box for its backing and the wheel. */
     private int scroll;
     private int panelX0, panelY0, panelX1, panelY1;
+    /** The price box pinned above the buttons (empty when the cell has no price). */
+    private int priceY0, priceY1;
     /** The grid as last laid out, for drawing the biome colours and symbols over the cell buttons. */
     private int gridLeft, gridTop, cellSize;
     /** Zoom levels, cells each way (the server keeps to the same list). */
@@ -92,8 +93,34 @@ public final class ClaimTableScreen extends Screen {
         // The buttons are pinned to the bottom of the map; the info above them scrolls if it doesn't fit.
         java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
         for (ClaimMapPayload.Cell c : map.cells()) if (c.kind() == ClaimMapPayload.OTHER && !c.owner().isEmpty()) owners.putIfAbsent(c.owner(), c.rgb());
-        int buttons = 24 + 24 + (map.canPay() ? 24 : 0) + 20 + (owners.isEmpty() ? 0 : 10) + 4 + 20;
+        // The legend flows onto as many lines as the panel's width needs.
+        List<MutableComponent> key = new ArrayList<>();
+        key.add(Component.literal("\u25a1 yours").withStyle(ChatFormatting.GREEN));
+        key.add(Component.literal(map.picker() ? "+ can found" : "+ open").withStyle(ChatFormatting.YELLOW));
+        key.add(Component.literal("A others").withStyle(ChatFormatting.RED));
+        key.add(Component.literal("@ you").withStyle(ChatFormatting.WHITE));
+        if (map.picker()) key.add(Component.literal("\u25c6 ore").withStyle(ChatFormatting.AQUA));
+        key.add(Component.literal("colour: biome").withStyle(ChatFormatting.GRAY));
+        List<MutableComponent> legend = new ArrayList<>();
+        for (MutableComponent item : key) {
+            MutableComponent last = legend.isEmpty() ? null : legend.get(legend.size() - 1);
+            if (last != null && font.width(last) + font.width("  ") + font.width(item) <= panelW) last.append("  ").append(item);
+            else legend.add(Component.literal("").append(item));
+        }
+        int buttons = 24 + 24 + (map.canPay() ? 24 : 0) + legend.size() * 10 + (owners.isEmpty() ? 0 : 10) + 4 + 20;
         int bottom = Math.max(top + gridW, Math.min(height - 6, top + gridW + 20));
+        // An open cell's price, and what of it you still lack, are pinned above the buttons: never scrolled away.
+        boolean open = !map.picker() && cell != null && cell.kind() == ClaimMapPayload.OPEN;
+        boolean lacking = open && !cell.need().isEmpty();
+        List<String> pinned = new ArrayList<>();
+        if (open) {
+            int room = Math.max(2, Math.min(5, (height - 6 - (top + 50) - buttons - 8) / 10));
+            List<String> need = clip(wrap(lacking ? "§cStill needed:§f " + cell.need() + "." : "§aYou have everything.", panelW), Math.max(1, room / 2), panelW);
+            pinned.addAll(clip(wrap("§7Price:§6 " + cell.price() + ".", panelW), Math.max(1, room - need.size()), panelW));
+            pinned.addAll(need);
+        }
+        int pinH = pinned.isEmpty() ? 0 : pinned.size() * 10 + 8;
+        buttons += pinH;
         int btnTop = Math.max(top + 50, bottom - buttons);
         // Section colour codes (§) from the server colour the text; wrap() carries a colour onto the next line.
         // Paragraphs are kept apart so a blank-ish gap can be drawn between them.
@@ -131,6 +158,19 @@ public final class ClaimTableScreen extends Screen {
         panelX1 = px + panelW + 4;
         panelY1 = textBottom + 2;
         y = btnTop;
+        priceY0 = priceY1 = 0;
+        if (!pinned.isEmpty()) {
+            priceY0 = y - 2;
+            priceY1 = y + pinned.size() * 10 + 2;
+            Tooltip full = Tooltip.create(Component.literal("Price: " + cell.price() + "." + (lacking ? "\nStill needed: " + cell.need() + "." : "")));
+            for (String line : pinned) {
+                StringWidget w = new StringWidget(px, y, panelW, 10, Component.literal(line), font);
+                w.setTooltip(full);
+                addRenderableWidget(w);
+                y += 10;
+            }
+            y += 8;
+        }
         // Pan: big worlds are wider than the map, so the arrows move it half a map at a time; - and + zoom.
         int step = map.radius(), bw = (panelW - 12) / 7;
         String[] arrows = {"\u2190", "\u2191", "\u2193", "\u2192"};
@@ -167,12 +207,14 @@ public final class ClaimTableScreen extends Screen {
             addRenderableWidget(go);
             y += 24;
         } else {
-            boolean open = cell != null && cell.kind() == ClaimMapPayload.OPEN;
             boolean standingIn = selX == map.hereX() && selZ == map.hereZ();
+            boolean inReach = map.canPay() || standingIn;
             Button pay = Button.builder(Component.literal("Pay for this cell"), b -> ClientPacketDistributor.sendToServer(new ClaimPayPayload(selX, selZ)))
                     .bounds(px, y, panelW, 20).build();
-            pay.active = open && (map.canPay() || standingIn);
-            if (open && !pay.active) pay.setTooltip(Tooltip.create(Component.literal("Stand at a claim table, or in the cell, to pay for it.")));
+            // Greyed unless pressing it would work: the button never looks like a yes when the answer is no.
+            pay.active = open && inReach && !lacking;
+            if (open && !inReach) pay.setTooltip(Tooltip.create(Component.literal("Stand at a claim table, or in the cell, to pay for it.")));
+            else if (lacking) pay.setTooltip(Tooltip.create(Component.literal("Still needed: " + cell.need() + ".")));
             addRenderableWidget(pay);
             y += 24;
         }
@@ -181,17 +223,10 @@ public final class ClaimTableScreen extends Screen {
                     .bounds(px, y, panelW, 20).tooltip(Tooltip.create(Component.literal("Deeds you buy here wait in the tray. Sneak and right-click the table to open it too."))).build());
             y += 24;
         }
-        addRenderableWidget(new StringWidget(px, y, panelW, 10,
-                Component.literal("■ yours  ").withStyle(ChatFormatting.GREEN)
-                        .append(Component.literal(map.picker() ? "+ can found  " : "+ open  ").withStyle(ChatFormatting.YELLOW))
-                        .append(Component.literal("A others").withStyle(ChatFormatting.RED)), font));
-        y += 10;
-        addRenderableWidget(new StringWidget(px, y, panelW, 10,
-                Component.literal("· wild  ").withStyle(ChatFormatting.GRAY)
-                        .append(Component.literal("~ sea  ").withStyle(ChatFormatting.BLUE))
-                        .append(Component.literal(map.picker() ? "\u2726 ore  " : "").withStyle(ChatFormatting.AQUA))
-                        .append(Component.literal("tint: biome").withStyle(ChatFormatting.DARK_GREEN)), font));
-        y += 10;
+        for (MutableComponent line : legend) {
+            addRenderableWidget(new StringWidget(px, y, panelW, 10, line, font));
+            y += 10;
+        }
         // Whose land is on this map, each name in its territory colour.
         if (!owners.isEmpty()) {
             MutableComponent who = Component.literal("");
@@ -245,12 +280,16 @@ public final class ClaimTableScreen extends Screen {
         ClientPacketDistributor.sendToServer(new io.github.alexlacy.dominion.claims.ClaimViewPayload(map.centreX(), map.centreZ(), selX, selZ, ZOOMS[i]));
     }
 
-    /** The cells: each tinted by its biome, with its symbol (or owner's initial) on top; the selected cell outlined. */
+    /**
+     * The cells, drawn flat over their (click-only) buttons: each filled with its biome's colour, framed if it is
+     * someone's, corner-marked if you can claim it. Every mark is picked to stand out from the colour under it.
+     */
     @Override
     public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         super.extractRenderState(g, mouseX, mouseY, partial);
         int side = map.side(), size = cellSize;
         if (size <= 0) return;
+        boolean big = size >= 9;
         for (int dz = 0; dz < side; dz++) {
             for (int dx = 0; dx < side; dx++) {
                 ClaimMapPayload.Cell cell = map.cells().get(dz * side + dx);
@@ -259,26 +298,65 @@ public final class ClaimTableScreen extends Screen {
                 boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
                 boolean mine = cell.kind() == ClaimMapPayload.MINE;
                 boolean here = cx == map.hereX() && cz == map.hereZ();
-                int inset = size >= 9 ? 1 : 0;
-                g.fill(x + inset, y + inset, x + size - inset, y + size - inset, 0xB0000000 | (cell.biomeRgb() & 0xFFFFFF));
+                int biome = cell.biomeRgb() & 0xFFFFFF;
+                boolean light = light(biome);
+                // Flat: the button underneath is covered whole; a one-pixel dark line keeps big cells apart.
+                int w = big ? size - 1 : size;
+                g.fill(x, y, x + size, y + size, 0xFF16161A);
+                g.fill(x, y, x + w, y + w, 0xFF000000 | biome);
                 // Land that's someone's gets a frame in their colour (yours in green), so territories read at any zoom.
-                if (owned || mine) {
-                    int frame = 0xFF000000 | (owned ? cell.rgb() & 0xFFFFFF : 0x55FF55);
-                    g.outline(x + inset, y + inset, size - 2 * inset, size - 2 * inset, frame);
+                if (owned || mine || cell.kind() == ClaimMapPayload.STRONGHOLD) {
+                    int frame = owned ? 0xFF000000 | (cell.rgb() & 0xFFFFFF) : mine ? MINE_FRAME : STRONGHOLD_FRAME;
+                    g.outline(x, y, w, w, frame);
+                    if (big) g.outline(x + 1, y + 1, w - 2, w - 2, frame);
+                } else if (cell.kind() == ClaimMapPayload.OPEN) {
+                    // Land you can claim now: corner marks, at every zoom.
+                    int mark = light ? 0xFF7A4E00 : 0xFFFFE040, len = Math.max(2, w / 3);
+                    for (int c = 0; c < 4; c++) {
+                        int ex = (c & 1) == 0 ? x : x + w - len, ey = (c & 2) == 0 ? y : y + w - 1;
+                        g.fill(ex, ey, ex + len, ey + 1, mark);
+                        ex = (c & 1) == 0 ? x : x + w - 1;
+                        ey = (c & 2) == 0 ? y : y + w - len;
+                        g.fill(ex, ey, ex + 1, ey + len, mark);
+                    }
                 }
-                if (size >= 9) {
-                    // Someone else's land shows their initial in their territory colour, so neighbours are told apart.
+                // An ore vein (start map only): a small gem in the corner, drawn, so it needs no glyph.
+                if (cell.vein()) {
+                    int gem = light ? 0xFF006A7A : 0xFF55FFFF, gx = x + w - (big ? 5 : 2), gy = y + (big ? 2 : 0);
+                    if (big) {
+                        g.fill(gx + 1, gy, gx + 2, gy + 3, gem);
+                        g.fill(gx, gy + 1, gx + 3, gy + 2, gem);
+                    } else {
+                        g.fill(gx, gy, gx + 2, gy + 2, gem);
+                    }
+                }
+                if (big) {
+                    // Someone else's land shows their initial, so neighbours are told apart by more than colour.
                     String sym = here ? "@" : owned ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT)
-                            : cell.vein() ? "\u2726" : SYMBOL[cell.kind()];
-                    int colour = here ? 0xFFFFFFFF : 0xFF000000 | ((owned ? cell.rgb() : RGB[cell.kind()]) & 0xFFFFFF);
-                    g.text(font, sym, x + (size - font.width(sym)) / 2 + 1, y + (size - 8) / 2 + 1, colour, true);
+                            : cell.kind() == ClaimMapPayload.OPEN ? "+" : cell.kind() == ClaimMapPayload.STRONGHOLD ? "\u25c6" : "";
+                    if (!sym.isEmpty()) g.text(font, sym, x + (w - font.width(sym)) / 2 + 1, y + (w - 8) / 2 + 1, light ? 0xFF202020 : 0xFFFFFFFF, !light);
                 } else if (here) {
-                    g.fill(x + size / 2 - 1, y + size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1, 0xFFFFFFFF);
+                    g.fill(x + size / 2 - 1, y + size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1, light ? 0xFF202020 : 0xFFFFFFFF);
                 }
                 if (cx == selX && cz == selZ) g.outline(x - 1, y - 1, size + 2, size + 2, 0xFFFFFFFF);
                 else if (mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size) g.outline(x, y, size, size, 0xFFC0C0C0);
             }
         }
+    }
+
+    /** Whether a colour is light enough that marks on it should be dark. */
+    static boolean light(int rgb) {
+        return 0.299 * ((rgb >> 16) & 0xFF) + 0.587 * ((rgb >> 8) & 0xFF) + 0.114 * (rgb & 0xFF) > 150;
+    }
+
+    /** At most max lines; when cut, the last one ends in "..." (the tooltip has the whole text). */
+    private List<String> clip(List<String> lines, int max, int w) {
+        if (lines.size() <= max) return lines;
+        List<String> out = new ArrayList<>(lines.subList(0, max));
+        String last = out.get(max - 1);
+        while (last.length() > 4 && font.width(last + "...") > w) last = last.substring(0, last.length() - 1);
+        out.set(max - 1, last + "...");
+        return out;
     }
 
     /**
@@ -321,6 +399,10 @@ public final class ClaimTableScreen extends Screen {
     public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         super.extractBackground(g, mouseX, mouseY, partial);
         if (panelX1 > panelX0) g.fill(panelX0, panelY0, panelX1, panelY1, 0xC8101014);
+        if (priceY1 > priceY0) {
+            g.fill(panelX0, priceY0 - 2, panelX1, priceY1, 0xE0101014);
+            g.fill(panelX0, priceY0 - 2, panelX1, priceY0 - 1, 0xFFD4A017);
+        }
     }
 
     /** The wheel over the info panel scrolls it. */

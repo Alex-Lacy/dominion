@@ -215,8 +215,21 @@ def sample_map(radius=7, picker=False):
     return {"radius": radius, "side": side, "cells": cells, "picker": picker, "canPay": True}
 
 
-OPEN_DETAIL = ("§7Your claim #8 (each claim costs a little more).\n§7Price for birch forest (foreign land, 2 goods you can't grow):§6 12 Birch Log, 6 Honeycomb, 4 Iron Ingot, 3 Pumpkin."
-               "\n§cStill needed:§f 4 Honeycomb, 3 Pumpkin.\n§7birch forest (100%): birch, oak; bees; grows wheat, pumpkins.\n§7Ore: none known. Dowse it to be sure.")
+OPEN_DETAIL = ("§7Your claim #8 (each claim costs a little more).\n§7Priced (narrow spur 25% more)."
+               "\n§7birch forest (100%): birch, oak; bees; grows wheat, pumpkins.\n§7Ore: none known. Dowse it to be sure.")
+PRICE, NEED = "12 Birch Log, 6 Honeycomb, 4 Iron Ingot, 3 Pumpkin", "4 Honeycomb, 3 Pumpkin"
+
+
+def light(rgb):
+    return 0.299 * (rgb >> 16 & 255) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255) > 150
+
+
+def clip(lines, n, w):
+    if len(lines) <= n: return lines
+    out = lines[:n]; last = out[-1]
+    while len(last) > 4 and font().width(last + "...") > w: last = last[:-1]
+    out[-1] = last + "..."
+    return out
 
 
 def brighten(para):
@@ -225,7 +238,7 @@ def brighten(para):
     return "§f" + m.group(1) + "§7" + m.group(2) if m else para
 
 
-def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_DETAIL, note=""):
+def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_DETAIL, note="", need=NEED):
     g = Gui(width, height); f = font(); m = sample_map(radius, picker)
     side = m["side"]
     size = max(5, min(16, (height - 40) // side))
@@ -241,12 +254,30 @@ def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_D
     owners = {}
     for c in m["cells"]:
         if c["kind"] == OTHER and c["owner"]: owners.setdefault(c["owner"], c["rgb"])
-    buttons = 24 + 24 + 24 + 20 + (10 if owners else 0) + 4 + 20
+    key = [("□ yours", GREEN), ("+ can found" if picker else "+ open", YELLOW), ("A others", RED), ("@ you", WHITE)] + ([("◆ ore", AQUA)] if picker else []) + [("colour: biome", GRAY)]
+    legend = []
+    for item in key:
+        if legend and sum(f.width(t) for t, _ in legend[-1]) + f.width("  ") + f.width(item[0]) <= panelW:
+            legend[-1].append(("  ", WHITE)); legend[-1].append(item)
+        else:
+            legend.append([item])
+    buttons = 24 + 24 + 24 + len(legend) * 10 + (10 if owners else 0) + 4 + 20
     bottom = max(top + gridW, min(height - 6, top + gridW + 20))
+    is_open = not picker and cell["kind"] == OPEN
+    lacking = is_open and bool(need)
+    pinned = []
+    if is_open:
+        room = max(2, min(5, (height - 6 - (top + 50) - buttons - 8) // 10))
+        nl = clip(wrap("§cStill needed:§f " + need + "." if lacking else "§aYou have everything.", panelW), max(1, room // 2), panelW)
+        pinned = clip(wrap("§7Price:§6 " + PRICE + ".", panelW), max(1, room - len(nl)), panelW) + nl
+    buttons += len(pinned) * 10 + 8 if pinned else 0
     btnTop = max(top + 50, bottom - buttons)
     textBottom = btnTop - 6
     # background panel, then widgets
     g.fill(px - 4, top - 4, px + panelW + 4, textBottom + 2, 0xC8101014)
+    if pinned:
+        g.fill(px - 4, btnTop - 4, px + panelW + 4, btnTop + len(pinned) * 10 + 2, 0xE0101014)
+        g.fill(px - 4, btnTop - 4, px + panelW + 4, btnTop - 3, 0xFFD4A017)
     g.string_widget(title, left, top - 14, gridW)
     for dz in range(side):
         for dx in range(side):
@@ -276,6 +307,9 @@ def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_D
         y += h; shown = i + 1
     hidden = len(lines) - shown
     y = btnTop
+    for line in pinned:
+        g.string_widget(line, px, y, panelW); y += 10
+    if pinned: y += 8
     bw = (panelW - 12) // 7
     for i, a in enumerate(["←", "↑", "↓", "→", "@", "-"]):
         g.button(a, px + i * (bw + 2), y, bw, 20)
@@ -284,12 +318,10 @@ def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_D
     if picker:
         g.button("Start here", px, y, panelW, 20, cell["kind"] not in (SEA, OTHER))
     else:
-        g.button("Pay for this cell", px, y, panelW, 20, cell["kind"] == OPEN)
+        g.button("Pay for this cell", px, y, panelW, 20, is_open and not lacking)
     y += 24
     g.button("Deed tray", px, y, panelW, 20); y += 24
-    leg1 = [("■ yours  ", GREEN), ("+ can found  " if picker else "+ open  ", YELLOW), ("A others", RED)]
-    leg2 = [("· wild  ", GRAY), ("~ sea  ", BLUE), ("✦ ore  " if picker else "", AQUA), ("tint: biome", DARK_GREEN)]
-    for leg in (leg1, leg2):
+    for leg in legend:
         tw = sum(f.width(s) for s, _ in leg)
         if tw > panelW: g.over.append((px, y, panelW, 10, "legend line is %d wide in a %d panel" % (tw, panelW)))
         x = px + max(0, (panelW - tw) // 2)
@@ -312,16 +344,32 @@ def claim_table(width, height, radius=7, picker=False, sel=(3, 0), detail=OPEN_D
             x, yy = left + dx * size, top + dz * size
             owned = c["kind"] == OTHER and c["owner"]; mine = c["kind"] == MINE
             here = dx == radius and dz == radius
-            inset = 1 if size >= 9 else 0
-            g.fill(x + inset, yy + inset, x + size - inset, yy + size - inset, 0xB0000000 | c["biomeRgb"])
-            if owned or mine:
-                g.outline(x + inset, yy + inset, size - 2 * inset, size - 2 * inset, 0xFF000000 | (c["rgb"] if owned else 0x55FF55))
-            if size >= 9:
-                sym = "@" if here else c["owner"][0].upper() if owned else "✦" if c["vein"] else SYMBOL[c["kind"]]
-                col = WHITE if here else (c["rgb"] if owned else KIND_RGB[c["kind"]])
-                g.text(sym, x + (size - f.width(sym)) // 2 + 1, yy + (size - 8) // 2 + 1, col)
+            big = size >= 9; w = size - 1 if big else size
+            lt = light(c["biomeRgb"])
+            g.fill(x, yy, x + size, yy + size, 0xFF16161A)
+            g.fill(x, yy, x + w, yy + w, 0xFF000000 | c["biomeRgb"])
+            if owned or mine or c["kind"] == 4:
+                fr = 0xFF000000 | (c["rgb"] if owned else 0x55FF55 if mine else 0xFF55FF)
+                g.outline(x, yy, w, w, fr)
+                if big: g.outline(x + 1, yy + 1, w - 2, w - 2, fr)
+            elif c["kind"] == OPEN:
+                mark = 0xFF7A4E00 if lt else 0xFFFFE040; ln = max(2, w // 3)
+                for k in range(4):
+                    ex = x if k & 1 == 0 else x + w - ln; ey = yy if k & 2 == 0 else yy + w - 1
+                    g.fill(ex, ey, ex + ln, ey + 1, mark)
+                    ex = x if k & 1 == 0 else x + w - 1; ey = yy if k & 2 == 0 else yy + w - ln
+                    g.fill(ex, ey, ex + 1, ey + ln, mark)
+            if c["vein"]:
+                gem = 0xFF006A7A if lt else 0xFF55FFFF; gx = x + w - (5 if big else 2); gy = yy + (2 if big else 0)
+                if big:
+                    g.fill(gx + 1, gy, gx + 2, gy + 3, gem); g.fill(gx, gy + 1, gx + 3, gy + 2, gem)
+                else:
+                    g.fill(gx, gy, gx + 2, gy + 2, gem)
+            if big:
+                sym = "@" if here else c["owner"][0].upper() if owned else "+" if c["kind"] == OPEN else "◆" if c["kind"] == 4 else ""
+                if sym: g.text(sym, x + (w - f.width(sym)) // 2 + 1, yy + (w - 8) // 2 + 1, 0x202020 if lt else WHITE, shadow=not lt)
             elif here:
-                g.fill(x + size // 2 - 1, yy + size // 2 - 1, x + size // 2 + 1, yy + size // 2 + 1, 0xFFFFFFFF)
+                g.fill(x + size // 2 - 1, yy + size // 2 - 1, x + size // 2 + 1, yy + size // 2 + 1, 0xFF202020 if lt else 0xFFFFFFFF)
             if (dx - radius, dz - radius) == sel:
                 g.outline(x - 1, yy - 1, size + 2, size + 2, 0xFFFFFFFF)
     return g, {"cell": size, "panel": panelW, "hidden_lines": hidden, "over": g.over}
