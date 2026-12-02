@@ -22,6 +22,10 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 /**
  * Client-only: draws territory borders near the player as a low glowing wall that fades upward, with a solid
  * line along the ground, in the owner's colour. Each side of a shared border shows its own owner's colour.
+ *
+ * <p>The colour says whose land it is; the wall's shape says what that means to you. Your own border is knee
+ * high, a stranger's is the full wall, the land of someone you hold a treaty from is the full wall in dashes, and
+ * a cell under siege stands taller with red bars through it.
  */
 @EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
 public final class BorderRenderer {
@@ -31,6 +35,18 @@ public final class BorderRenderer {
     private static final float LINE = 0.35f;
     /** Gap between the wall and the exact border, so two neighbours' walls don't fight. */
     private static final float INSET = 0.03f;
+
+    /** What a stretch of border means to the player looking at it. */
+    static final int STRANGER = 0, YOURS = 1, ALLY = 2, SIEGE = 3;
+    private static java.util.Set<Long> sieged = java.util.Set.of();
+    private static java.util.Set<String> allies = java.util.Set.of();
+
+    static int style(TerritoryPayload t, CellPos c, TerritoryPayload.Area a) {
+        if (sieged.contains(TerritoryPayload.cell(c.x(), c.z()))) return SIEGE;
+        if (a == null) return STRANGER;
+        if (!t.you().isEmpty() && a.owner().equals(t.you())) return YOURS;
+        return allies.contains(a.owner()) ? ALLY : STRANGER;
+    }
 
     private static Map<CellPos, TerritoryPayload.Area> cells = Map.of();
     private static TerritoryPayload seen;
@@ -45,6 +61,8 @@ public final class BorderRenderer {
             }
         }
         cells = m;
+        sieged = new java.util.HashSet<>(t.sieged());
+        allies = new java.util.HashSet<>(t.allies());
         seen = t;
     }
 
@@ -112,6 +130,8 @@ public final class BorderRenderer {
             var e = edges.get(rand.nextInt(edges.size()));
             var area = cells.get(new CellPos(Math.floorDiv(e.blockX(), t.cellBlocks()), Math.floorDiv(e.blockZ(), t.cellBlocks())));
             int rgb = area == null ? 0xFFFFFF : area.rgb();
+            // A besieged cell's dust is red as often as not.
+            if (rand.nextBoolean() && sieged.contains(TerritoryPayload.cell(Math.floorDiv(e.blockX(), t.cellBlocks()), Math.floorDiv(e.blockZ(), t.cellBlocks())))) rgb = SIEGE_RED;
             double line = e.line() + e.inside() * (INSET + LINE / 2), along = e.along() + rand.nextDouble();
             double px = e.axis() == 0 ? line : along, pz = e.axis() == 0 ? along : line;
             double py = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.blockX(), e.blockZ()) + 0.1 + rand.nextDouble() * WALL;
@@ -171,11 +191,14 @@ public final class BorderRenderer {
         Map<CellPos, TerritoryPayload.Area> lookup = cells;
         int[] ground = new int[edges.size()];
         int[] rgb = new int[edges.size()];
+        int[] style = new int[edges.size()];
         for (int i = 0; i < edges.size(); i++) {
             var e = edges.get(i);
             ground[i] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.blockX(), e.blockZ());
-            var area = lookup.get(new CellPos(Math.floorDiv(e.blockX(), t.cellBlocks()), Math.floorDiv(e.blockZ(), t.cellBlocks())));
+            CellPos cell = new CellPos(Math.floorDiv(e.blockX(), t.cellBlocks()), Math.floorDiv(e.blockZ(), t.cellBlocks()));
+            var area = lookup.get(cell);
             rgb[i] = area == null ? 0xFFFFFF : area.rgb();
+            style[i] = style(t, cell, area);
         }
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
@@ -187,21 +210,35 @@ public final class BorderRenderer {
         TRIANGLES = shaders;
         var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
         event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
-            for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i]);
+            for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i], style[i]);
         });
         poses.popPose();
     }
 
-    private static void draw(PoseStack.Pose pose, VertexConsumer vc, BorderEdges.Edge e, int groundY, int rgb) {
-        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-        float y0 = groundY + 0.02f, y1 = groundY + WALL;
+    private static final int SIEGE_RED = 0xE62828;
+
+    private static void draw(PoseStack.Pose pose, VertexConsumer vc, BorderEdges.Edge e, int groundY, int rgb, int style) {
+        float y0 = groundY + 0.02f;
+        float y1 = groundY + (style == YOURS ? 0.9f : style == SIEGE ? WALL + 1 : WALL);
         float wall = e.line() + e.inside() * INSET;
         float inner = e.line() + e.inside() * (INSET + LINE);
-        float a0 = e.along(), a1 = e.along() + 1;
-        // The wall: strong at the ground, fading to nothing at the top. Both windings, so it shows from either side.
-        quad(pose, vc, e.axis(), wall, a0, a1, y0, y1, r, g, b, 150, 0);
-        // The line on the ground, just inside the owner's land.
-        flat(pose, vc, e.axis(), wall, inner, a0, a1, y0, r, g, b, 210);
+        if (style == STRANGER || style == YOURS) {
+            int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+            // The wall: strong at the ground, fading to nothing at the top. Both windings, so it shows from either side.
+            quad(pose, vc, e.axis(), wall, e.along(), e.along() + 1, y0, y1, r, g, b, 150, 0);
+            // The line on the ground, just inside the owner's land.
+            flat(pose, vc, e.axis(), wall, inner, e.along(), e.along() + 1, y0, r, g, b, 210);
+            return;
+        }
+        // In quarter blocks: an ally's wall is every other quarter, a besieged cell's alternates with red.
+        for (int k = 0; k < 4; k++) {
+            if (style == ALLY && (k & 1) == 1) continue;
+            int c = style == SIEGE && (k & 1) == 1 ? SIEGE_RED : rgb;
+            int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+            float a0 = e.along() + k / 4f, a1 = a0 + 0.25f;
+            quad(pose, vc, e.axis(), wall, a0, a1, y0, y1, r, g, b, style == SIEGE ? 225 : 150, 0);
+            flat(pose, vc, e.axis(), wall, inner, a0, a1, y0, r, g, b, 230);
+        }
     }
 
     /** Emit each quad as two triangles (the dragon rays' pipeline draws triangles). */
