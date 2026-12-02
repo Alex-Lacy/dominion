@@ -43,7 +43,7 @@ Create a world, set **World Type** to **Dominion**, and press **Customize** to s
 Each region is rich in some things and short of others, from the design's scarcity preset (`data/dominion/economy/scarcity.txt`, synced from the audit by `tools/sync-economy.py`):
 
 - Crops, saplings and plants grow only in their home biomes or climate bands (wheat in temperate lands and savanna, melons in wet lands, cactus in arid lands, each log type in its forests). Planting one elsewhere tells you where it does grow.
-- Cows, sheep, pigs, chickens, rabbits, bees, armadillos and goats breed only in their homes.
+- Cows, sheep, pigs, chickens, rabbits, bees, armadillos and goats breed only in their homes. Wild ones respawn only there too: elsewhere a biome keeps the herds it was made with and gets no new ones (`wildAnimalsRespawnAtHomeOnly`).
 - Chest loot, mob drops and fishing give a homed item only at its home (an iron golem drops iron only in iron country, a chest has diamonds only in diamond country). A mob killed at home still drops its homed goods at half the rate (`homedMobDropRate`), and never gold ingots (zombified piglins give nuggets only), so nobody floods their own resource. The Nether and the End are nobody's home: their chests, mobs and piglin bartering give no homed item. Nether gold ore still drops its nuggets, the one gold source open to all.
 - Wandering traders never sell homed goods; villagers sell them only where they're at home.
 - The Nether stays a commons.
@@ -113,6 +113,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 | `claimProtection` | true | Claim protection and border rules |
 | `mobExplosionsBreakBlocks` | true | Creeper and ghast explosions break blocks (not in land whose people they aren't chasing) |
 | `wildernessRules` | true | Natural wilderness blocks can't be broken; placed ones decay; no chests |
+| `wildAnimalsRespawnAtHomeOnly` | true | Wild animals with a breeding home respawn only there; other biomes keep the herds they were made with |
 | `animalCrowdLimit` | 32 | Animals won't breed or hatch with this many farm animals within 16 blocks (0 = no limit) |
 | `wildernessDecayMinMinutes`, `wildernessDecayMaxMinutes` | 10, 30 | How long a block placed in the wilderness lasts |
 | `claimPriceScale` | 1.0 | Multiplies every claim price |

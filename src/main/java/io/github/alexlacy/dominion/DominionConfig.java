@@ -43,6 +43,12 @@ public final class DominionConfig {
             .comment("Animals won't breed or hatch when this many farm animals are already within 16 blocks (0 = no limit). Keeps big farms from lagging the server.")
             .defineInRange("animalCrowdLimit", 32, 0, 1000);
 
+    public static final ModConfigSpec.BooleanValue WILD_ANIMALS_AT_HOME_ONLY = BUILDER
+            .comment("Wild animals with a breeding home (cows, sheep, pigs, chickens, rabbits and the like) only respawn there.",
+                    "Elsewhere a biome keeps the herds it was made with and gets no new ones, so leather, wool and meat",
+                    "can't be hunted for ever outside their homes. Off: animals respawn slowly wherever vanilla allows.")
+            .define("wildAnimalsRespawnAtHomeOnly", true);
+
     public static final ModConfigSpec.BooleanValue PLAYTEST_LOGS = BUILDER
             .comment("Write playtest logs as CSV in the world folder (dominion-logs): every claim, every item one player hands another, and server TPS every 10 minutes.")
             .define("playtestLogs", true);
