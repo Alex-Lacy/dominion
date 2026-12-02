@@ -57,10 +57,13 @@ public final class Keepers {
         KeeperRegistry.register(modBus);
         gameBus.addListener(Keepers::onTick);
         gameBus.addListener(Keepers::onIncoming);
+        gameBus.addListener(Keepers::onDamaged);
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> VOID_HURT.remove(e.getEntity().getUUID()));
         gameBus.addListener(Keepers::onDeath);
         gameBus.addListener(Keepers::onCommands);
         gameBus.addListener((ServerStoppedEvent e) -> {
             ON_ROOF_SINCE.clear();
+            VOID_HURT.clear();
             FAR_OUT_SINCE.clear();
             LAST_CALL.clear();
         });
@@ -78,6 +81,31 @@ public final class Keepers {
 
     static double voidTeleportDistance() {
         return KeeperConfig.VOID_TELEPORT.getAsInt();
+    }
+
+    /** Ticks the keeper's prey may go unhurt by it before it turns to someone else on the roof; 0 never. */
+    static int voidSwitchTicks() {
+        try {
+            return KeeperConfig.VOID_SWITCH.getAsInt() * 20;
+        } catch (IllegalStateException e) {
+            return 0;
+        }
+    }
+
+    /** Server tick at which each player last took damage from a Keeper of the Void (its skulls, blasts or withering). */
+    static final java.util.Map<java.util.UUID, Integer> VOID_HURT = new java.util.HashMap<>();
+
+    static int lastHurtByVoid(Player p) {
+        return VOID_HURT.getOrDefault(p.getUUID(), Integer.MIN_VALUE);
+    }
+
+    static void onDamaged(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || event.getInflictedDamage() <= 0) return;
+        var source = event.getSource();
+        if (source.getEntity() instanceof KeeperOfTheVoid || source.getDirectEntity() instanceof KeeperOfTheVoid
+                || source.is(net.minecraft.world.damagesource.DamageTypes.WITHER)) {
+            VOID_HURT.put(p.getUUID(), p.level().getServer().getTickCount());
+        }
     }
 
     static int voidLingerTicks() {
