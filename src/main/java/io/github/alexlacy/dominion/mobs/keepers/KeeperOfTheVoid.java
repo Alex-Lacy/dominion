@@ -22,11 +22,16 @@ import org.jspecify.annotations.Nullable;
  * Keeper of the Void: a wither in void colours that guards the Nether roof. It can't be hurt (only /kill
  * removes it), never goes below the roof, drifts through and breaks every block but bedrock, and hunts one
  * player on the roof at a time, reappearing beside them when they get away. When its prey dies or leaves the
- * roof it turns to the next player up there; when nobody is left it lingers a while, then is gone.
+ * roof it turns to the next player up there; when nobody is left it lingers a while, then is gone. Prey that
+ * holds it off without being hurt (a greatshield wall) for switchAfterSeconds loses it to another player on the
+ * roof, if there is one; a player alone up there may stall it as long as they like.
  * Not saved with the world: one comes again when someone is on the roof.
  */
 public class KeeperOfTheVoid extends WitherBoss {
     private int lonelyTicks;
+    /** Whom it is hunting, and the server tick when it turned to them (whoever set its target). */
+    private java.util.@Nullable UUID huntingWho;
+    private int huntingSince;
 
     public KeeperOfTheVoid(EntityType<? extends WitherBoss> type, Level level) {
         super(type, level);
@@ -86,15 +91,36 @@ public class KeeperOfTheVoid extends WitherBoss {
             return;
         }
         lonelyTicks = 0;
+        int now = level.getServer().getTickCount();
         if (getTarget() != prey) setTarget(prey);
+        if (!prey.getUUID().equals(huntingWho)) {
+            huntingWho = prey.getUUID();
+            huntingSince = now;
+        }
+        int switchTicks = Keepers.voidSwitchTicks();
+        if (switchTicks > 0 && now - Math.max(huntingSince, Keepers.lastHurtByVoid(prey)) >= switchTicks) {
+            Player other = nearestOnRoof(level, ceiling, prey);
+            if (other != null) {
+                setTarget(other);
+                huntingWho = other.getUUID();
+                huntingSince = now;
+                appearBeside(level, other, ceiling);
+                return;
+            }
+        }
         if (distanceTo(prey) > Keepers.voidTeleportDistance()) appearBeside(level, prey, ceiling);
     }
 
     private @Nullable Player nearestOnRoof(ServerLevel level, int ceiling) {
+        return nearestOnRoof(level, ceiling, null);
+    }
+
+    /** The nearest player on the roof, other than but. */
+    private @Nullable Player nearestOnRoof(ServerLevel level, int ceiling, @Nullable Player but) {
         Player best = null;
         double bestD = Double.MAX_VALUE;
         for (ServerPlayer p : level.players()) {
-            if (!onRoof(p, ceiling)) continue;
+            if (p == but || !onRoof(p, ceiling)) continue;
             double d = p.distanceToSqr(this);
             if (d < bestD) {
                 bestD = d;
