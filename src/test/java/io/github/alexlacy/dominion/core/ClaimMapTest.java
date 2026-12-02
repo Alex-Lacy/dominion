@@ -83,4 +83,49 @@ class ClaimMapTest {
         assertEquals(ClaimMap.Result.OK, map.check(a, new CellPos(2, 0)));
         assertEquals(ClaimMap.Result.ALREADY_FOUNDED, map.found(a, new CellPos(40, 0), 4), "the free founding happens once");
     }
+
+    @Test
+    void countsCellsAndExtraClaims() {
+        ClaimMap map = new ClaimMap();
+        assertEquals(0, map.count(alice));
+        assertEquals(0, map.extraClaims(alice));
+        map.found(alice, new CellPos(0, 0), 3);
+        assertEquals(9, map.count(alice));
+        assertEquals(0, map.extraClaims(alice));
+        map.claim(alice, new CellPos(2, 0));
+        assertEquals(10, map.count(alice));
+        assertEquals(1, map.extraClaims(alice));
+        map.release(new CellPos(2, 0));
+        assertEquals(9, map.count(alice));
+        assertEquals(0, map.count(bob));
+    }
+
+    @Test
+    void handingDeedsAwayDoesNotLowerThePrice() {
+        ClaimMap map = new ClaimMap();
+        map.found(alice, new CellPos(0, 0), 3);
+        for (int x = 2; x <= 4; x++) {
+            map.claim(alice, new CellPos(x, 0));
+            map.recordPurchase(alice);
+        }
+        assertEquals(3, map.extraClaims(alice));
+        // Two deeds go to Bob: Alice still prices as having bought three.
+        map.forceClaim(bob, new CellPos(4, 0));
+        map.forceClaim(bob, new CellPos(3, 0));
+        assertEquals(10, map.count(alice));
+        assertEquals(3, map.extraClaims(alice));
+        // Cells held still count when they're more: a deed bought by someone else and handed over.
+        map.forceClaim(alice, new CellPos(3, 0));
+        map.forceClaim(alice, new CellPos(4, 0));
+        map.forceClaim(alice, new CellPos(5, 0));
+        assertEquals(4, map.extraClaims(alice));
+        // A save from before purchases were counted starts from the cells held.
+        ClaimMap old = new ClaimMap();
+        old.found(bob, new CellPos(20, 20), 3);
+        old.forceClaim(bob, new CellPos(22, 20));
+        old.forceClaim(bob, new CellPos(23, 20));
+        old.claim(bob, new CellPos(24, 20));
+        old.recordPurchase(bob);
+        assertEquals(3, old.bought(bob));
+    }
 }

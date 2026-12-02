@@ -87,7 +87,8 @@ public final class DeedItem extends Item {
         if (s == null) return "Deeds only work in a Dominion world.";
         CellPos cell = cell(stack);
         if (cell == null) return "This deed is blank or from an older version of Dominion, and isn't worth anything.";
-        if (!live(stack)) return "This deed is void: the " + describe(cell) + " has a newer deed, or went back to the wild.";
+        // Founding and outpost cells are never held by deed, whatever an old deed says.
+        if (!live(stack) || s.state().anchorOf(cell) != null) return "This deed is void: the " + describe(cell) + " has a newer deed, or went back to the wild.";
         UUID owner = s.state().map().owner(cell).orElse(null);
         if (p.getUUID().equals(owner)) return "You already own the " + describe(cell) + ". Keep this deed safe: whoever uses it takes the cell.";
         if (s.state().map().cellsOf(p.getUUID()).isEmpty()) return "Found your territory with the Founding Stone before holding land by deed.";

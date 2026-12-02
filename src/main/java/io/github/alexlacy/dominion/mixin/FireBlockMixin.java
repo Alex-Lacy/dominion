@@ -16,9 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Fire neither burns nor spreads into someone else's land. The ticking fire's position is remembered
- * for the length of its tick; burning a neighbour (checkBurnOut) and lighting a block further out
- * (getIgniteOdds) both ask the border rules about it.
+ * Fire neither burns nor spreads into someone else's land, and burns no natural block in the wilderness.
+ * The ticking fire's position is remembered for the length of its tick; burning a neighbour (checkBurnOut)
+ * and lighting a block further out (getIgniteOdds) both ask the border rules about it.
  */
 @Mixin(FireBlock.class)
 abstract class FireBlockMixin {
@@ -36,11 +36,11 @@ abstract class FireBlockMixin {
 
     @Inject(method = "checkBurnOut", at = @At("HEAD"), cancellable = true)
     private void dominion$noBurnAcross(Level level, BlockPos pos, int chance, RandomSource random, int age, Direction face, CallbackInfo ci) {
-        if (!BorderRules.fireMay(level, pos)) ci.cancel();
+        if (!BorderRules.fireMayBurn(level, pos)) ci.cancel();
     }
 
     @Inject(method = "getIgniteOdds(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)I", at = @At("HEAD"), cancellable = true)
     private void dominion$noSpreadAcross(LevelReader level, BlockPos pos, CallbackInfoReturnable<Integer> cir) {
-        if (!BorderRules.fireMay(level, pos)) cir.setReturnValue(0);
+        if (!BorderRules.fireMayIgnite(level, pos)) cir.setReturnValue(0);
     }
 }

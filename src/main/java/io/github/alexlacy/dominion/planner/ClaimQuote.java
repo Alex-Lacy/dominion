@@ -67,17 +67,44 @@ public final class ClaimQuote {
     }
 
     public Quote quote(ClaimMap map, UUID player, CellPos cell) {
-        ClaimMap.Result check = map.check(player, cell);
-        if (check == ClaimMap.Result.OK && !survey.cell(cell).claimable() && !openSea.getAsBoolean()) check = ClaimMap.Result.NOT_CLAIMABLE;
-        int n = map.extraClaims(player);
-        double fair = survey.layout().fairShare();
-        double value = survey.cellValue(cell, economy);
-        ClaimMap.Shape shape = map.shape(player, cell);
-        double villagers = discount.applyAsDouble(player, cell);
-        double vp = pricing.priceVp(n, fair, p0, value, shape) * scale.getAsDouble() * villagers;
-        List<TributePicker.Slot> slots = new TributePicker(economy, pricing)
-                .pick(vp, n + 1, fair, ownedMix(map, player), foreignPool(map, player), worldSeed, player.toString(), n);
-        return new Quote(check, n + 1, vp, pricing.clampValue(value), shape, slots, 1.0 - villagers);
+        return forPlayer(map, player).quote(cell);
+    }
+
+    /**
+     * Prices cells for one player as their land stands now. What every quote for them shares (how many claims
+     * they hold, their biomes, the foreign biomes around them) is worked out once here, so a map of many open
+     * cells costs one pass over their land instead of one per cell. Make a new one after any claim changes.
+     */
+    public Quoter forPlayer(ClaimMap map, UUID player) {
+        return new Quoter(map, player, map.extraClaims(player), ownedMix(map, player), foreignPool(map, player));
+    }
+
+    public final class Quoter {
+        private final ClaimMap map;
+        private final UUID player;
+        private final int n;
+        private final Map<String, Integer> mix;
+        private final List<String> pool;
+
+        private Quoter(ClaimMap map, UUID player, int n, Map<String, Integer> mix, List<String> pool) {
+            this.map = map;
+            this.player = player;
+            this.n = n;
+            this.mix = mix;
+            this.pool = pool;
+        }
+
+        public Quote quote(CellPos cell) {
+            ClaimMap.Result check = map.check(player, cell);
+            if (check == ClaimMap.Result.OK && !survey.cell(cell).claimable() && !openSea.getAsBoolean()) check = ClaimMap.Result.NOT_CLAIMABLE;
+            double fair = survey.layout().fairShare();
+            double value = survey.cellValue(cell, economy);
+            ClaimMap.Shape shape = map.shape(player, cell);
+            double villagers = discount.applyAsDouble(player, cell);
+            double vp = pricing.priceVp(n, fair, p0, value, shape) * scale.getAsDouble() * villagers;
+            List<TributePicker.Slot> slots = new TributePicker(economy, pricing).pick(vp, n + 1, fair, mix, pool, worldSeed, player.toString(), n);
+            return new Quote(check, n + 1, vp, pricing.clampValue(value), shape, slots, 1.0 - villagers);
+        }
     }
 
     /** The player's cells by main biome. */

@@ -10,9 +10,9 @@ import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Server-side view of the claim map. In a Dominion world it is bound to the claims saved with the world
- * (see claims.Claims); otherwise (game tests, other worlds) it is an in-memory map with the configured cell size.
- * Allies and the wilderness rules come later.
+ * Server-side view of the claim map, and the one place that answers "may this actor do that here?". In a
+ * Dominion world it is bound to the claims saved with the world (see claims.Claims); otherwise (game tests,
+ * other worlds) it is an empty in-memory map with the configured cell size. Rules apply in the overworld only.
  */
 public final class Territory {
     private static final ClaimMap UNBOUND = new ClaimMap();
@@ -48,7 +48,7 @@ public final class Territory {
         return claims.owner(cellAt(pos));
     }
 
-    /** True if the actor may change the block at pos. Unclaimed land is allowed here; wilderness decay comes in milestone 2. */
+    /** The bare ownership rule, without treaties, altars or the wilderness (the smoke test checks it against the full rules). */
     public static boolean canBuild(BlockPos pos, @Nullable Entity actor) {
         if (!DominionConfig.ENFORCE_PROTECTION.getAsBoolean()) {
             return true;
@@ -93,7 +93,12 @@ public final class Territory {
         if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
                 && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true;
         Optional<UUID> owner = ownerAt(pos);
-        if (owner.isPresent()) return allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE);
+        if (owner.isPresent()) {
+            if (allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE)) return true;
+            // A siege camp in the attacker's own land can't be walled in: its defenders may break anything in that cell.
+            return actor instanceof net.minecraft.world.entity.player.Player && level instanceof net.minecraft.server.level.ServerLevel campLevel
+                    && io.github.alexlacy.dominion.siege.Sieges.defenderMayBreak(campLevel, pos, owner.get(), actor.getUUID());
+        }
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
         return io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
     }
@@ -212,12 +217,17 @@ public final class Territory {
 
     /**
      * Explosions break blocks only in the land of whoever set them off: a player's own TNT in their own land.
-     * With no player behind it (a dispenser, redstone, fire), it counts as the land it went off in, so it can
-     * break that land and nothing across the border. Wilderness and other players' land are never damaged,
-     * and a mob (a creeper) breaks nothing.
+     * With no player behind it (a dispenser, redstone, fire), it counts as the land it was primed in (home), or
+     * failing that the land it went off in, so it can break that land and nothing across the border: TNT flung
+     * over a border by a cannon breaks nothing where it lands. Other players' land is never damaged, nor is the
+     * wilderness while its rules are on, and a mob (a creeper) breaks nothing unless mobExplosionsBreakBlocks
+     * lets it. Outside the overworld (the Nether and the End have no claims) explosions are vanilla's.
+     *
+     * @param home the owner of the land the exploding thing started in (empty for the wilderness), or null if unknown
      */
-    public static boolean explosionMayBreak(BlockPos pos, @Nullable Entity cause, net.minecraft.world.phys.Vec3 center) {
-        if (!DominionConfig.ENFORCE_PROTECTION.getAsBoolean()) {
+    public static boolean explosionMayBreak(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity cause,
+                                            net.minecraft.world.phys.Vec3 center, @Nullable Optional<UUID> home) {
+        if (!rulesApply(level)) {
             return true;
         }
         Optional<UUID> owner = ownerAt(pos);
@@ -231,9 +241,10 @@ public final class Territory {
             }
             return mobBlastMayBreak(pos, target instanceof net.minecraft.world.entity.player.Player p ? p.getUUID() : null);
         }
-        if (owner.isEmpty()) return false;
+        // Unclaimed land: spared as wilderness in a Dominion world; in any other world the mod leaves explosions alone.
+        if (owner.isEmpty()) return !wildernessRules(level);
         if (cause != null) return owner.get().equals(cause.getUUID());
-        return owner.equals(ownerAt(BlockPos.containing(center)));
+        return owner.equals(home != null ? home : ownerAt(BlockPos.containing(center)));
     }
 
     /** May a creeper or ghast blast, after the player chasing (or null), break this block? Not in land that isn't theirs. */

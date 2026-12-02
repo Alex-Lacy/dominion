@@ -62,7 +62,12 @@ public final class Wilderness extends SavedData {
             if (e.getValue() > now) continue;
             BlockPos pos = BlockPos.of(e.getKey());
             if (!level.isLoaded(pos)) continue;
-            level.removeBlock(pos, false);
+            // removeBlock leaves a fluid's own water behind: a poured source is set to air so it dries up.
+            if (level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            } else {
+                level.removeBlock(pos, false);
+            }
             it.remove();
             n++;
         }
@@ -80,7 +85,12 @@ public final class Wilderness extends SavedData {
         Wilderness w = new Wilderness();
         for (String line : text.split("\n")) {
             String[] f = line.strip().split(" ");
-            if (f.length == 2) w.expiry.put(Long.parseLong(f[0]), Long.parseLong(f[1]));
+            if (f.length != 2) continue;
+            try {
+                w.expiry.put(Long.parseLong(f[0]), Long.parseLong(f[1]));
+            } catch (NumberFormatException damaged) {
+                // a damaged line is skipped
+            }
         }
         return w;
     }

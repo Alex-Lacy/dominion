@@ -246,6 +246,7 @@ public final class VictoryPoints {
         }
         if (obj == null) {
             obj = board.addObjective(OBJECTIVE, ObjectiveCriteria.DUMMY, Component.literal("Victory Points"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+            lastTotals.clear(); // a new board starts empty: write every score again
         }
         if (board.getDisplayObjective(DisplaySlot.SIDEBAR) == null) board.setDisplayObjective(DisplaySlot.SIDEBAR, obj);
         for (var e : scores.entrySet()) {

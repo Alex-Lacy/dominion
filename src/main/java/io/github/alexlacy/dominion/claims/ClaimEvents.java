@@ -27,15 +27,17 @@ public final class ClaimEvents {
     public static final net.neoforged.neoforge.registries.DeferredBlock<ClaimTableBlock> CLAIM_TABLE =
             BLOCKS.registerBlock("claim_table", ClaimTableBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
                     .strength(2.5f).sound(net.minecraft.world.level.block.SoundType.WOOD));
-    /** Explosion-proof (like bedrock), mined with a pickaxe like stone. */
+    /** Explosion-proof (like bedrock), mined with a pickaxe like stone. Pistons can't move it: its place is on record. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<FoundingAltarBlock> FOUNDING_ALTAR =
             BLOCKS.registerBlock("founding_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.STONE)
                     .strength(3.0f, 3600000f).requiresCorrectToolForDrops().noOcclusion().lightLevel(st -> 7)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
                     .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
     /** An outpost's altar: the Outpost Stone set down. Like the Founding Altar, explosion-proof; mining it gives the stone back. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<FoundingAltarBlock> OUTPOST_ALTAR =
             BLOCKS.registerBlock("outpost_altar", FoundingAltarBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE)
                     .strength(3.0f, 3600000f).requiresCorrectToolForDrops().noOcclusion().lightLevel(st -> 9)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
                     .sound(net.minecraft.world.level.block.SoundType.LODESTONE));
     public static final net.neoforged.neoforge.registries.DeferredBlock<TradingPostBlock> TRADING_POST =
             BLOCKS.registerBlock("trading_post", TradingPostBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
@@ -88,6 +90,7 @@ public final class ClaimEvents {
             Claims.stop();
             Treaties.stop();
             ClaimTable.clear();
+            LandReverts.forgetAll();
             Villagers.clear();
             TerritoryOutline.clear();
             TerritorySync.clear();
@@ -104,6 +107,7 @@ public final class ClaimEvents {
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             var s = Claims.session();
             if (s != null) s.state().seen(e.getEntity().getUUID(), System.currentTimeMillis());
+            ClaimTable.forget(e.getEntity().getUUID());
         });
         gameBus.addListener(ClaimEvents::onRespawn);
         gameBus.addListener(ClaimEvents::onServerTick);
@@ -188,7 +192,7 @@ public final class ClaimEvents {
         var s = Claims.session();
         if (s == null || !s.state().map().cellsOf(p.getUUID()).isEmpty()) return;
         if (Claims.count(p.getInventory(), FOUNDING_STONE.get()) > 0) return;
-        p.getInventory().add(new ItemStack(FOUNDING_STONE.get()));
+        Deeds.give(p, new ItemStack(FOUNDING_STONE.get())); // at their feet if their pack is full
         boolean first = !s.state().hasHadStone(p.getUUID());
         s.state().markStoneGiven(p.getUUID());
         int dirt = io.github.alexlacy.dominion.DominionConfig.STARTER_DIRT.getAsInt();

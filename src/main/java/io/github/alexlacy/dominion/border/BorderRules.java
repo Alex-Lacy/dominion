@@ -51,6 +51,55 @@ public final class BorderRules {
         return source == null || mayAffect(level, source, pos);
     }
 
+    /**
+     * Fire: may the fire now ticking burn the block at pos away? Not across a border, and not a natural block in
+     * the wilderness (no one may break those, so no one may burn them either). Blocks players placed there burn.
+     */
+    public static boolean fireMayBurn(@Nullable LevelReader level, BlockPos pos) {
+        return fireMay(level, pos) && !naturalWild(level, pos);
+    }
+
+    /**
+     * Fire: may it light the empty space at pos? Not across a border, and in the wilderness only beside a block
+     * a player placed, so a lit forest doesn't fill with flames that can burn nothing.
+     */
+    public static boolean fireMayIgnite(@Nullable LevelReader level, BlockPos pos) {
+        if (!fireMay(level, pos)) return false;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || !Territory.wildernessRules(sl) || Territory.isClaimed(pos)) return true;
+        var wild = io.github.alexlacy.dominion.claims.Wilderness.of(sl);
+        for (var d : net.minecraft.core.Direction.values()) {
+            if (wild.isPlaced(pos.relative(d))) return true;
+        }
+        return false;
+    }
+
+    /** A natural block (not placed by a player) in the wilderness, where wilderness rules apply. */
+    public static boolean naturalWild(@Nullable LevelReader level, BlockPos pos) {
+        return level instanceof net.minecraft.server.level.ServerLevel sl && Territory.wildernessRules(sl) && !Territory.isClaimed(pos)
+                && !io.github.alexlacy.dominion.claims.Wilderness.of(sl).isPlaced(pos);
+    }
+
+    /**
+     * A bucket is about to empty at pos. In the wilderness it may not wash away a natural plant or other
+     * replaceable block (that would be breaking it). Returns false to refuse.
+     */
+    public static boolean bucketMayEmpty(LevelReader level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (state.isAir() || state.liquid()) return true;
+        return !state.canBeReplaced() || !naturalWild(level, pos);
+    }
+
+    /**
+     * A bucket emptied at pos. A source it poured into the wilderness is noted like a placed block, so it
+     * dries up on the same timer. wasLiquid: pos held a fluid block before (a lake's own water stays).
+     */
+    public static void bucketEmptied(net.minecraft.world.entity.@Nullable LivingEntity user, net.minecraft.world.level.Level level, BlockPos pos, boolean wasLiquid) {
+        if (wasLiquid || !(level instanceof net.minecraft.server.level.ServerLevel sl) || !Territory.wildernessRules(sl) || Territory.isClaimed(pos)) return;
+        if (user instanceof net.minecraft.world.entity.player.Player p && p.isCreative()) return;
+        if (!(sl.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return; // waterlogged blocks keep their water
+        io.github.alexlacy.dominion.claims.Wilderness.of(sl).placed(pos, sl.getGameTime());
+    }
+
     /** May a Nether portal exit be built at pos? Only in the wilderness or in the traveller's own land. */
     public static boolean portalMayOpen(@Nullable LevelReader level, BlockPos pos) {
         if (!applies(level)) return true;

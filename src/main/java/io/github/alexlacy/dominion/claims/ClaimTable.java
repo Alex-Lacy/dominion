@@ -90,7 +90,32 @@ public final class ClaimTable {
         PacketDistributor.sendToPlayer(p, map);
     }
 
+    /** What grows, breeds and lies under each land cell: fixed for the life of the world, so worked out once per cell. */
+    private static final Map<CellPos, String> PLACES = new HashMap<>();
+
+    static @Nullable String place(ServerPlayer p, CellPos c, io.github.alexlacy.dominion.planner.ClaimSurvey.CellInfo info, int cb) {
+        if (p.level().dimension() != Level.OVERWORLD) return null;
+        java.util.function.Function<CellPos, String> describe = k -> {
+            String d = io.github.alexlacy.dominion.scarcity.GrowthRules.describeCell(p.level(), info.biomes(),
+                    (double) c.x() * cb, (double) c.z() * cb, (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1);
+            return d == null ? "" : d;
+        };
+        // Cells with no land in them (far sea, past the border) aren't kept: there's no end of those to pan across.
+        String d = info.biomes().isEmpty() ? describe.apply(c) : PLACES.computeIfAbsent(c, describe);
+        return d.isEmpty() ? null : d;
+    }
+
+    /** A player left: drop what was kept for their map. */
+    public static void forget(UUID player) {
+        ZOOM.remove(player);
+        OPENED.remove(player);
+        PICKING.remove(player);
+        LAST_VIEW.remove(player);
+        PENDING_VIEW.remove(player);
+    }
+
     public static void clear() {
+        PLACES.clear();
         ZOOM.clear();
         OPENED.clear();
         PICKING.clear();
@@ -122,6 +147,9 @@ public final class ClaimTable {
         int cb = s.layout().cellBlocks();
         CellPos here = Claims.cellAt(p.blockPosition());
         int radius = radius(p);
+        // Worked out once for the whole map, not once per cell: the player's land and the storage beside the table.
+        ClaimQuote.Quoter quoter = s.quotes().forPlayer(map, me);
+        List<net.minecraft.world.Container> stores = storage(p, table);
         List<ClaimMapPayload.Cell> cells = new ArrayList<>();
         for (int dz = -radius; dz <= radius; dz++) {
             for (int dx = -radius; dx <= radius; dx++) {
@@ -140,7 +168,7 @@ public final class ClaimTable {
                     detail = "§9Open sea can't be claimed.";
                 } else {
                     ClaimMap.Result r = map.check(me, c);
-                    ClaimQuote.Quote q = r == ClaimMap.Result.OK ? s.quotes().quote(map, me, c) : null;
+                    ClaimQuote.Quote q = r == ClaimMap.Result.OK ? quoter.quote(c) : null;
                     if ((q == null || !q.ok()) && !info.claimable()) {
                         // Open sea out of reach: still drawn as sea.
                         kind = ClaimMapPayload.SEA;
@@ -150,7 +178,7 @@ public final class ClaimTable {
                         detail = "§7" + Claims.why(q == null ? r : q.check());
                     } else {
                         kind = ClaimMapPayload.OPEN;
-                        List<String> missing = Claims.missing(p.getInventory(), q, storage(p, table));
+                        List<String> missing = Claims.missing(p.getInventory(), q, stores);
                         // The colour codes (§) are drawn by the screen; gold is the price, green/red what you have.
                         detail = "§7Your claim #" + q.claimNumber() + " (each claim costs a little more).\n"
                                 + "§7Price" + Claims.priceNotes(q) + ":§6 " + ClaimCommands.items(q) + "."
@@ -159,8 +187,7 @@ public final class ClaimTable {
                 }
                 // What grows and breeds there (and its ore), so nobody has to walk to each cell and type /claim.
                 if (kind != ClaimMapPayload.SEA) {
-                    String place = io.github.alexlacy.dominion.scarcity.GrowthRules.describeCell(p.level(), info.biomes(),
-                            (double) c.x() * cb, (double) c.z() * cb, (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1);
+                    String place = place(p, c, info, cb);
                     if (place != null) {
                         for (String line : place.split("\n")) detail += (detail.isEmpty() ? "" : "\n") + "§7" + line;
                     }
@@ -234,8 +261,7 @@ public final class ClaimTable {
                     kind = near == null ? ClaimMapPayload.OPEN : ClaimMapPayload.WILD;
                     detail = near != null ? "§7Too close to " + Claims.nameOf(near) + "'s land to found here; you can still start here and walk."
                             : "§aYou can found here.";
-                    String place = io.github.alexlacy.dominion.scarcity.GrowthRules.describeCell(p.level(), info.biomes(),
-                            (double) c.x() * cb, (double) c.z() * cb, (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1);
+                    String place = place(p, c, info, cb);
                     if (place != null) {
                         for (String line : place.split("\n")) {
                             if (line.startsWith("Ore veins")) continue; // which ore stays a secret

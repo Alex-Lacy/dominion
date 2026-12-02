@@ -59,6 +59,10 @@ public final class DominionGameTests {
         add(event, env, "explosions_spare_claims", DominionGameTests::explosionsSpareClaims);
         add(event, env, "mobs_cannot_grief_claims", DominionGameTests::mobsCannotGrief);
         add(event, env, "break_permission_for_absent_players", DominionGameTests::breakPermissionFor);
+        add(event, env, "tnt_answers_for_where_it_was_primed", DominionGameTests::tntAnswersForItsHome);
+        add(event, env, "ownerless_shots_stop_at_the_border", DominionGameTests::ownerlessShotsStopAtBorder);
+        add(event, env, "explosions_are_vanilla_outside_the_overworld", DominionGameTests::explosionsVanillaElsewhere);
+        add(event, env, "harmful_potions_respect_claims", DominionGameTests::harmfulPotionsRespectClaims);
         add(event, env, "keepers_break_all_but_unbreakable", KeeperGameTests::breakAllButUnbreakable);
         add(event, env, "keeper_of_the_void_cannot_be_hurt", KeeperGameTests::voidCannotBeHurt);
         add(event, env, "keeper_of_the_sea_doubles", KeeperGameTests::seaDoubles);
@@ -124,6 +128,92 @@ public final class DominionGameTests {
             check(helper, !Territory.mayBreakFor(helper.getLevel(), abs, stranger), "a stranger may not break someone's land");
             check(helper, !Territory.mayBreakFor(helper.getLevel(), abs, null), "nobody may break someone's land");
             check(helper, !Territory.mayBreakFor(helper.getLevel(), abs.offset(100000, 0, 100000), owner), "the wilderness is never broken on someone's behalf");
+        });
+        helper.succeed();
+    }
+
+    /**
+     * Redstone-lit TNT has no one behind it. Primed in the owner's land it breaks blocks there; primed outside and
+     * thrown in (a TNT cannon), it breaks nothing.
+     */
+    static void tntAnswersForItsHome(GameTestHelper helper) {
+        withClaim(helper, owner -> {
+            ServerLevel level = helper.getLevel();
+            BlockPos rel = new BlockPos(1, 1, 1);
+            Vec3 at = helper.absoluteVec(new Vec3(1.5, 2.5, 1.5));
+            BlockPos outside = helper.absolutePos(rel).offset(100000, 0, 100000);
+
+            helper.setBlock(rel, Blocks.DIRT);
+            var thrown = new net.minecraft.world.entity.item.PrimedTnt(level, outside.getX() + 0.5, outside.getY(), outside.getZ() + 0.5, null);
+            level.addFreshEntity(thrown);
+            var home = io.github.alexlacy.dominion.event.ProtectionEvents.homeOf(thrown);
+            check(helper, home != null && home.isEmpty(), "TNT primed in unclaimed land wasn't noted as coming from there");
+            level.explode(thrown, null, null, at, 3f, false, Level.ExplosionInteraction.TNT);
+            thrown.discard();
+            check(helper, helper.getBlockState(rel).is(Blocks.DIRT), "TNT thrown in from outside broke a block inside a claim");
+
+            var own = new net.minecraft.world.entity.item.PrimedTnt(level, at.x, at.y, at.z, null);
+            level.addFreshEntity(own);
+            check(helper, java.util.Optional.of(owner).equals(io.github.alexlacy.dominion.event.ProtectionEvents.homeOf(own)), "TNT primed in a claim wasn't noted as its owner's");
+            level.explode(own, null, null, at, 3f, false, Level.ExplosionInteraction.TNT);
+            own.discard();
+            check(helper, !helper.getBlockState(rel).is(Blocks.DIRT), "the owner's own redstone-lit TNT didn't break a block in their land");
+        });
+        helper.succeed();
+    }
+
+    /** A dispenser's arrow (no one behind it) fired from outside a claim does nothing in it; one fired inside lands. */
+    static void ownerlessShotsStopAtBorder(GameTestHelper helper) {
+        withClaim(helper, owner -> {
+            ServerLevel level = helper.getLevel();
+            BlockPos abs = helper.absolutePos(new BlockPos(1, 1, 1));
+            BlockPos outside = abs.offset(100000, 0, 100000);
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(abs), net.minecraft.core.Direction.UP, abs, false);
+
+            var foreign = EntityTypes.ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            foreign.setPos(outside.getX() + 0.5, outside.getY(), outside.getZ() + 0.5);
+            level.addFreshEntity(foreign);
+            check(helper, EventHooks.onProjectileImpact(foreign, hit), "an ownerless arrow from outside landed in a claim");
+            foreign.discard();
+
+            var own = EntityTypes.ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            own.setPos(abs.getX() + 0.5, abs.getY() + 2, abs.getZ() + 0.5);
+            level.addFreshEntity(own);
+            check(helper, !EventHooks.onProjectileImpact(own, hit), "an ownerless arrow fired inside a claim was stopped there");
+            own.discard();
+        });
+        helper.succeed();
+    }
+
+    /** A thrown or lingering poison from an outsider doesn't take hold in someone's land; a helpful one does. */
+    static void harmfulPotionsRespectClaims(GameTestHelper helper) {
+        withClaim(helper, owner -> {
+            ServerLevel level = helper.getLevel();
+            var cow = helper.spawn(EntityTypes.COW, new BlockPos(1, 1, 1));
+            Player outsider = helper.makeMockPlayer(GameType.SURVIVAL);
+            var poison = new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200);
+            check(helper, !cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison), outsider), "an outsider's poison took hold of an animal in a claim");
+            var cloud = new net.minecraft.world.entity.AreaEffectCloud(level, cow.getX(), cow.getY(), cow.getZ());
+            cloud.setOwner(outsider);
+            check(helper, !cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison), cloud), "an outsider's lingering poison took hold in a claim");
+            check(helper, cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200), outsider),
+                    "a helpful potion from an outsider was refused");
+            check(helper, cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison), null), "poison with no one behind it was refused");
+            cow.discard();
+        });
+        helper.succeed();
+    }
+
+    /** The Nether and the End have no claims and no wilderness: explosions there are vanilla's, whatever lies above in the overworld. */
+    static void explosionsVanillaElsewhere(GameTestHelper helper) {
+        withClaim(helper, owner -> {
+            BlockPos abs = helper.absolutePos(new BlockPos(1, 1, 1));
+            Vec3 at = Vec3.atCenterOf(abs);
+            ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+            check(helper, nether != null, "the test server has no Nether");
+            check(helper, Territory.explosionMayBreak(nether, abs, null, at, null), "a bed or TNT in the Nether broke nothing under a claim");
+            check(helper, Territory.explosionMayBreak(nether, abs.offset(100000, 0, 100000), null, at, null), "a bed or TNT in the Nether broke nothing");
+            check(helper, !Territory.explosionMayBreak(helper.getLevel(), abs, null, at, java.util.Optional.empty()), "ownerless TNT from the wilderness broke a claim");
         });
         helper.succeed();
     }
