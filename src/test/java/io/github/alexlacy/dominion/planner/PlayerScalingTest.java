@@ -30,8 +30,24 @@ class PlayerScalingTest {
     @Test
     void veinCountGrowsWithPlayers() {
         int four = total(ContinentPlan.create(5, players(4))), sixteen = total(ContinentPlan.create(5, players(16)));
-        // Twice the veins for four times the players (the square root), so they keep their spacing.
-        assertTrue(sixteen >= 2 * four - 2 && sixteen <= 2 * four + 2, four + " veins for 4 players, " + sixteen + " for 16");
+        // Twice the veins for four times the players (the square root) for the rarer ores, so they keep their
+        // spacing; coal and iron keep step with players up to 8 first, so about 2.8 times.
+        assertTrue(sixteen >= 2 * four + 4 && sixteen <= 2 * four + 10, four + " veins for 4 players, " + sixteen + " for 16");
+    }
+
+    @Test
+    void coalAndIronKeepStepWithPlayersUpToEight() {
+        for (int n : new int[] {2, 4, 6, 8}) {
+            assertTrue(count(n, "coal") >= n * 3 / 2, n + " players, coal veins " + count(n, "coal"));
+            assertTrue(count(n, "iron") >= n, n + " players, iron veins " + count(n, "iron"));
+        }
+        // Past 8 they still grow, and every other ore still has fewer veins than players.
+        assertTrue(count(16, "iron") > count(8, "iron") && count(16, "coal") > count(8, "coal"));
+        for (String rare : new String[] {"gold", "redstone", "lapis", "diamond"}) assertTrue(count(16, rare) < 8, rare);
+    }
+
+    private static int count(int players, String ore) {
+        return players(players).veins().stream().filter(v -> v.name().equals(ore)).findFirst().orElseThrow().count();
     }
 
     @Test

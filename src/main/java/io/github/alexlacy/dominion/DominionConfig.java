@@ -78,7 +78,7 @@ public final class DominionConfig {
 
     public static final ModConfigSpec.IntValue VICTORY_TARGET = BUILDER
             .comment("The first player to reach this many victory points is announced as the winner (0 = no winner, just a score). Play goes on either way.")
-            .defineInRange("victoryTarget", 10, 0, 100);
+            .defineInRange("victoryTarget", 15, 0, 100);
 
     public static final ModConfigSpec.BooleanValue VP_SIDEBAR = BUILDER
             .comment("Show everyone's victory points on the sidebar.")
