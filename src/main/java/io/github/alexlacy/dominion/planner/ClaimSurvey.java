@@ -138,8 +138,16 @@ public final class ClaimSurvey {
         return n == 0 ? 0 : yes / (double) n;
     }
 
-    /** What a cell holds. Cached. */
+    /** A cell beyond the world border: open sea that can't be claimed. */
+    private static final CellInfo OUTSIDE = new CellInfo(Map.of(), 0, false, false);
+
+    /**
+     * What a cell holds. Cached, for cells that touch the surveyed world; anything further out is open sea and
+     * isn't kept, so cell numbers from a client (a map pan, a pay request) can't grow the cache without limit.
+     */
     public CellInfo cell(CellPos cell) {
+        long cb = layout.cellBlocks(), edge = (long) (half + 1) * STEP;
+        if (cell.x() * cb > edge || (cell.x() + 1) * cb < -edge || cell.z() * cb > edge || (cell.z() + 1) * cb < -edge) return OUTSIDE;
         return cells.computeIfAbsent(cell, this::measureCell);
     }
 

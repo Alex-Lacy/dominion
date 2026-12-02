@@ -39,6 +39,7 @@ public final class TokenMobEvents {
         gameBus.addListener(TokenMobEvents::onXp);
         gameBus.addListener(TokenMobEvents::onDeath);
         gameBus.addListener(TokenMobEvents::onDetonate);
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> AFTERSHOCKS.clear());
         gameBus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level) tickAftershocks(level);
         });

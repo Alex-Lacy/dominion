@@ -83,4 +83,20 @@ class ClaimMapTest {
         assertEquals(ClaimMap.Result.OK, map.check(a, new CellPos(2, 0)));
         assertEquals(ClaimMap.Result.ALREADY_FOUNDED, map.found(a, new CellPos(40, 0), 4), "the free founding happens once");
     }
+
+    @Test
+    void countsCellsAndExtraClaims() {
+        ClaimMap map = new ClaimMap();
+        assertEquals(0, map.count(alice));
+        assertEquals(0, map.extraClaims(alice));
+        map.found(alice, new CellPos(0, 0), 3);
+        assertEquals(9, map.count(alice));
+        assertEquals(0, map.extraClaims(alice));
+        map.claim(alice, new CellPos(2, 0));
+        assertEquals(10, map.count(alice));
+        assertEquals(1, map.extraClaims(alice));
+        map.release(new CellPos(2, 0));
+        assertEquals(9, map.count(alice));
+        assertEquals(0, map.count(bob));
+    }
 }

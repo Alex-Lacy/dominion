@@ -80,7 +80,12 @@ public final class Wilderness extends SavedData {
         Wilderness w = new Wilderness();
         for (String line : text.split("\n")) {
             String[] f = line.strip().split(" ");
-            if (f.length == 2) w.expiry.put(Long.parseLong(f[0]), Long.parseLong(f[1]));
+            if (f.length != 2) continue;
+            try {
+                w.expiry.put(Long.parseLong(f[0]), Long.parseLong(f[1]));
+            } catch (NumberFormatException damaged) {
+                // a damaged line is skipped
+            }
         }
         return w;
     }

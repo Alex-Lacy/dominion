@@ -28,7 +28,13 @@ public final class ClaimMap {
 
     /** Extra claims owned beyond the free 3x3 founding block: the n in the price formula. */
     public int extraClaims(UUID player) {
-        return Math.max(0, cellsOf(player).size() - 9);
+        return Math.max(0, count(player) - 9);
+    }
+
+    /** How many cells the player owns. */
+    public int count(UUID player) {
+        Set<CellPos> mine = byOwner.get(player);
+        return mine == null ? 0 : mine.size();
     }
 
     /** Places a Founding Stone: claims the centre cell and its 8 neighbours. minGapCells is measured to any other claim. */
