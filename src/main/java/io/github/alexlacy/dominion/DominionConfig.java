@@ -43,6 +43,22 @@ public final class DominionConfig {
             .comment("Animals won't breed or hatch when this many farm animals are already within 16 blocks (0 = no limit). Keeps big farms from lagging the server.")
             .defineInRange("animalCrowdLimit", 32, 0, 1000);
 
+    public static final ModConfigSpec.BooleanValue WILD_ANIMALS_AT_HOME_ONLY = BUILDER
+            .comment("Wild animals with a breeding home (cows, sheep, pigs, chickens, rabbits and the like) only respawn there.",
+                    "Elsewhere a biome keeps the herds it was made with and gets no new ones, so leather, wool and meat",
+                    "can't be hunted for ever outside their homes. Off: animals respawn slowly wherever vanilla allows.")
+            .define("wildAnimalsRespawnAtHomeOnly", true);
+
+    public static final ModConfigSpec.IntValue OFFERING_DAYS = BUILDER
+            .comment("Altar offerings: once every this many real days, a player may give goods at their Founding Altar, priced like",
+                    "their next claim with the same share of other players' goods. It keeps trade going after the land is all",
+                    "claimed. Missing one costs nothing. 0 = no offerings. Needs victoryPoints.")
+            .defineInRange("offeringDays", 7, 0, 60);
+
+    public static final ModConfigSpec.IntValue OFFERINGS_PER_POINT = BUILDER
+            .comment("One victory point for every this many altar offerings (4 = up to 4 points in a 16-week season).")
+            .defineInRange("offeringsPerPoint", 4, 1, 100);
+
     public static final ModConfigSpec.BooleanValue PLAYTEST_LOGS = BUILDER
             .comment("Write playtest logs as CSV in the world folder (dominion-logs): every claim, every item one player hands another, and server TPS every 10 minutes.")
             .define("playtestLogs", true);
@@ -78,7 +94,7 @@ public final class DominionConfig {
 
     public static final ModConfigSpec.IntValue VICTORY_TARGET = BUILDER
             .comment("The first player to reach this many victory points is announced as the winner (0 = no winner, just a score). Play goes on either way.")
-            .defineInRange("victoryTarget", 10, 0, 100);
+            .defineInRange("victoryTarget", 15, 0, 100);
 
     public static final ModConfigSpec.BooleanValue VP_SIDEBAR = BUILDER
             .comment("Show everyone's victory points on the sidebar.")

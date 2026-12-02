@@ -24,7 +24,7 @@ public final class InfoPages {
         add(pages, "dominion:claim_table", "Right-click to open a map of the cells around you. Pick a cell to see its biome, owner and price; "
                 + "pay for land next to yours from the table, using items in your inventory and in your containers beside it.");
         add(pages, "dominion:claim_table", "Land prices are paid in goods. The price rises a little with each cell you claim, filling a gap in your border is cheaper, "
-                + "and some of the price must come from biomes you don't own, so trade with your neighbours.");
+                + "and from your third claim some of the price is goods you can't make on your own land but another player can, so trade with your neighbours.");
         add(pages, "dominion:outpost_stone", "Founds a second, separate territory away from your own land, like a Founding Stone. Late-game: crafted from echo shards, end stone, "
                 + "netherite and a nether star.");
         add(pages, "dominion:founding_stone", "Your first 9 cells belong to the Founding Altar and can't be bought or sold. Keep the altar standing in them: "

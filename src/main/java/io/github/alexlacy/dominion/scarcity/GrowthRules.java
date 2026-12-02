@@ -86,6 +86,12 @@ public final class GrowthRules {
                 && scarcity().breedHomes(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()) != null;
     }
 
+    /** An animal of a kind with a breeding home: its wild respawns follow the same home rule as breeding. */
+    public static boolean respawnsOnlyAtHome(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.animal.Animal
+                && scarcity().breedHomes(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()) != null;
+    }
+
     private static final String[][] ORES = {{"coal", "coal"}, {"iron", "iron"}, {"copper", "copper"},
             {"gold", "gold"}, {"redstone", "redstone"}, {"lapis", "lapis"}, {"diamond", "diamonds"}};
 

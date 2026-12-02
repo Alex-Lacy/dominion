@@ -34,6 +34,22 @@ public final class GrowthLockEvents {
         bus.addListener(GrowthLockEvents::onEntityJoin);
         bus.addListener(GrowthLockEvents::onConvert);
         bus.addListener(GrowthLockEvents::onPlant);
+        bus.addListener(GrowthLockEvents::onWildSpawn);
+    }
+
+    /**
+     * Wild animals respawn only where they breed. The herds a chunk is made with stay (chunk generation is a
+     * different spawn reason), as do spawn eggs, spawners and breeding; only the slow natural respawn is stopped.
+     */
+    static void onWildSpawn(net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent event) {
+        if (event.getSpawnType() != net.minecraft.world.entity.EntitySpawnReason.NATURAL
+                || !io.github.alexlacy.dominion.DominionConfig.WILD_ANIMALS_AT_HOME_ONLY.getAsBoolean()) {
+            return;
+        }
+        if (GrowthRules.respawnsOnlyAtHome(event.getEntity())
+                && !GrowthRules.mayBreed(event.getLevel(), event.getEntity().blockPosition(), event.getEntity().getType())) {
+            event.setSpawnCancelled(true);
+        }
     }
 
     /** A hint when a player plants something that won't grow here. */
