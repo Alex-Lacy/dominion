@@ -29,6 +29,7 @@ public final class ClaimQuote {
     private final ClaimPricing pricing;
     private final double p0;
     private final long worldSeed;
+    private final io.github.alexlacy.dominion.core.Scarcity scarcity;
     private volatile java.util.function.DoubleSupplier scale = () -> 1.0;
 
     private volatile java.util.function.ToDoubleBiFunction<UUID, CellPos> discount = (u, c) -> 1.0;
@@ -54,7 +55,14 @@ public final class ClaimQuote {
         this.scale = scale;
     }
 
+    /** Without a scarcity preset: the foreign part of a price may ask for any tribute item of a biome the player doesn't own. */
     public ClaimQuote(ClaimSurvey survey, Economy economy, ClaimPricing pricing, long worldSeed) {
+        this(survey, economy, pricing, worldSeed, null);
+    }
+
+    /** With the scarcity preset, the foreign part of a price asks only for goods that take a trade (see {@link #foreignOffers}). */
+    public ClaimQuote(ClaimSurvey survey, Economy economy, ClaimPricing pricing, long worldSeed, io.github.alexlacy.dominion.core.Scarcity scarcity) {
+        this.scarcity = scarcity;
         this.survey = survey;
         this.economy = economy;
         this.pricing = pricing;
@@ -72,11 +80,28 @@ public final class ClaimQuote {
 
     /**
      * Prices cells for one player as their land stands now. What every quote for them shares (how many claims
-     * they hold, their biomes, the foreign biomes around them) is worked out once here, so a map of many open
+     * they hold, their biomes, the foreign goods other players can supply them) is worked out once here, so a map of many open
      * cells costs one pass over their land instead of one per cell. Make a new one after any claim changes.
      */
     public Quoter forPlayer(ClaimMap map, UUID player) {
-        return new Quoter(map, player, map.extraClaims(player), ownedMix(map, player), foreignPool(map, player));
+        return new Quoter(map, player, map.extraClaims(player), ownedMix(map, player), foreignOffers(map, player));
+    }
+
+    /**
+     * The price of an altar offering: what the player's next claim would cost for an average cell, with the
+     * same foreign share, so the altar keeps asking for other players' goods when there is no land left to buy.
+     * Suppliers go on taking turns with each offering made, and the goods change with the period.
+     *
+     * @param made   offerings this player has made so far
+     * @param period the period being offered for (see {@link io.github.alexlacy.dominion.core.Offerings#period})
+     */
+    public Quote offering(ClaimMap map, UUID player, int made, long period) {
+        int n = map.extraClaims(player);
+        double fair = survey.layout().fairShare();
+        double vp = pricing.priceVp(n, fair, p0, 1.0, ClaimMap.Shape.PLAIN) * scale.getAsDouble();
+        List<TributePicker.Slot> slots = new TributePicker(economy, pricing).pick(vp, n + 1, fair, ownedMix(map, player),
+                foreignOffers(map, player, n + made), worldSeed ^ (0x9E3779B97F4A7C15L * (period + 1)), player.toString(), n);
+        return new Quote(ClaimMap.Result.OK, n + 1, vp, 1.0, ClaimMap.Shape.PLAIN, slots, 0.0);
     }
 
     public final class Quoter {
@@ -84,9 +109,9 @@ public final class ClaimQuote {
         private final UUID player;
         private final int n;
         private final Map<String, Integer> mix;
-        private final List<String> pool;
+        private final Map<String, List<String>> pool;
 
-        private Quoter(ClaimMap map, UUID player, int n, Map<String, Integer> mix, List<String> pool) {
+        private Quoter(ClaimMap map, UUID player, int n, Map<String, Integer> mix, Map<String, List<String>> pool) {
             this.map = map;
             this.player = player;
             this.n = n;
@@ -114,6 +139,94 @@ public final class ClaimQuote {
             mix.merge(survey.cell(c).mainBiome(), 1, Integer::sum);
         }
         return mix;
+    }
+
+    /**
+     * What the foreign part of this player's next price may ask for: one other player's biomes, nearest first,
+     * each with the tribute goods that are truly foreign. Trade needs a difference, so a good only counts when
+     * the buyer can't make it on their own land (no home for it there, no vein of that ore) and the biome's
+     * owner can. Goods anyone can get anywhere (emeralds, mushrooms) never count.
+     *
+     * <p>Each claim asks one supplier, and claims take the suppliers in turn (by claim number), so everyone
+     * who has something this player lacks is asked equally often: nobody is left with nothing to sell, and two
+     * players who each lack what the other has end up buying from each other about as much.
+     *
+     * <p>Empty until someone can supply something, and then the whole price is local: a claim is never held
+     * up by goods nobody has.
+     *
+     * <p>Without a scarcity preset (the old constructor), the old pool: every biome the player doesn't own.
+     */
+    public Map<String, List<String>> foreignOffers(ClaimMap map, UUID player) {
+        return foreignOffers(map, player, map.extraClaims(player));
+    }
+
+    /** As {@link #foreignOffers(ClaimMap, UUID)}, for a given turn in the round of suppliers (claims bought, plus offerings made). */
+    public Map<String, List<String>> foreignOffers(ClaimMap map, UUID player, int turnNumber) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        if (scarcity == null) {
+            for (String b : foreignPool(map, player)) out.put(b, economy.biome(b).tribute());
+            return out;
+        }
+        Set<CellPos> mine = map.cellsOf(player);
+        if (mine.isEmpty()) return out;
+        Holdings buyer = Holdings.of(mine, survey, economy);
+        double mx = 0, mz = 0;
+        for (CellPos c : mine) {
+            mx += c.x();
+            mz += c.z();
+        }
+        mx /= mine.size();
+        mz /= mine.size();
+        Map<UUID, Set<CellPos>> others = new java.util.TreeMap<>();
+        map.all().forEach((cell, owner) -> {
+            if (!owner.equals(player)) others.computeIfAbsent(owner, k -> new java.util.HashSet<>()).add(cell);
+        });
+        record Offer(String biome, double distance) {}
+        // Each supplier's biomes with something to sell this buyer, and how near each is.
+        List<Map<String, Set<String>>> suppliers = new ArrayList<>();
+        List<Map<String, Double>> distances = new ArrayList<>();
+        for (Set<CellPos> theirs : others.values()) {
+            Holdings seller = Holdings.of(theirs, survey, economy);
+            Map<String, Set<String>> sells = new java.util.HashMap<>();
+            Map<String, Double> nearest = new java.util.HashMap<>();
+            for (CellPos c : theirs) {
+                String b = survey.cell(c).mainBiome();
+                if (sells.computeIfAbsent(b, k -> foreignGoods(k, buyer, seller)).isEmpty()) continue;
+                nearest.merge(b, Math.max(Math.abs(c.x() - mx), Math.abs(c.z() - mz)), Math::min);
+            }
+            sells.values().removeIf(Set::isEmpty);
+            if (sells.isEmpty()) continue;
+            suppliers.add(sells);
+            distances.add(nearest);
+        }
+        if (suppliers.isEmpty()) return out;
+        // Suppliers in turn: the buyer's id gives each buyer a different starting point.
+        int turn = Math.floorMod(turnNumber + player.hashCode(), suppliers.size());
+        Map<String, Set<String>> goods = suppliers.get(turn);
+        Map<String, Double> nearest = distances.get(turn);
+        List<Offer> order = new ArrayList<>();
+        for (String b : goods.keySet()) order.add(new Offer(b, nearest.getOrDefault(b, Double.MAX_VALUE)));
+        order.sort(java.util.Comparator.comparingDouble(Offer::distance).thenComparing(Offer::biome));
+        for (Offer o : order) {
+            // Tribute order, so the same world always asks the same way round.
+            List<String> items = new ArrayList<>();
+            for (String item : economy.biome(o.biome()).tribute()) if (goods.get(o.biome()).contains(item)) items.add(item);
+            out.put(o.biome(), items);
+        }
+        return out;
+    }
+
+    /** A biome's tribute goods that the buyer can't make and the seller can; empty for seas and unlisted biomes. */
+    private Set<String> foreignGoods(String biome, Holdings buyer, Holdings seller) {
+        Set<String> out = new java.util.HashSet<>();
+        Economy.Biome e = economy.biome(biome);
+        if (e == null || !e.claimable()) return out;
+        for (String item : e.tribute()) {
+            if (!economy.hasItem(item) || economy.finite(item)) continue;
+            if (scarcity.makeHomes(item) == null) continue;
+            if (!buyer.makes(item, scarcity) && seller.makes(item, scarcity)) out.add(item);
+        }
+        return out;
     }
 
     /** Biomes the player doesn't own, nearest first: around their land, then the rest of the world's land biomes. */

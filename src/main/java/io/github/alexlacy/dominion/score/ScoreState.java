@@ -27,10 +27,21 @@ public final class ScoreState extends SavedData {
     private final Map<UUID, Set<String>> earned = new HashMap<>();
     private final Map<UUID, Set<String>> kills = new HashMap<>();
     private final Map<UUID, Set<Integer>> regions = new HashMap<>();
+    private final Map<UUID, io.github.alexlacy.dominion.core.Offerings.Tally> offerings = new HashMap<>();
     private @Nullable UUID largest;
     private @Nullable UUID winner;
 
     public ScoreState() {}
+
+    /** Altar offerings made, and when the last one was. */
+    public io.github.alexlacy.dominion.core.Offerings.Tally offerings(UUID p) {
+        return offerings.getOrDefault(p, io.github.alexlacy.dominion.core.Offerings.Tally.NONE);
+    }
+
+    public void offered(UUID p, long period) {
+        offerings.put(p, offerings(p).offered(period));
+        setDirty();
+    }
 
     public Set<String> earned(UUID p) {
         return earned.getOrDefault(p, Set.of());
@@ -83,12 +94,13 @@ public final class ScoreState extends SavedData {
         setDirty();
     }
 
-    /** One line each: earn|kill|region &lt;uuid&gt; &lt;value&gt;, largest &lt;uuid&gt;, winner &lt;uuid&gt;. */
+    /** One line each: earn|kill|region &lt;uuid&gt; &lt;value&gt;, offer &lt;uuid&gt; &lt;made&gt; &lt;last period&gt;, largest &lt;uuid&gt;, winner &lt;uuid&gt;. */
     public String format() {
         StringBuilder sb = new StringBuilder();
         earned.forEach((u, s) -> s.forEach(a -> sb.append("earn ").append(u).append(' ').append(a).append('\n')));
         kills.forEach((u, s) -> s.forEach(k -> sb.append("kill ").append(u).append(' ').append(k).append('\n')));
         regions.forEach((u, s) -> s.forEach(r -> sb.append("region ").append(u).append(' ').append(r).append('\n')));
+        offerings.forEach((u, t) -> sb.append("offer ").append(u).append(' ').append(t.made()).append(' ').append(t.lastPeriod()).append('\n'));
         if (largest != null) sb.append("largest ").append(largest).append('\n');
         if (winner != null) sb.append("winner ").append(winner).append('\n');
         return sb.toString();
@@ -103,6 +115,7 @@ public final class ScoreState extends SavedData {
                     case "earn" -> s.earned.computeIfAbsent(UUID.fromString(f[1]), k -> new TreeSet<>()).add(f[2]);
                     case "kill" -> s.kills.computeIfAbsent(UUID.fromString(f[1]), k -> new TreeSet<>()).add(f[2]);
                     case "region" -> s.regions.computeIfAbsent(UUID.fromString(f[1]), k -> new TreeSet<>()).add(Integer.parseInt(f[2]));
+                    case "offer" -> s.offerings.put(UUID.fromString(f[1]), new io.github.alexlacy.dominion.core.Offerings.Tally(Integer.parseInt(f[2]), Long.parseLong(f[3])));
                     case "largest" -> s.largest = UUID.fromString(f[1]);
                     case "winner" -> s.winner = UUID.fromString(f[1]);
                     default -> {}

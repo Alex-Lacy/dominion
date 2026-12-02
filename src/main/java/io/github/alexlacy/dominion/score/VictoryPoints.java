@@ -167,7 +167,24 @@ public final class VictoryPoints {
             for (String[] h : Victory.HARD_VANILLA) if (state.earned(player).contains(h[0])) hard++;
             all = state.earned(player).contains("all_vanilla");
         }
-        return new Victory.Score(Victory.biomePoints(biomeCells(player)), state != null && player.equals(state.largest()), achievements, hard, all);
+        int offerings = state == null ? 0 : io.github.alexlacy.dominion.core.Offerings.points(state.offerings(player).made(), DominionConfig.OFFERINGS_PER_POINT.getAsInt());
+        return new Victory.Score(Victory.biomePoints(biomeCells(player)), state != null && player.equals(state.largest()), achievements, hard, all, offerings);
+    }
+
+    /** Altar offerings this player has made; null when victory points are off (offerings need them). */
+    public static io.github.alexlacy.dominion.core.Offerings.@org.jspecify.annotations.Nullable Tally offerings(UUID player) {
+        return active() ? state.offerings(player) : null;
+    }
+
+    /** Records an offering for this period, and says so when it brings a point. */
+    public static void offered(ServerPlayer p, long period) {
+        if (!active()) return;
+        int per = DominionConfig.OFFERINGS_PER_POINT.getAsInt();
+        int before = io.github.alexlacy.dominion.core.Offerings.points(state.offerings(p.getUUID()).made(), per);
+        state.offered(p.getUUID(), period);
+        int after = io.github.alexlacy.dominion.core.Offerings.points(state.offerings(p.getUUID()).made(), per);
+        if (after > before) broadcast(p.getName().getString() + " has made " + state.offerings(p.getUUID()).made() + " offerings at their altar (+1 VP).");
+        update();
     }
 
     /** Vanilla advancements and Dominion achievements, for an online player. Earned ones are remembered even offline. */
@@ -257,6 +274,10 @@ public final class VictoryPoints {
         }
     }
 
+    private static String days(int n) {
+        return n == 1 ? "1 day" : n + " days";
+    }
+
     private static void broadcast(String msg) {
         server.getPlayerList().broadcastSystemMessage(Component.literal(msg), false);
     }
@@ -281,6 +302,14 @@ public final class VictoryPoints {
                 .append(biomes.isEmpty() ? "" : " - " + String.join(", ", biomes.stream().map(b -> b.replace("minecraft:", "").replace('_', ' ')).toList())).append('\n');
         sb.append("  Largest Territory: ").append(s.largest() ? "yours, +" + Victory.LARGEST_VP
                 : state.largest() == null ? "nobody yet (" + Victory.LARGEST_MIN + "+ cells and the most)" : Claims.nameOf(state.largest())).append('\n');
+        int offerDays = DominionConfig.OFFERING_DAYS.getAsInt(), perPoint = DominionConfig.OFFERINGS_PER_POINT.getAsInt();
+        if (offerDays > 0 && perPoint > 0) {
+            var tally = state.offerings(u);
+            long now = System.currentTimeMillis();
+            sb.append("  Altar offerings: ").append(tally.made()).append(" made, +").append(s.offerings()).append(" (1 VP for every ").append(perPoint).append("); ")
+                    .append(tally.due(io.github.alexlacy.dominion.core.Offerings.period(now, offerDays)) ? "one is open now, at your Founding Altar"
+                            : "the next opens in " + days(io.github.alexlacy.dominion.core.Offerings.daysUntilNext(now, offerDays))).append('\n');
+        }
         sb.append("  Dominion achievements:\n");
         for (Victory.Achievement a : Victory.ACHIEVEMENTS) {
             boolean done = state.earned(u).contains(a.id());

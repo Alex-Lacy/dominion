@@ -31,16 +31,32 @@ public final class TributePicker {
     }
 
     /**
-     * @param vp          the price in VP
-     * @param k           claim number (1 = first extra claim)
-     * @param fairShare   F
-     * @param ownedMix    biome to number of the player's cells in it
+     * The old form: any tribute item of a foreign biome may be asked. Kept for worlds without a scarcity preset.
+     *
      * @param foreignPool biomes the player doesn't own, best first (neighbours); one is picked at random
      */
     public List<Slot> pick(double vp, int k, double fairShare, Map<String, Integer> ownedMix, List<String> foreignPool,
                            long worldSeed, String player, int n) {
+        Map<String, List<String>> offers = new java.util.LinkedHashMap<>();
+        for (String b : foreignPool) offers.put(b, economy.biome(b).tribute());
+        return pick(vp, k, fairShare, ownedMix, offers, worldSeed, player, n);
+    }
+
+    /**
+     * @param vp            the price in VP
+     * @param k             claim number (1 = first extra claim)
+     * @param fairShare     F
+     * @param ownedMix      biome to number of the player's cells in it
+     * @param foreignOffers foreign biomes, nearest first, each with the tribute items the player may be asked
+     *                      for from it (goods they can't make themselves and that someone can supply); one of the
+     *                      first three is picked at random. Empty: nobody can supply anything yet, so the whole
+     *                      price is local.
+     */
+    public List<Slot> pick(double vp, int k, double fairShare, Map<String, Integer> ownedMix, Map<String, List<String>> foreignOffers,
+                           long worldSeed, String player, int n) {
         Economy.Slots s = economy.slots();
         Random rng = new Random(seed(worldSeed, player, n));
+        List<String> foreignPool = new ArrayList<>(foreignOffers.keySet());
         double f = pricing.foreignFraction(k, fairShare);
         if (foreignPool.isEmpty()) f = 0;
         double localVp = vp * (1 - f), foreignVp = vp * f;
@@ -57,12 +73,12 @@ public final class TributePicker {
         }
         double total = top.stream().mapToInt(Map.Entry::getValue).sum();
         for (var e : top) {
-            out.add(slot(localVp * e.getValue() / total, e.getKey(), false, rng));
+            out.add(slot(localVp * e.getValue() / total, e.getKey(), economy.biome(e.getKey()).tribute(), false, rng));
         }
         if (f > 0) {
             foreignVp = Math.max(foreignVp, s.minSlotVp());
             String b = foreignPool.get(rng.nextInt(Math.min(foreignPool.size(), 3)));
-            out.add(slot(foreignVp, b, true, rng));
+            out.add(slot(foreignVp, b, foreignOffers.get(b), true, rng));
         }
         return merge(out);
     }
@@ -83,10 +99,10 @@ public final class TributePicker {
         return out;
     }
 
-    private Slot slot(double vp, String biome, boolean foreign, Random rng) {
+    private Slot slot(double vp, String biome, List<String> items, boolean foreign, Random rng) {
         Economy.Slots s = economy.slots();
         record Cand(String item, double qty) {}
-        List<Cand> cands = economy.biome(biome).tribute().stream()
+        List<Cand> cands = items.stream()
                 .filter(it -> economy.hasItem(it) && !economy.finite(it))
                 .map(it -> new Cand(it, vp / economy.vp(it))).toList();
         if (cands.isEmpty()) throw new IllegalStateException(biome + " has no tribute items");

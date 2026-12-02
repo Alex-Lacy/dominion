@@ -105,17 +105,36 @@ public final class OreEconomy {
     }
 
     /**
-     * Vein count for this many players, as a multiple of the count for 4: in step with the players up to 4, then
-     * the square root (twice as many veins for 16 players), each vein bigger so the ore per player holds. That
-     * keeps room for every vein to sit three claim cells from the next, however many play.
+     * The everyday ores: everyone needs them all season, so their veins keep step with the players for longer
+     * (coal 1.5 veins a player, iron 1, up to {@link #BASIC_STEP_PLAYERS} players). The rarer ores thin out sooner.
      */
-    public static double veinScale(int players) {
+    public static final java.util.Set<String> BASIC = java.util.Set.of("coal", "iron");
+
+    /**
+     * Coal and iron veins keep step with players up to this many; past it they grow with the square root too.
+     * Tried at 12 and 16: the veins no longer fit three claim cells apart in their home biomes, and planning a
+     * large world took minutes.
+     */
+    public static final int BASIC_STEP_PLAYERS = 8;
+
+    /**
+     * Vein count for this many players, as a multiple of the count for 4. Up to 4 players, in step with them.
+     * Above 4, coal and iron stay in step up to {@link #BASIC_STEP_PLAYERS} players (8 get twice the veins of 4:
+     * coal 12, iron 8), then grow with the square root (16 players: coal 17, iron 11), so a big group isn't
+     * left with half its players owning no iron. Every other ore grows with the square root from 4 (twice as
+     * many veins for 16 players), each vein bigger so the ore per player holds, and it stays something to
+     * trade for.
+     */
+    public static double veinScale(String ore, int players) {
         double r = players / (double) PlannerConfig.BASE_PLAYERS;
-        return r <= 1 ? r : Math.sqrt(r);
+        if (r <= 1) return r;
+        if (!BASIC.contains(ore)) return Math.sqrt(r);
+        double step = BASIC_STEP_PLAYERS / (double) PlannerConfig.BASE_PLAYERS;
+        return r <= step ? r : step * Math.sqrt(r / step);
     }
 
     /**
-     * Sizes one ore type for a world. Vein count = veins for 4 players x {@link #veinScale} x the vein-count setting
+     * Sizes one ore type for a world. Vein count = veins for 4 players x {@link #veinScale(String, int)} x the vein-count setting
      * (at least 1); total ore = players x blocks per player x ore amount, split evenly over the veins, so fewer
      * veins means bigger ones and ore amount makes veins richer. Each vein gets the size that puts its core at
      * the target density, times the vein-size setting; one that can't hold its share grows taller, then longer,
@@ -123,7 +142,7 @@ public final class OreEconomy {
      */
     public static VeinSpec size(OreVeinType t, int players, double oreAmount, double veinSize, double veinCount, double upright, int regionSize) {
         int count = t.veinsFor4() == 0 ? 0
-                : Math.max(1, (int) Math.round(t.veinsFor4() * veinScale(players) * veinCount));
+                : Math.max(1, (int) Math.round(t.veinsFor4() * veinScale(t.name(), players) * veinCount));
         int total = (int) Math.round(t.blocksPerPlayer() * (double) players * oreAmount);
         int maxRadius = (int) Math.max(8, Math.min(128, 0.3 * regionSize));
         Proportions pr = Proportions.of(upright);
