@@ -37,6 +37,7 @@ public final class ProtectionEvents {
         bus.addListener(ProtectionEvents::onProjectileHit);
         bus.addListener(ProtectionEvents::onFallingLanded);
         bus.addListener(ProtectionEvents::onCartTick);
+        bus.addListener(ProtectionEvents::onLaunch);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> CREATIVE_NOTE.remove(e.getEntity().getUUID()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> CREATIVE_NOTE.clear());
     }
@@ -88,6 +89,16 @@ public final class ProtectionEvents {
     }
 
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        // A bed (or any block placed in several parts) can't put a part over the border into land its placer may not build in.
+        if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
+            for (var part : multi.getReplacedBlockSnapshots()) {
+                if (Territory.isClaimed(part.getPos()) && !Territory.canPlace(event.getLevel(), part.getPos(), event.getEntity())) {
+                    event.setCanceled(true);
+                    claimedNotice(event.getEntity());
+                    return;
+                }
+            }
+        }
         if (chestJoinsAcrossBorder(event.getLevel(), event.getPos(), event.getPlacedBlock())) {
             event.setCanceled(true);
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
@@ -109,12 +120,61 @@ public final class ProtectionEvents {
     }
 
     static void onExplosion(ExplosionEvent.Detonate event) {
+        var level = event.getLevel();
+        if (!Territory.rulesApply(level)) return; // the Nether and the End have no claims and no wilderness
         Entity cause = event.getExplosion().getIndirectSourceEntity();
         var center = event.getExplosion().center();
-        event.getAffectedBlocks().removeIf(pos -> !Territory.explosionMayBreak(pos, cause, center));
-        // A player's blast (a wind charge, their TNT) doesn't fling someone else's animals, frames or carts about.
+        // With no one behind it, TNT answers for the land it was primed in, wherever a cannon has thrown it since.
+        java.util.Optional<java.util.UUID> home = cause == null ? homeOf(event.getExplosion().getDirectSourceEntity()) : null;
+        event.getAffectedBlocks().removeIf(pos -> !Territory.explosionMayBreak(level, pos, cause, center, home));
         if (cause instanceof net.minecraft.world.entity.player.Player) {
+            // A player's blast (a wind charge, their TNT) doesn't fling someone else's animals, frames or carts about.
             event.getAffectedEntities().removeIf(e -> !Territory.canTouchEntity(e.level(), e, cause));
+        } else if (home != null) {
+            // Nor does TNT that came over the border hurt who or what lives there (monsters aside).
+            event.getAffectedEntities().removeIf(e -> e.getType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER
+                    && foreignTo(home, e.blockPosition()));
+        }
+    }
+
+    /** The tag on things that act with no one behind them: the owner of the land they started in ("" for the wilderness). */
+    static final String HOME_TAG = "dominion_home";
+
+    /** Notes whose land an ownerless thing starts in, once. */
+    static void stampHome(Entity e) {
+        var data = e.getPersistentData();
+        if (!data.contains(HOME_TAG)) data.putString(HOME_TAG, Territory.ownerAt(e.blockPosition()).map(java.util.UUID::toString).orElse(""));
+    }
+
+    /** Whose land the entity started in: empty for the wilderness, null if it was never noted. */
+    public static java.util.@org.jspecify.annotations.Nullable Optional<java.util.UUID> homeOf(@org.jspecify.annotations.Nullable Entity e) {
+        if (e == null || !e.getPersistentData().contains(HOME_TAG)) return null;
+        String id = e.getPersistentData().getStringOr(HOME_TAG, "");
+        if (id.isEmpty()) return java.util.Optional.empty();
+        try {
+            return java.util.Optional.of(java.util.UUID.fromString(id));
+        } catch (IllegalArgumentException damaged) {
+            return null;
+        }
+    }
+
+    /** Is pos in claimed land other than the land home names? */
+    static boolean foreignTo(java.util.Optional<java.util.UUID> home, net.minecraft.core.BlockPos pos) {
+        var owner = Territory.ownerAt(pos);
+        return owner.isPresent() && !owner.equals(home);
+    }
+
+    /**
+     * Primed TNT, and shots with no one behind them (a dispenser's arrows and fire charges), remember the land they
+     * started in. A dispenser set back from the border could otherwise shoot fire or arrows over it, and redstone-lit
+     * TNT thrown over it by a cannon would count as the land it landed in.
+     */
+    static void onLaunch(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || event.loadedFromDisk() || !Territory.rulesApply(event.getLevel())) return;
+        Entity e = event.getEntity();
+        if (e instanceof net.minecraft.world.entity.item.PrimedTnt
+                || (e instanceof net.minecraft.world.entity.projectile.Projectile shot && shot.getOwner() == null)) {
+            stampHome(e);
         }
     }
 
@@ -202,6 +262,7 @@ public final class ProtectionEvents {
     static void onMobGriefing(EntityMobGriefingEvent event) {
         var e = event.getEntity();
         if (e == null || e.getType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER || Territory.mobBlast(e)) return;
+        if (!Territory.rulesApply(e.level())) return; // the Nether and the End have no claims
         if (claimedNear(e.blockPosition(), GRIEF_REACH)) event.setCanGrief(false);
     }
 
@@ -246,6 +307,10 @@ public final class ProtectionEvents {
     /** Arrows, tridents and other indirect damage follow the same rules as hitting. */
     static void onDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         Entity attacker = event.getSource().getEntity();
+        // A tamed wolf (or any pet) attacks for its owner, so it follows its owner's rules.
+        if (attacker instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getRootOwner() instanceof net.minecraft.world.entity.player.Player master) {
+            attacker = master;
+        }
         if (attacker != null && !Territory.canHurt(event.getEntity().level(), event.getEntity(), attacker)) {
             event.setCanceled(true);
         }
@@ -262,24 +327,35 @@ public final class ProtectionEvents {
 
     /** Outsiders can't trample a farm's soil. */
     static void onTrample(BlockEvent.FarmlandTrampleEvent event) {
-        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player p
-                && !Territory.canBreak(event.getLevel(), event.getPos(), p)) {
+        // On foot or in the saddle: a ridden horse tramples for its rider.
+        Entity who = event.getEntity() instanceof net.minecraft.world.entity.player.Player ? event.getEntity() : event.getEntity().getControllingPassenger();
+        if (who instanceof net.minecraft.world.entity.player.Player p && !Territory.canBreak(event.getLevel(), event.getPos(), p)) {
             event.setCanceled(true);
         }
     }
 
     /**
      * An outsider's arrows, snowballs and the like don't press buttons, hit targets, ring bells, light candles
-     * and campfires, or break pots, dripstone and chorus in someone's land, and don't knock item frames,
+     * and campfires, set off TNT, or break pots, dripstone and chorus in someone's land, and don't knock item frames,
      * paintings, boats or minecarts about there; their fishing hooks don't catch the animals there. (Hurting things there is handled in onDamage.)
      */
     static void onProjectileHit(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
         var projectile = event.getProjectile();
         Entity shooter = projectile.getOwner();
-        // No one behind it (a dispenser): dispensers can't fire into a neighbour's land, so it's the owner's own.
-        if (shooter == null) return;
         var level = projectile.level();
         var hit = event.getRayTraceResult();
+        if (shooter == null) {
+            // No one behind it (a dispenser's arrow or fire charge): it does nothing in a claim other than the one it
+            // was fired in. Where it started wasn't noted (an old save), it's taken as the owner's own.
+            var home = homeOf(projectile);
+            if (home == null || !Territory.rulesApply(level) || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
+            var at = hit instanceof net.minecraft.world.phys.EntityHitResult eh ? eh.getEntity().blockPosition() : net.minecraft.core.BlockPos.containing(hit.getLocation());
+            if (foreignTo(home, at) || (hit instanceof net.minecraft.world.phys.BlockHitResult bh && foreignTo(home, bh.getBlockPos()))) {
+                projectile.discard();
+                event.setCanceled(true);
+            }
+            return;
+        }
         if (hit instanceof net.minecraft.world.phys.BlockHitResult bh && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
             var block = level.getBlockState(bh.getBlockPos()).getBlock();
             boolean reacts = block instanceof net.minecraft.world.level.block.ButtonBlock
@@ -289,6 +365,7 @@ public final class ProtectionEvents {
                     || block instanceof net.minecraft.world.level.block.PointedDripstoneBlock
                     || block instanceof net.minecraft.world.level.block.ChorusFlowerBlock
                     || block instanceof net.minecraft.world.level.block.CampfireBlock
+                    || block instanceof net.minecraft.world.level.block.TntBlock
                     || block instanceof net.minecraft.world.level.block.AbstractCandleBlock;
             if (reacts && !Territory.canUse(level, bh.getBlockPos(), shooter)) {
                 projectile.discard();
@@ -343,11 +420,11 @@ public final class ProtectionEvents {
         if (!Territory.rulesApply(e.level())) return;
         var data = e.getPersistentData();
         String here = Territory.ownerAt(e.blockPosition()).map(java.util.UUID::toString).orElse("");
-        if (!data.contains("dominion_home")) {
-            data.putString("dominion_home", here);
+        if (!data.contains(HOME_TAG)) {
+            data.putString(HOME_TAG, here);
             return;
         }
-        String home = data.getStringOr("dominion_home", "");
+        String home = data.getStringOr(HOME_TAG, "");
         if (here.isEmpty() || here.equals(home)) return;
         // Over the border: back to where it was last tick, stopped.
         e.setPos(e.xo, e.yo, e.zo);
