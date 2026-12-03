@@ -37,7 +37,8 @@ for tid, base, drops, natural in tokens:
         first = [{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "minecraft:entities/" + base}]}]
     # Split-offs (natural=false) give no emerald: their parent already rolled for one.
     loot = {"type": "minecraft:entity", "pools": first + ([
-        {"rolls": 1, "conditions": [{"condition": "minecraft:killed_by_player"}, {"condition": "minecraft:random_chance", "chance": 0.5}],
+        {"rolls": 1, "condition": {"type": "minecraft:all_of", "terms": [  # 26.3 format: one condition, typed
+             {"type": "minecraft:killed_by_player"}, {"type": "minecraft:random_chance", "chance": 0.5}]},
          "entries": [{"type": "minecraft:item", "name": "minecraft:emerald"}]}] if natural else []),
         "random_sequence": "dominion:entities/" + tid}
     json.dump(loot, open(os.path.join(loot_dir, tid + '.json'), 'w'), indent=2)

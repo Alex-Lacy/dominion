@@ -3,8 +3,15 @@
   "pools": [
     {
       "rolls": 1,
-      "entries": [{"type": "minecraft:item", "name": "dominion:siege_camp"}],
-      "conditions": [{"condition": "minecraft:survives_explosion"}]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dominion:siege_camp"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ],
   "random_sequence": "dominion:blocks/siege_camp"
