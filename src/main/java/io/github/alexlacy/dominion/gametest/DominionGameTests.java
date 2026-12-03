@@ -69,6 +69,9 @@ public final class DominionGameTests {
         add(event, env, "sounding_boots_fall_through_bedrock", SoundingBootsGameTests::fallThroughBedrock);
         add(event, env, "sounding_boots_no_suffocation_in_bedrock", SoundingBootsGameTests::noSuffocationInBedrock);
         add(event, env, "sounding_boots_recipe", SoundingBootsGameTests::recipe);
+        add(event, env, "loot_tables_load", LootGameTests::allTablesLoad);
+        add(event, env, "loot_token_emerald_needs_a_player", LootGameTests::tokenEmeraldNeedsAPlayer);
+        add(event, env, "loot_keeper_stacks_and_trident", LootGameTests::keeperStacksAndTrident);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
