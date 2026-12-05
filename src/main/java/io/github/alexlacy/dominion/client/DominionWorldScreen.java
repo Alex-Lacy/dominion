@@ -1,5 +1,6 @@
 package io.github.alexlacy.dominion.client;
 
+import io.github.alexlacy.dominion.planner.OreHomes;
 import io.github.alexlacy.dominion.planner.PlannerConfig;
 import io.github.alexlacy.dominion.planner.RegionSpec;
 import io.github.alexlacy.dominion.worldgen.DominionBiomeSource;
@@ -16,12 +17,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-/** The "Customize" screen for the Dominion world type: players, world size, land, ore amount, vein size. */
+/** The "Customize" screen for the Dominion world type: players, world size, land, ore amount, vein size, ore homes. */
 public final class DominionWorldScreen extends Screen {
     private final CreateWorldScreen parent;
     private final DominionBiomeSource source;
     private int players;
     private double worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape;
+    private OreHomes oreHomes;
     private StringWidget summary;
 
     public DominionWorldScreen(CreateWorldScreen parent, WorldCreationContext context) {
@@ -38,13 +40,14 @@ public final class DominionWorldScreen extends Screen {
         veinSize = st.veinSize().orElse(in.veinSize());
         veinCount = st.veinCount().orElse(in.veinCount());
         veinShape = st.veinShape().orElse(in.veinShape());
+        oreHomes = st.oreHomes().map(OreHomes::parse).orElse(in.oreHomes());
     }
 
     @Override
     protected void init() {
         int x = width / 2 - 155, w = 310, y = 28;
         // Rows close up on a short window so the summary always clears the buttons.
-        int by = height - 28, step = Math.max(21, Math.min(24, (by - 16 - y) / 7));
+        int by = height - 28, step = Math.max(21, Math.min(24, (by - 16 - y) / 8));
         addRenderableWidget(new StringWidget(x, 12, w, 12, title, font));
         addRenderableWidget(slider(x, y, w, "Players", 1, 64, 1, v -> players, v -> players = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))));
         y += step;
@@ -62,11 +65,24 @@ public final class DominionWorldScreen extends Screen {
         y += step;
         addRenderableWidget(slider(x, y, w, "Vein shape", 0.0, 1.0, 0.1, v -> veinShape, v -> veinShape = v,
                 v -> (v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between") + ", " + pct(v) + " upright"));
+        y += step;
+        addRenderableWidget(Button.builder(oreHomesLabel(), b -> {
+            oreHomes = OreHomes.values()[(oreHomes.ordinal() + 1) % OreHomes.values().length];
+            b.setMessage(oreHomesLabel());
+        }).bounds(x, y, w, 20).build());
         y = Math.min(y + step + 6, by - 14);
         summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
         updateSummary();
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> apply()).bounds(width / 2 - 155, by, 150, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(width / 2 + 5, by, 150, 20).build());
+    }
+
+    private Component oreHomesLabel() {
+        return Component.literal("Ore homes: " + oreHomes.label() + switch (oreHomes) {
+            case RANDOM -> " (new biomes every world)";
+            case LISTED -> " (spread over each ore's list)";
+            case FIXED -> " (same biomes every world)";
+        });
     }
 
     private static double round(double v, double step) {
@@ -80,7 +96,7 @@ public final class DominionWorldScreen extends Screen {
     private void updateSummary() {
         if (summary == null) return;
         PlannerConfig c = new WorldgenConfig.Inputs(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, 0,
-                WorldgenConfig.inputs().regions(), WorldgenConfig.inputs().baseVeins()).toPlanner();
+                WorldgenConfig.inputs().regions(), WorldgenConfig.inputs().baseVeins(), oreHomes).toPlanner();
         long land = c.regions().stream().filter(r -> r.kind() == RegionSpec.Kind.LAND).count();
         long across = Math.round(2 * Math.sqrt(land * (double) c.regionSizeBlocks() * c.regionSizeBlocks() / Math.PI));
         int veins = c.veins().stream().mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
@@ -113,7 +129,7 @@ public final class DominionWorldScreen extends Screen {
     }
 
     private void apply() {
-        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape);
+        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, oreHomes);
         parent.getUiState().updateDimensions((access, dims) -> {
             if (dims.overworld() instanceof NoiseBasedChunkGenerator noise && noise.getBiomeSource() instanceof DominionBiomeSource src) {
                 return dims.replaceOverworldGenerator(access, new NoiseBasedChunkGenerator(src.withSettings(settings), noise.generatorSettings()));

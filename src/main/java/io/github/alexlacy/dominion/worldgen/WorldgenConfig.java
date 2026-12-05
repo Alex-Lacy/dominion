@@ -2,6 +2,7 @@ package io.github.alexlacy.dominion.worldgen;
 
 import io.github.alexlacy.dominion.Dominion;
 import io.github.alexlacy.dominion.planner.DefaultPreset;
+import io.github.alexlacy.dominion.planner.OreHomes;
 import io.github.alexlacy.dominion.planner.PlannerConfig;
 import io.github.alexlacy.dominion.planner.PresetText;
 import io.github.alexlacy.dominion.planner.RegionSpec;
@@ -60,9 +61,17 @@ public final class WorldgenConfig {
             .defineList("regions", PresetText.formatRegions(DefaultPreset.REGIONS), () -> "minecraft:plains TEMPERATE",
                     o -> o instanceof String s && validRegion(s));
 
+    public static final ModConfigSpec.ConfigValue<String> ORE_HOMES = BUILDER
+            .comment("Where ore veins go. random (default): each ore picks from every land biome in the climate bands its listed homes",
+                    "cover, spaced as far apart as they fit, so the ore biomes differ every world. listed: the same spacing, but only the",
+                    "listed homes. fixed: the older ordered placement (vein 1 to the first listed biome, vein 2 to the second...).",
+                    "A world keeps the mode it was made with; worlds made before this setting are fixed.")
+            .define("oreHomes", "random", o -> o instanceof String s && validOreHomes(s));
+
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VEINS = BUILDER
-            .comment("Ore veins, one per line: '<ore> <veins in all for 4 players> <ore blocks per player> <home biomes, comma separated>'.",
-                    "Home biomes are in order: vein 1 goes to the first, vein 2 to the second, looping round; every vein sits 3 claim cells from every other,",
+            .comment("Ore veins, one per line: '<ore> <veins in all for 4 players> <ore blocks per player> <home biomes, comma separated> [pool=list] [deny=biome,...]'.",
+                    "With oreHomes random, an ore may go to any land biome in the climate bands of its homes (pool=list: only its homes), never to a denied biome.",
+                    "With oreHomes fixed, home biomes are in order: vein 1 goes to the first, vein 2 to the second, looping round; every vein sits 3 claim cells from every other,",
                     "and one whose biome has no room moves on to the next biome on its list. Vein counts grow with players (in step up to 4, then the square root) and veinCount.",
                     "Total ore = players x ore blocks per player x oreAmount, split evenly over the veins.",
                     "(Replaces the old 'oreVeins' list, which counted veins per home and is ignored.)",
@@ -89,6 +98,15 @@ public final class WorldgenConfig {
         }
     }
 
+    private static boolean validOreHomes(String s) {
+        try {
+            io.github.alexlacy.dominion.planner.OreHomes.parse(s);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     private static boolean validVein(String s) {
         try {
             return OreVeinPiece.knownOre(PresetText.parseVeinType(s).name());
@@ -99,13 +117,13 @@ public final class WorldgenConfig {
 
     /** What a new world starts from: the config file's values, or the defaults if it isn't loaded. */
     public record Inputs(int players, double worldSize, double landFraction, double oreAmount, double veinSize, double veinCount,
-                         double veinShape, int regionSize, List<RegionSpec> regions, List<OreVeinType> baseVeins) {
+                         double veinShape, int regionSize, List<RegionSpec> regions, List<OreVeinType> baseVeins, OreHomes oreHomes) {
         public static Inputs defaults() {
-            return new Inputs(PlannerConfig.BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
+            return new Inputs(PlannerConfig.BASE_PLAYERS, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0, DefaultPreset.REGIONS, DefaultPreset.VEINS, OreHomes.RANDOM);
         }
 
         public PlannerConfig toPlanner() {
-            PlannerConfig c = PlannerConfig.forPlayers(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, regions, baseVeins);
+            PlannerConfig c = PlannerConfig.forPlayers(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, oreHomes, regions, baseVeins);
             return regionSize > 0 ? c.withRegionSize(regionSize) : c;
         }
     }
@@ -128,7 +146,7 @@ public final class WorldgenConfig {
             List<String> bare = v.homes().stream().map(h -> h.startsWith("minecraft:") ? h.substring(10) : h).toList();
             var now = DefaultPreset.VEINS.stream().filter(d -> d.name().equals(v.name())).findFirst();
             if (now.isPresent() && old.contains(bare)) {
-                out.add(new io.github.alexlacy.dominion.planner.OreVeinType(v.name(), now.get().homes(), v.veinsFor4(), v.blocksPerPlayer()));
+                out.add(v.withHomes(now.get().homes()));
             } else {
                 out.add(v);
             }
@@ -140,7 +158,8 @@ public final class WorldgenConfig {
         try {
             return new Inputs(PLAYERS.get(), WORLD_SIZE.get(), LAND_FRACTION.get(), ORE_AMOUNT.get(), VEIN_SIZE.get(), VEIN_COUNT.get(),
                     VEIN_SHAPE.get(), REGION_SIZE.get(),
-                    PresetText.parseRegions(List.copyOf(REGIONS.get())), upgradeHomes(PresetText.parseVeinTypes(List.copyOf(VEINS.get()))));
+                    PresetText.parseRegions(List.copyOf(REGIONS.get())), upgradeHomes(PresetText.parseVeinTypes(List.copyOf(VEINS.get()))),
+                    OreHomes.parse(ORE_HOMES.get()));
         } catch (RuntimeException e) {
             Dominion.LOGGER.warn("dominion-worldgen.toml not usable yet ({}); using default world settings", e.toString());
             return Inputs.defaults();

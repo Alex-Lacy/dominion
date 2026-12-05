@@ -379,6 +379,27 @@ public final class ContinentPlan {
                 }
             }
         }
+        out.addAll(bandFloorProblems());
+        return out;
+    }
+
+    /**
+     * With the solver (random or listed ore homes): every climate band that has land, and that some ore could
+     * go to, must host at least one ore type, or a whole band of players would have no ore of their own.
+     * Ordered (FIXED) worlds skip this, so their plans come out exactly as before.
+     */
+    List<String> bandFloorProblems() {
+        List<String> out = new ArrayList<>();
+        if (!config.oreHomes().solver()) return out;
+        Map<String, Band> bandOf = new HashMap<>();
+        for (Region r : regions) bandOf.put(r.biome(), r.band());
+        Set<Band> reachable = java.util.EnumSet.noneOf(Band.class), hosted = java.util.EnumSet.noneOf(Band.class);
+        for (VeinSpec v : config.veins()) {
+            if (v.spacing() <= 0 || v.count() == 0) continue;
+            for (String h : v.homes()) if (bandOf.containsKey(h)) reachable.add(bandOf.get(h));
+            for (String b : veinBiomesPlaced.getOrDefault(v.name(), List.of())) if (bandOf.containsKey(b)) hosted.add(bandOf.get(b));
+        }
+        for (Band b : reachable) if (!hosted.contains(b)) out.add(b.name().toLowerCase(java.util.Locale.ROOT) + " band hosts no ore");
         return out;
     }
 
@@ -596,11 +617,39 @@ public final class ContinentPlan {
             VeinSpec vein = config.veins().get(oreIndex);
             Set<Long> chunks = new HashSet<>();
             List<String> biomes = new ArrayList<>();
-            List<String> list = vein.homes().stream().filter(this::hasRegion).toList();
+            List<String> list = new ArrayList<>(vein.homes().stream().filter(this::hasRegion).toList());
+            boolean solver = config.oreHomes().solver();
+            // With the solver the list is a pool, not an order: shuffled per world, so ties fall differently.
+            if (solver) java.util.Collections.shuffle(list, rng);
             Map<Region, Integer> perRegion = new java.util.HashMap<>();
             for (int i = 0; i < vein.count() && !list.isEmpty(); i++) {
                 Long site = null; // packed chunk (any value, negative too)
                 String where = null;
+                if (solver) {
+                    // Biome and spot together: a biome this ore doesn't hold yet beats one it does, a biome no other
+                    // ore holds beats one that has an ore, then the spot furthest from every vein so far.
+                    double bestScore = Double.NEGATIVE_INFINITY;
+                    Region bestRegion = null;
+                    for (String home : list) {
+                        boolean usedHere = biomes.contains(home);
+                        boolean otherOre = false;
+                        for (List<String> bl : out.biomes.values()) if (bl.contains(home)) otherOre = true;
+                        for (Region region : homeRegions(home)) {
+                            Long c = findVeinSite(rng, vein, oreIndex, home, region, jitter, placedVeins, vein.spacing(), chunks, true);
+                            if (c == null) continue;
+                            double bx = unpackX(c) * 16 + 8, bz = unpackZ(c) * 16 + 8, near = 1e6;
+                            for (double[] pv : placedVeins) near = Math.min(near, Math.hypot(pv[0] - bx, pv[1] - bz));
+                            double score = Math.min(near, 1e5) - (usedHere ? 1e7 : 0) - (otherOre ? 5e5 : 0);
+                            if (score > bestScore) {
+                                bestScore = score;
+                                site = c;
+                                where = home;
+                                bestRegion = region;
+                            }
+                        }
+                    }
+                    if (site != null) perRegion.merge(bestRegion, 1, Integer::sum);
+                }
                 // Strictly spaced first, round the whole list; then, only if that fails, the old looser rule.
                 for (int pass = 0; pass < 2 && site == null; pass++) {
                     for (int k = 0; k < list.size() && site == null; k++) {
@@ -654,8 +703,16 @@ public final class ContinentPlan {
     /** A chunk for one vein in this region (packed), or null. spacing 0 = only the old overlap rules. */
     private @org.jspecify.annotations.Nullable Long findVeinSite(Random rng, VeinSpec vein, int oreIndex, String home, Region region, double jitter,
                               List<double[]> placedVeins, int spacing, Set<Long> taken) {
-        // Of the good sites, the one that packs closest to the veins already placed (but no closer than the
-        // spacing): it leaves the most room for the rest, so crowded biomes still fit their veins.
+        return findVeinSite(rng, vein, oreIndex, home, region, jitter, placedVeins, spacing, taken, false);
+    }
+
+    /**
+     * As above. spread false: of the good sites, the one that packs closest to the veins already placed (but no
+     * closer than the spacing), which leaves the most room for the rest so crowded biomes still fit their veins
+     * (the ordered placement). spread true: the one furthest from them (the solver, which picks the biome too).
+     */
+    private @org.jspecify.annotations.Nullable Long findVeinSite(Random rng, VeinSpec vein, int oreIndex, String home, Region region, double jitter,
+                              List<double[]> placedVeins, int spacing, Set<Long> taken, boolean spread) {
         Long best = null;
         double bestD = Double.MAX_VALUE;
         for (int pass = 0; pass < 2 && best == null; pass++) {
@@ -684,8 +741,9 @@ public final class ContinentPlan {
                 }
                 if (clash) continue;
                 good++;
-                if (nearest < bestD) {
-                    bestD = nearest;
+                double d = spread ? -nearest : nearest;
+                if (d < bestD) {
+                    bestD = d;
                     best = site;
                 }
             }

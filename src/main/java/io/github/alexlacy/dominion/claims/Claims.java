@@ -61,6 +61,13 @@ public final class Claims {
         return economy;
     }
 
+    /** The economy for this world: ore tributes only from biomes that hold a placed vein of that ore. */
+    public static Economy worldEconomy(ContinentPlan plan) {
+        java.util.Map<String, java.util.List<String>> veins = new java.util.LinkedHashMap<>();
+        for (io.github.alexlacy.dominion.planner.VeinSpec v : plan.config().veins()) veins.put(v.name(), plan.veinBiomes(v.name()));
+        return economy().withOreTributes(veins);
+    }
+
     /**
      * How far (Chebyshev, in cells) a new start's centre must be from anyone else's land: more than this. The
      * founding block reaches one cell out from its centre, so foundingGapCells of wilderness between needs gap + 1.
@@ -93,7 +100,7 @@ public final class Claims {
             survey = ClaimSurvey.withLayout(plan, state.layout());
         }
         ClaimLayout l = survey.layout();
-        ClaimQuote quotes = new ClaimQuote(survey, economy(), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed(),
+        ClaimQuote quotes = new ClaimQuote(survey, worldEconomy(plan), new ClaimPricing(PriceConfig.defaults()), overworld.getSeed(),
                 io.github.alexlacy.dominion.scarcity.GrowthRules.scarcity());
         quotes.setScale(() -> io.github.alexlacy.dominion.DominionConfig.CLAIM_PRICE_SCALE.getAsDouble());
         quotes.setDiscount(Villagers::factor);

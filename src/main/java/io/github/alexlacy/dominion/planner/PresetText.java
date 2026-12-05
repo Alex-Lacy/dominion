@@ -9,7 +9,7 @@ import java.util.Locale;
  * The one-line text forms used in the config file and in saved worlds.
  * Region: "minecraft:plains TEMPERATE FLAT" or "minecraft:mushroom_fields WET FLAT island" (terrain optional,
  * see {@link Terrain}; defaults to the biome's usual shape).
- * Vein type (config): "coal 3 3750 minecraft:swamp,minecraft:plains" (ore, veins per home for 4 players, ore blocks per player, homes).
+ * Vein type (config): "coal 3 3750 minecraft:swamp,minecraft:plains [pool=list] [deny=...]" (ore, veins for 4 players, ore blocks per player, homes).
  * Vein (saved world): "coal 3 33 1667 minecraft:swamp,minecraft:plains" (ore, veins per home, radius, ore blocks per vein, homes).
  */
 public final class PresetText {
@@ -72,19 +72,40 @@ public final class PresetText {
                 + " " + v.oreBlocks() + (v.spacing() > 0 ? " " + v.spacing() : "") + " " + String.join(",", v.homes());
     }
 
-    /** A configured vein type: "<ore> <veins for 4 players> <ore blocks per player> <homes>". */
+    /**
+     * A configured vein type: "<ore> <veins for 4 players> <ore blocks per player> <homes> [pool=bands|list] [deny=biome,...]".
+     * pool and deny only matter when ore homes are random (see {@link OreHomes}).
+     */
     public static OreVeinType parseVeinType(String line) {
         String[] p = line.trim().split("\\s+");
-        if (p.length != 4) {
-            throw new IllegalArgumentException("vein should be '<ore> <veins for 4 players> <ore blocks per player> <biome,biome,...>': " + line);
+        if (p.length < 4 || p.length > 6) {
+            throw new IllegalArgumentException("vein should be '<ore> <veins for 4 players> <ore blocks per player> <biome,biome,...> [pool=bands|list] [deny=biome,...]': " + line);
         }
         int veins = Integer.parseInt(p[1]), perPlayer = Integer.parseInt(p[2]);
         if (veins < 0 || perPlayer < 0) throw new IllegalArgumentException("vein numbers can't be negative: " + line);
-        return new OreVeinType(p[0].toLowerCase(Locale.ROOT), homes(p[3]), veins, perPlayer);
+        OreVeinType.Pool pool = OreVeinType.Pool.BANDS;
+        List<String> deny = List.of();
+        for (int i = 4; i < p.length; i++) {
+            String w = p[i].toLowerCase(Locale.ROOT);
+            if (w.startsWith("pool=")) {
+                pool = switch (w.substring(5)) {
+                    case "bands" -> OreVeinType.Pool.BANDS;
+                    case "list" -> OreVeinType.Pool.LIST;
+                    default -> throw new IllegalArgumentException("pool should be bands or list: " + line);
+                };
+            } else if (w.startsWith("deny=")) {
+                deny = homes(p[i].substring(5));
+            } else {
+                throw new IllegalArgumentException("'" + p[i] + "' is not pool=... or deny=...: " + line);
+            }
+        }
+        return new OreVeinType(p[0].toLowerCase(Locale.ROOT), homes(p[3]), veins, perPlayer, pool, deny);
     }
 
     public static String format(OreVeinType v) {
-        return v.name() + " " + v.veinsFor4() + " " + v.blocksPerPlayer() + " " + String.join(",", v.homes());
+        return v.name() + " " + v.veinsFor4() + " " + v.blocksPerPlayer() + " " + String.join(",", v.homes())
+                + (v.pool() == OreVeinType.Pool.LIST ? " pool=list" : "")
+                + (v.deny().isEmpty() ? "" : " deny=" + String.join(",", v.deny()));
     }
 
     public static List<OreVeinType> parseVeinTypes(List<String> lines) {

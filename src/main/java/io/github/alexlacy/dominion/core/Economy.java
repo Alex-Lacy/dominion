@@ -86,6 +86,52 @@ public final class Economy {
         return b == null ? 1.0 : b.weight();
     }
 
+    /**
+     * True if the item is one of an ore's goods as the tribute lists name them: raw_iron, iron_ingot,
+     * iron_block, coal, lapis_lazuli, diamond_block... (the bare ore name, raw_ before it, or _ingot, _block,
+     * _lazuli, _nugget after it).
+     */
+    public static boolean oreGood(String item, String ore) {
+        String path = item.substring(item.indexOf(':') + 1);
+        return path.matches("(raw_)?" + java.util.regex.Pattern.quote(ore) + "(_ingot|_block|_lazuli|_nugget)?");
+    }
+
+    /**
+     * This table for one world: ore goods come out of every biome's tribute list, and go back in only for
+     * biomes that hold a placed vein of that ore here. Where ores go changes from world to world, so the static
+     * lists can't know; a claim must never ask for iron from badlands with no iron.
+     *
+     * @param veinBiomes ore name (coal, iron...) to the biomes holding its veins in this world, in order
+     */
+    public Economy withOreTributes(Map<String, List<String>> veinBiomes) {
+        // Each ore's goods, in the order the static lists first name them.
+        Map<String, List<String>> goods = new LinkedHashMap<>();
+        for (String ore : veinBiomes.keySet()) {
+            List<String> g = new ArrayList<>();
+            for (Biome b : biomes.values()) for (String t : b.tribute()) if (oreGood(t, ore) && !g.contains(t)) g.add(t);
+            goods.put(ore, g);
+        }
+        Economy e = new Economy();
+        e.vp.putAll(vp);
+        e.finite.putAll(finite);
+        e.slots = slots;
+        for (Biome b : biomes.values()) {
+            List<String> trib = new ArrayList<>();
+            for (String t : b.tribute()) {
+                boolean ore = false;
+                for (String o : goods.keySet()) if (oreGood(t, o)) ore = true;
+                if (!ore) trib.add(t);
+            }
+            for (var en : veinBiomes.entrySet()) {
+                boolean holds = false;
+                for (String vb : en.getValue()) if ((vb.contains(":") ? vb : "minecraft:" + vb).equals(b.id())) holds = true;
+                if (holds) for (String t : goods.get(en.getKey())) if (!trib.contains(t)) trib.add(t);
+            }
+            e.biomes.put(b.id(), new Biome(b.id(), b.band(), b.kind(), b.weight(), List.copyOf(trib)));
+        }
+        return e;
+    }
+
     /** Problems with the table: tribute items without a value, finite items in tribute lists. */
     public List<String> problems() {
         List<String> out = new ArrayList<>();

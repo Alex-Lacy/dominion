@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.alexlacy.dominion.Dominion;
 import io.github.alexlacy.dominion.planner.ContinentPlan;
+import io.github.alexlacy.dominion.planner.OreHomes;
 import io.github.alexlacy.dominion.planner.PlannerConfig;
 import io.github.alexlacy.dominion.planner.PresetText;
 import io.github.alexlacy.dominion.planner.Region;
@@ -50,7 +51,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     public record Settings(Optional<Integer> players, Optional<Double> worldSize, Optional<Double> landFraction,
                            Optional<Double> oreAmount, Optional<Double> veinSize, Optional<Integer> regionSize,
                            Optional<List<String>> regions, Optional<List<String>> veins, Optional<Double> veinCount,
-                           Optional<Double> veinShape) {
+                           Optional<Double> veinShape, Optional<String> oreHomes) {
         public static final MapCodec<Settings> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.INT.optionalFieldOf("players").forGetter(Settings::players),
                 Codec.DOUBLE.optionalFieldOf("world_size").forGetter(Settings::worldSize),
@@ -61,19 +62,21 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 Codec.STRING.listOf().optionalFieldOf("regions").forGetter(Settings::regions),
                 Codec.STRING.listOf().optionalFieldOf("veins").forGetter(Settings::veins),
                 Codec.DOUBLE.optionalFieldOf("vein_count").forGetter(Settings::veinCount),
-                Codec.DOUBLE.optionalFieldOf("vein_shape").forGetter(Settings::veinShape)
+                Codec.DOUBLE.optionalFieldOf("vein_shape").forGetter(Settings::veinShape),
+                Codec.STRING.optionalFieldOf("ore_homes").forGetter(Settings::oreHomes)
         ).apply(i, Settings::new));
 
         public static Settings empty() {
             return new Settings(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
         }
 
         /** Settings for the Create World screen: everything the screen sets, the rest from the config. */
         public static Settings of(int players, double worldSize, double landFraction, double oreAmount, double veinSize,
-                                  double veinCount, double veinShape) {
+                                  double veinCount, double veinShape, OreHomes oreHomes) {
             return new Settings(Optional.of(players), Optional.of(worldSize), Optional.of(landFraction), Optional.of(oreAmount),
-                    Optional.of(veinSize), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(veinCount), Optional.of(veinShape));
+                    Optional.of(veinSize), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(veinCount), Optional.of(veinShape),
+                    Optional.of(oreHomes.id()));
         }
 
         /** Fills gaps from the config and works out the planner settings. Returns the full, saved form too. */
@@ -87,12 +90,14 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 var regionList = regions.map(PresetText::parseRegions).orElse(in.regions());
                 // A fixed region size from the config only applies when nothing chose players or size explicitly.
                 int fixed = players.isPresent() || worldSize.isPresent() ? 0 : in.regionSize();
-                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, vc, vsh, fixed, regionList, in.baseVeins()).toPlanner();
+                // A world saved with its veins but no ore-homes mode predates the setting: it keeps the ordered placement.
+                OreHomes mode = oreHomes.map(OreHomes::parse).orElse(veins.isPresent() ? OreHomes.FIXED : in.oreHomes());
+                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, vc, vsh, fixed, regionList, in.baseVeins(), mode).toPlanner();
                 PlannerConfig config = new PlannerConfig(regionSize.orElse(derived.regionSizeBlocks()), lf, regionList,
-                        veins.map(PresetText::parseVeins).orElse(derived.veins()));
+                        veins.map(PresetText::parseVeins).orElse(derived.veins()), mode);
                 Settings full = new Settings(Optional.of(p), Optional.of(ws), Optional.of(lf), Optional.of(oa), Optional.of(vs),
                         Optional.of(config.regionSizeBlocks()), Optional.of(PresetText.formatRegions(config.regions())),
-                        Optional.of(PresetText.formatVeins(config.veins())), Optional.of(vc), Optional.of(vsh));
+                        Optional.of(PresetText.formatVeins(config.veins())), Optional.of(vc), Optional.of(vsh), Optional.of(mode.id()));
                 return new Resolved(full, config);
             } catch (RuntimeException e) {
                 Dominion.LOGGER.error("Dominion world settings are invalid ({}); using defaults", e.getMessage());
@@ -100,7 +105,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 return new Resolved(new Settings(Optional.of(PlannerConfig.BASE_PLAYERS), Optional.of(1.0), Optional.of(0.55),
                         Optional.of(1.0), Optional.of(1.0), Optional.of(config.regionSizeBlocks()),
                         Optional.of(PresetText.formatRegions(config.regions())), Optional.of(PresetText.formatVeins(config.veins())),
-                        Optional.of(1.0), Optional.of(1.0)), config);
+                        Optional.of(1.0), Optional.of(1.0), Optional.of(config.oreHomes().id())), config);
             }
         }
     }
