@@ -49,6 +49,15 @@ public final class KeeperRenderers {
     /** The brood: the same whale, about 2 blocks long. */
     static final float BROOD_SCALE = 0.8f; // the model at this size fills its 0.9-block hitbox
 
+    /** The sea keeper's particles move as their nearest vanilla kin do, with art of their own (KeeperParticles). */
+    @SubscribeEvent
+    static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(io.github.alexlacy.dominion.mobs.keepers.KeeperParticles.SEA_FOAM.get(), net.minecraft.client.particle.BubblePopParticle.Provider::new);
+        event.registerSpriteSet(io.github.alexlacy.dominion.mobs.keepers.KeeperParticles.SEA_SPRAY.get(), net.minecraft.client.particle.SplashParticle.Provider::new);
+        event.registerSpriteSet(io.github.alexlacy.dominion.mobs.keepers.KeeperParticles.SPOUT_MIST.get(), net.minecraft.client.particle.PlayerCloudParticle.Provider::new);
+        event.registerSpriteSet(io.github.alexlacy.dominion.mobs.keepers.KeeperParticles.SONG_RIPPLE.get(), net.minecraft.client.particle.EndRodParticle.Provider::new);
+    }
+
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(KeeperOfTheSeaModel.LAYER, KeeperOfTheSeaModel::createBodyLayer);

@@ -656,8 +656,8 @@ public class KeeperOfTheSea extends Monster {
         if (actionTicks == 1) level.playSound(null, getX(), sea(), getZ(), SoundEvents.ELDER_GUARDIAN_AMBIENT, SoundSource.HOSTILE, 8f, 0.4f);
         if (actionTicks % 3 == 0) {
             Vec3 blow = head().position().add(0, 2 * getScale(), 0);
-            level.sendParticles(ParticleTypes.CLOUD, blow.x, Math.max(blow.y, sea() + 1), blow.z, 12, 0.4, 2.5, 0.4, 0.15);
-            level.sendParticles(ParticleTypes.SPLASH, blow.x, Math.max(blow.y, sea() + 1), blow.z, 20, 0.6, 3, 0.6, 0.3);
+            level.sendParticles(KeeperParticles.SPOUT_MIST.get(), blow.x, Math.max(blow.y, sea() + 1), blow.z, 12, 0.4, 2.5, 0.4, 0.15);
+            level.sendParticles(KeeperParticles.SEA_SPRAY.get(), blow.x, Math.max(blow.y, sea() + 1), blow.z, 20, 0.6, 3, 0.6, 0.3);
         }
         if (actionTicks > SPOUT_TICKS / 2) wake(level, prey);
         if (actionTicks >= SPOUT_TICKS) startRam(prey);
@@ -671,8 +671,8 @@ public class KeeperOfTheSea extends Monster {
         double len = from.distanceTo(to);
         for (double d = 0; d < len; d += 1.5) {
             Vec3 at = from.add(to.subtract(from).scale(d / len));
-            level.sendParticles(ParticleTypes.BUBBLE_POP, at.x, at.y, at.z, 1, 0.3, 0, 0.3, 0);
-            if (d % 4.5 < 1.5) level.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, 2, 0.3, 0, 0.3, 0);
+            level.sendParticles(KeeperParticles.SEA_FOAM.get(), at.x, at.y, at.z, 1, 0.3, 0, 0.3, 0);
+            if (d % 4.5 < 1.5) level.sendParticles(KeeperParticles.SEA_SPRAY.get(), at.x, at.y, at.z, 2, 0.3, 0, 0.3, 0);
         }
     }
 
@@ -751,10 +751,10 @@ public class KeeperOfTheSea extends Monster {
     /** Tell: flukes raised and a ring of splash marks the impact; then the slam; then the flukes rest on the water. */
     private Vec3 fluke(ServerLevel level) {
         if (actionTicks < FLUKE_RAISE) {
-            if (actionTicks % 3 == 0) ringParticles(level, spot, FLUKE_RADIUS, ParticleTypes.SPLASH);
+            if (actionTicks % 3 == 0) ringParticles(level, spot, FLUKE_RADIUS, KeeperParticles.SEA_FOAM.get());
         } else if (actionTicks == FLUKE_RAISE) {
             level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 4f, 0.6f);
-            level.sendParticles(ParticleTypes.SPLASH, spot.x, spot.y + 0.5, spot.z, 200, FLUKE_RADIUS * 0.6, 0.5, FLUKE_RADIUS * 0.6, 0.6);
+            level.sendParticles(KeeperParticles.SEA_SPRAY.get(), spot.x, spot.y + 0.5, spot.z, 200, FLUKE_RADIUS * 0.6, 0.5, FLUKE_RADIUS * 0.6, 0.6);
             clearSphere(level, spot, 3);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(spot, spot).inflate(FLUKE_RADIUS, 5, FLUKE_RADIUS))) {
                 if (e instanceof KeeperOfTheSea || e instanceof KeeperBrood) continue;
@@ -785,7 +785,7 @@ public class KeeperOfTheSea extends Monster {
     /** Tell: it sounds deep under the spot while a ring of foam boils up there; then it rises. */
     private Vec3 breachTell(ServerLevel level, @Nullable Player prey) {
         if (actionTicks > 10 && actionTicks % 3 == 0) {
-            ringParticles(level, spot, BREACH_RADIUS, ParticleTypes.BUBBLE_POP);
+            ringParticles(level, spot, BREACH_RADIUS, KeeperParticles.SEA_FOAM.get());
             level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, spot.x, spot.y - 1, spot.z, 10, BREACH_RADIUS * 0.5, 0.2, BREACH_RADIUS * 0.5, 0.05);
         }
         if (actionTicks >= BREACH_TELL_TICKS) {
@@ -871,7 +871,7 @@ public class KeeperOfTheSea extends Monster {
     private void crash(ServerLevel level) {
         level.playSound(null, getX(), sea(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 6f, 0.5f);
         level.playSound(null, getX(), sea(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 8f, 0.3f);
-        level.sendParticles(ParticleTypes.SPLASH, getX(), sea() + 0.5, getZ(), 300, 6, 0.5, 6, 0.8);
+        level.sendParticles(KeeperParticles.SEA_SPRAY.get(), getX(), sea() + 0.5, getZ(), 300, 6, 0.5, 6, 0.8);
         KeeperBlocks.clear(level, this, 1.5);
         rings.add(new Ring(Ring.CRASH, new Vec3(getX(), sea(), getZ()), CRASH_RADIUS, 1.0, 0));
     }
@@ -884,7 +884,7 @@ public class KeeperOfTheSea extends Monster {
                 if (e instanceof KeeperOfTheSea || e instanceof KeeperBrood) continue;
                 strike(level, e, THRASH);
             }
-            level.sendParticles(ParticleTypes.SPLASH, getX(), sea() + 0.5, getZ(), 60, 4, 0.5, 4, 0.3);
+            level.sendParticles(KeeperParticles.SEA_SPRAY.get(), getX(), sea() + 0.5, getZ(), 60, 4, 0.5, 4, 0.3);
         }
         if (actionTicks >= length) {
             doubleBreachWallow = false;
@@ -984,7 +984,7 @@ public class KeeperOfTheSea extends Monster {
         for (int i = 0; i < 3; i++) {
             double a = spin + i * Math.PI * 2 / 3, r = WHIRL_RADIUS * (1 - (actionTicks % 20) / 20.0);
             level.sendParticles(ParticleTypes.BUBBLE, spot.x + Math.cos(a) * r, spot.y, spot.z + Math.sin(a) * r, 4, 0.3, 0.1, 0.3, 0);
-            level.sendParticles(ParticleTypes.SPLASH, spot.x + Math.cos(a) * r, spot.y + 0.3, spot.z + Math.sin(a) * r, 2, 0.3, 0, 0.3, 0);
+            level.sendParticles(KeeperParticles.SEA_FOAM.get(), spot.x + Math.cos(a) * r, spot.y + 0.3, spot.z + Math.sin(a) * r, 2, 0.3, 0, 0.3, 0);
         }
         for (Entity e : level.getEntities(this, new AABB(spot, spot).inflate(WHIRL_RADIUS, 6, WHIRL_RADIUS))) {
             if (e instanceof KeeperBrood || e instanceof KeeperPart) continue;
@@ -1110,7 +1110,7 @@ public class KeeperOfTheSea extends Monster {
             Ring ring = it.next();
             double before = ring.r;
             ring.r += ring.speed;
-            ringParticles(level, ring.centre, ring.r, ring.kind == Ring.SONG ? ParticleTypes.SCULK_CHARGE_POP : ParticleTypes.SPLASH);
+            ringParticles(level, ring.centre, ring.r, ring.kind == Ring.SONG ? KeeperParticles.SONG_RIPPLE.get() : KeeperParticles.SEA_SPRAY.get());
             double h = ring.kind == Ring.SONG ? 64 : 3;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(ring.centre, ring.centre).inflate(ring.r + 1, h, ring.r + 1))) {
                 if (e instanceof KeeperOfTheSea || e instanceof KeeperBrood || ring.hit.contains(e.getId())) continue;

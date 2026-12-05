@@ -44,5 +44,6 @@ public final class KeeperRegistry {
     public static void register(IEventBus modBus) {
         ENTITY_TYPES.register(modBus);
         modBus.addListener(KeeperRegistry::onAttributes);
+        KeeperParticles.register(modBus);
     }
 }
