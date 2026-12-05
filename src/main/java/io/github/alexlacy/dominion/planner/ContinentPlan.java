@@ -627,7 +627,8 @@ public final class ContinentPlan {
                 String where = null;
                 if (solver) {
                     // Biome and spot together: a biome this ore doesn't hold yet beats one it does, a biome no other
-                    // ore holds beats one that has an ore, then the spot furthest from every vein so far.
+                    // ore holds beats one that has an ore, a spot well inland beats one near the coast, then the spot
+                    // furthest from every vein so far.
                     double bestScore = Double.NEGATIVE_INFINITY;
                     Region bestRegion = null;
                     for (String home : list) {
@@ -639,7 +640,8 @@ public final class ContinentPlan {
                             if (c == null) continue;
                             double bx = unpackX(c) * 16 + 8, bz = unpackZ(c) * 16 + 8, near = 1e6;
                             for (double[] pv : placedVeins) near = Math.min(near, Math.hypot(pv[0] - bx, pv[1] - bz));
-                            double score = Math.min(near, 1e5) - (usedHere ? 1e7 : 0) - (otherOre ? 5e5 : 0);
+                            double score = Math.min(near, 1e5) - (usedHere ? 1e7 : 0) - (otherOre ? 5e5 : 0)
+                                    + (landness(bx, bz) >= SPREAD_INLAND ? 2e5 : 0);
                             if (score > bestScore) {
                                 bestScore = score;
                                 site = c;
@@ -741,7 +743,9 @@ public final class ContinentPlan {
                 }
                 if (clash) continue;
                 good++;
-                double d = spread ? -nearest : nearest;
+                // Spread: the furthest site, but one well inland beats any near the coast, where the ground is low,
+                // aquifers flood the stone and a vein comes out thin.
+                double d = spread ? -nearest - (landness(bx, bz) >= SPREAD_INLAND ? 1e8 : 0) : nearest;
                 if (d < bestD) {
                     bestD = d;
                     best = site;
@@ -750,6 +754,9 @@ public final class ContinentPlan {
         }
         return best;
     }
+
+    /** With the solver, sites at least this far inland (landness) come before any nearer the coast. */
+    static final double SPREAD_INLAND = 0.15;
 
     /** Chunks in a region where a vein of this radius may sit, worked out once per plan (pass 0: clear of hollow structures). */
     private final Map<String, List<Long>> siteCache = new java.util.HashMap<>();
