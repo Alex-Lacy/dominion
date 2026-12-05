@@ -626,8 +626,8 @@ public final class ContinentPlan {
                 Long site = null; // packed chunk (any value, negative too)
                 String where = null;
                 if (solver) {
-                    // Biome and spot together: a biome this ore doesn't hold yet beats one it does, a biome no other
-                    // ore holds beats one that has an ore, a spot well inland beats one near the coast, then the spot
+                    // Biome and spot together: a biome this ore doesn't hold yet beats one it does, a spot clear of
+                    // ancient cities and trial chambers beats one that isn't, a biome no other ore holds beats one that has an ore, a spot well inland beats one near the coast, then the spot
                     // furthest from every vein so far.
                     double bestScore = Double.NEGATIVE_INFINITY;
                     Region bestRegion = null;
@@ -641,6 +641,7 @@ public final class ContinentPlan {
                             double bx = unpackX(c) * 16 + 8, bz = unpackZ(c) * 16 + 8, near = 1e6;
                             for (double[] pv : placedVeins) near = Math.min(near, Math.hypot(pv[0] - bx, pv[1] - bz));
                             double score = Math.min(near, 1e5) - (usedHere ? 1e7 : 0) - (otherOre ? 5e5 : 0)
+                                    - (nearHollowStructure(bx, bz, vein.radius()) ? 1e6 : 0)
                                     + (landness(bx, bz) >= SPREAD_INLAND ? 2e5 : 0);
                             if (score > bestScore) {
                                 bestScore = score;
