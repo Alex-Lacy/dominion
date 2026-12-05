@@ -641,7 +641,7 @@ public final class ContinentPlan {
                             double bx = unpackX(c) * 16 + 8, bz = unpackZ(c) * 16 + 8, near = 1e6;
                             for (double[] pv : placedVeins) near = Math.min(near, Math.hypot(pv[0] - bx, pv[1] - bz));
                             double score = Math.min(near, 1e5) - (usedHere ? 1e7 : 0) - (otherOre ? 5e5 : 0)
-                                    - (nearHollowStructure(bx, bz, vein.radius()) ? 1e6 : 0)
+                                    - (nearHollowStructure(bx, bz, vein.radius() + SPREAD_HOLLOW_MARGIN) ? 1e6 : 0)
                                     + (landness(bx, bz) >= SPREAD_INLAND ? 2e5 : 0);
                             if (score > bestScore) {
                                 bestScore = score;
@@ -746,7 +746,9 @@ public final class ContinentPlan {
                 good++;
                 // Spread: the furthest site, but one well inland beats any near the coast, where the ground is low,
                 // aquifers flood the stone and a vein comes out thin.
-                double d = spread ? -nearest - (landness(bx, bz) >= SPREAD_INLAND ? 1e8 : 0) : nearest;
+                // And one well clear of ancient cities and trial chambers beats one at the edge of their keep-out.
+                double d = spread ? -nearest - (landness(bx, bz) >= SPREAD_INLAND ? 1e8 : 0)
+                        - (nearHollowStructure(bx, bz, vein.radius() + SPREAD_HOLLOW_MARGIN) ? 0 : 1e9) : nearest;
                 if (d < bestD) {
                     bestD = d;
                     best = site;
@@ -758,6 +760,12 @@ public final class ContinentPlan {
 
     /** With the solver, sites at least this far inland (landness) come before any nearer the coast. */
     static final double SPREAD_INLAND = 0.15;
+    /**
+     * With the solver, extra blocks kept clear of ancient cities and trial chambers: a city's pieces reach past
+     * the 112 blocks the ordered placement allows (a 4-player smoke world lost a diamond vein to one 122 blocks out).
+     * Not used by the ordered placement, so its saved worlds keep their veins.
+     */
+    static final int SPREAD_HOLLOW_MARGIN = 32;
 
     /** Chunks in a region where a vein of this radius may sit, worked out once per plan (pass 0: clear of hollow structures). */
     private final Map<String, List<Long>> siteCache = new java.util.HashMap<>();

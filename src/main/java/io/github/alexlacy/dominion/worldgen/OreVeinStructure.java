@@ -36,7 +36,7 @@ public final class OreVeinStructure extends Structure {
 
     /**
      * Where a vein goes: its preferred depth, moved down under low ground, then nudged up or down (at most 24
-     * blocks) out of big noise caves, so a vein isn't lost inside a deep dark or lush cave. Same answer for
+     * blocks, 48 with random or listed ore homes) out of big noise caves, so a vein isn't lost inside a deep dark or lush cave. Same answer for
      * the structure and for the commands, since it depends only on the generator.
      */
     static OreVeinPiece.Shape place(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.LevelHeightAccessor height,
@@ -58,7 +58,10 @@ public final class OreVeinStructure extends Structure {
         }
         int bestY = s.y();
         double best = -1;
-        for (int step = 0; step <= 6; step++) {
+        // Worlds with the vein solver (random or listed ore homes) look twice as far (48 blocks): its spread-out
+        // sites land in cave-riddled ground more often. Ordered worlds keep 24, so their veins never move.
+        int steps = plan.config().oreHomes().solver() ? 12 : 6;
+        for (int step = 0; step <= steps; step++) {
             for (int sign : step == 0 ? new int[] {1} : new int[] {1, -1}) {
                 int y = s.y() + sign * step * 4;
                 if (y < lo || y > hi) continue;
