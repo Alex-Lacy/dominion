@@ -105,6 +105,12 @@ public final class KeeperRenderers {
         }
     }
 
+    /** The sea keeper's render state: its action (KeeperOfTheSea.CIRCLE and the rest), the one before, and ticks into it. */
+    static final class SeaState extends LivingEntityRenderState {
+        int action, lastAction;
+        float actionTime = 1000;
+    }
+
     static final class SeaRenderer<T extends net.minecraft.world.entity.Mob> extends MobRenderer<T, LivingEntityRenderState, KeeperOfTheSeaModel> {
         private final float size;
         private final boolean brood;
@@ -134,7 +140,18 @@ public final class KeeperRenderers {
 
         @Override
         public LivingEntityRenderState createRenderState() {
-            return new LivingEntityRenderState();
+            return new SeaState();
+        }
+
+        /** Carries what the keeper is doing to the model, so each attack has its own pose. */
+        @Override
+        public void extractRenderState(T entity, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(entity, state, partial);
+            if (state instanceof SeaState sea && entity instanceof KeeperOfTheSea keeper) {
+                sea.action = Math.max(0, keeper.shownAction);
+                sea.lastAction = keeper.lastAction;
+                sea.actionTime = keeper.tickCount - keeper.shownSince + partial;
+            }
         }
 
         @Override

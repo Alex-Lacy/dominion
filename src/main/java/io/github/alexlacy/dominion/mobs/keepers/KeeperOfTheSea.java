@@ -406,7 +406,16 @@ public class KeeperOfTheSea extends Monster {
         this.noPhysics = true;
         this.setNoGravity(true);
         placeParts();
+        // For the model: what it is doing, what it was doing before, and since when (client clock).
+        if (level().isClientSide() && action() != shownAction) {
+            lastAction = shownAction < 0 ? action() : shownAction;
+            shownAction = action();
+            shownSince = tickCount;
+        }
     }
+
+    /** Client only: the action being shown, the one before it, and the tick the change was seen. */
+    public int shownAction = -1, lastAction, shownSince;
 
     /** It steers itself: no gravity, drag or water physics, just its own velocity. */
     @Override

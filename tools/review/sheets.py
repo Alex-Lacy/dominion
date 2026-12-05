@@ -466,6 +466,26 @@ def keeper_design_sheet(out):
                sub="A proposal drawn with plain boxes. The real textures would be painted to match once the shapes are agreed.")
 
 
+def keeper_poses_sheet(out):
+    """The fight's poses (KeeperOfTheSeaModel.pose), each at full strength, with a player for scale."""
+    sea = arr(Image.open(os.path.join(ROOT, "src/main/resources/assets/dominion/textures/entity/keeper_of_the_sea.png")).convert("RGBA"))
+    POSES = [("Swimming (for comparison)", None, 0),
+             ("Flukes raised, before the slam", [0.12, 0, 0, 0, 0.5, 0.7, 0.2, 0], 0),
+             ("The song: head up, jaw dropped", [-0.1, 0, -0.12, 0.75, 0, 0, 0, 0], 0),
+             ("The swallow: jaw as wide as it goes", [0, 0, -0.08, 1.0, 0, 0, 0.15, 0], 0),
+             ("The breach: stood on its tail, fins flung wide", [0, 0, -0.1, 0.35, -0.3, -0.25, -0.35, 0], 60),
+             ("The wallow: rolled on its side, fins thrashing", [0, 1.35, 0.08, 0.2, -0.15, -0.2, 0, 0.7], 0),
+             ("The dive: nose down, flukes thrown high", [0.6, 0, 0.1, 0, 0.35, 0.5, 0.8, 0], 0)]
+    cells = []
+    for label, pose, pitch in POSES:
+        sc = Scene()
+        m = mul(T(0, 4, 0), T(0, 2.0, 0), R("x", -pitch), T(0, -2.0, 0), S(4.6))   # the renderer pitches it about its middle
+        add_model(sc, sea_keeper(pose=pose), sea, m)
+        steve_at(sc, T(6, 0, 8))
+        cells.append((label, render(sc, ortho(62, 12, (1.0, 6.5, -1.0), 15, (500, 380)), (500, 380), bg=(52, 92, 132), two_sided_light=False)))
+    grid_sheet(cells, 4, (506, 380), "Keeper of the Sea: the fight's poses", os.path.join(out, "keeper-fight-poses.png"), label_h=22)
+
+
 def border_sheet(out):
     """BorderRenderer's wall and ground line over stepped terrain, with two neighbours and wilderness."""
     def scene(states=False):
@@ -555,7 +575,7 @@ def border_sheet(out):
                sub="The border shows one thing only: the owner's colour. Yours, an ally's, a besieged cell and a stranger's all draw the same way.")
 
 
-EXTRA = {"sea-design": lambda out: keepers_sheet(out + "#sea"), "keeper-design": keeper_design_sheet, "border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
+EXTRA = {"keeper-poses-design": keeper_poses_sheet, "sea-design": lambda out: keepers_sheet(out + "#sea"), "keeper-design": keeper_design_sheet, "border-design": lambda out: border_sheet(out + "#design"), "tokens": token_sheets, "biome": biome_sheet, "scale": scale_sheet, "items": items_sheet, "blocks": blocks_sheet, "keepers": keepers_sheet, "border": border_sheet}
 if __name__ == "__main__":
     for k in sys.argv[2:] or [k for k in EXTRA if not k.endswith("-design")]:
         if k in EXTRA: EXTRA[k](sys.argv[1])

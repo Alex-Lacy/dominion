@@ -1,6 +1,7 @@
 package io.github.alexlacy.dominion.client;
 
 import io.github.alexlacy.dominion.Dominion;
+import io.github.alexlacy.dominion.mobs.keepers.KeeperOfTheSea;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -98,5 +99,54 @@ public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
         jaw.xRot = Math.max(0.0f, Mth.sin(t * 0.03f)) * 0.18f;
         head.xRot = 0.0f;
         body.xRot = 0.0f;
+        body.zRot = 0.0f;
+        if (!(state instanceof KeeperRenderers.SeaState sea)) return;
+        // Each attack's pose is laid over the swimming, eased in over half a second from the pose before it.
+        float in = Mth.clamp(sea.actionTime / 10.0f, 0.0f, 1.0f);
+        in = in * in * (3.0f - 2.0f * in);
+        float[] now = pose(sea.action), was = pose(sea.lastAction);
+        float[] p = new float[now.length];
+        for (int i = 0; i < p.length; i++) p[i] = was[i] + (now[i] - was[i]) * in;
+        body.xRot += p[BODY_PITCH];
+        body.zRot += p[BODY_ROLL];
+        head.xRot += p[HEAD];
+        jaw.xRot = Math.max(jaw.xRot, p[JAW]);
+        tail.xRot += p[TAIL];
+        tailTip.xRot += p[TAIL];
+        fluke.xRot += p[FLUKE];
+        // Fins: tucked down against the body, and (in the wallow) thrashing fast and out of step.
+        float thrashLeft = Mth.sin(t * 0.9f) * p[THRASH], thrashRight = Mth.sin(t * 0.9f + 1.9f) * p[THRASH];
+        leftFin.zRot += p[TUCK] + thrashLeft;
+        rightFin.zRot -= p[TUCK] + thrashRight;
+        leftFinTip.zRot += thrashLeft * 0.6f;
+        rightFinTip.zRot -= thrashRight * 0.6f;
+        // The song shakes its open jaw; the slam snaps the raised flukes down and back.
+        if (sea.action == KeeperOfTheSea.SONG) jaw.xRot += Mth.sin(t * 1.3f) * 0.05f * in;
+        if (sea.action == KeeperOfTheSea.FLUKE) fluke.xRot += Mth.sin(t * 0.5f) * 0.12f * in;
+    }
+
+    private static final int BODY_PITCH = 0, BODY_ROLL = 1, HEAD = 2, JAW = 3, TAIL = 4, FLUKE = 5, TUCK = 6, THRASH = 7;
+    private static final float[] REST = new float[8];
+
+    /**
+     * How far each attack bends the whale from its swimming shape, in radians. Positive pitch is nose down,
+     * positive tail and fluke lift them, positive jaw opens it, positive tuck folds the fins down to its sides.
+     */
+    static float[] pose(int action) {
+        return switch (action) {
+            // Flukes raised: the tail arches up and over, ready to come down.
+            case KeeperOfTheSea.FLUKE -> new float[] {0.12f, 0, 0, 0, 0.5f, 0.7f, 0.2f, 0};
+            // The song: head lifted, jaw dropped wide.
+            case KeeperOfTheSea.SONG -> new float[] {-0.1f, 0, -0.12f, 0.75f, 0, 0, 0, 0};
+            // The swallow: jaw as far as it goes, head reaching.
+            case KeeperOfTheSea.SWALLOW -> new float[] {0, 0, -0.08f, 1.0f, 0, 0, 0.15f, 0};
+            // The breach (the server stands it on its tail): fins flung wide, tail curled under, mouth agape.
+            case KeeperOfTheSea.BREACH -> new float[] {0, 0, -0.1f, 0.35f, -0.3f, -0.25f, -0.35f, 0};
+            // The wallow: rolled on its side, fins thrashing, tail limp.
+            case KeeperOfTheSea.WALLOW -> new float[] {0, 1.35f, 0.08f, 0.2f, -0.15f, -0.2f, 0, 0.7f};
+            // The dive: nose down, flukes thrown high the way a whale sounds, fins tucked.
+            case KeeperOfTheSea.SOUND, KeeperOfTheSea.TRANSITION -> new float[] {0.6f, 0, 0.1f, 0, 0.35f, 0.5f, 0.8f, 0};
+            default -> REST;
+        };
     }
 }
