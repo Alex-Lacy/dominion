@@ -72,6 +72,7 @@ public final class DominionGameTests {
         add(event, env, "loot_tables_load", LootGameTests::allTablesLoad);
         add(event, env, "loot_token_emerald_needs_a_player", LootGameTests::tokenEmeraldNeedsAPlayer);
         add(event, env, "loot_keeper_stacks_and_trident", LootGameTests::keeperStacksAndTrident);
+        add(event, env, "world_type_knows_every_plan_biome", WorldgenGameTests::presetKnowsEveryPlanBiome);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
