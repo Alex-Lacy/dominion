@@ -38,6 +38,25 @@ public final class HomeLocator {
         return b == null ? null : new Place(biome, b.band());
     }
 
+    /**
+     * An item's homes in this world, for drops, loot and trades. For an ore item (raw iron, iron ingots, nuggets,
+     * blocks...) only the biomes where this world actually placed a vein of its ore count, not every biome on the
+     * ore's list: a world with fewer veins than the list is long would otherwise let iron golems drop iron, and
+     * villagers sell it, in biomes with no iron. Other items keep the preset's homes. Null if the item is open.
+     */
+    public @org.jspecify.annotations.Nullable List<String> homesHere(String item, Scarcity scarcity) {
+        List<String> homes = scarcity.itemHomes(item);
+        if (homes == null || !scarcity.isOre(item)) return homes;
+        String path = item.substring(item.indexOf(':') + 1);
+        for (VeinSpec v : plan.config().veins()) {
+            if (!path.contains(v.name())) continue;
+            List<String> placed = new java.util.ArrayList<>();
+            for (String b : plan.veinBiomes(v.name())) placed.add(b.contains(":") ? b : "minecraft:" + b);
+            return placed;
+        }
+        return homes;
+    }
+
     public boolean isHome(List<String> homes, double x, double z) {
         if (homes == null) return true;
         Place p = at(x, z);

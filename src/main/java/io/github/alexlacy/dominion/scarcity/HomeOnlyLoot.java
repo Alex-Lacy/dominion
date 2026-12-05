@@ -83,7 +83,8 @@ public final class HomeOnlyLoot extends LootModifier {
     public static int filter(List<ItemStack> loot, HomeLocator loc, double x, double z) {
         int before = loot.size();
         loot.removeIf(stack -> {
-            List<String> homes = GrowthRules.scarcity().itemHomes(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            // Ore items follow this world's placed veins, not every biome on the ore's list.
+            List<String> homes = loc.homesHere(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), GrowthRules.scarcity());
             return homes != null && !loc.isHome(homes, x, z);
         });
         return before - loot.size();

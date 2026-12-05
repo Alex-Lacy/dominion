@@ -40,7 +40,8 @@ public final class TradeRules {
 
     static boolean allowed(MerchantOffer offer, AbstractVillager merchant, HomeLocator loc, boolean wandering) {
         Item item = offer.getResult().getItem();
-        List<String> homes = GrowthRules.scarcity().itemHomes(BuiltInRegistries.ITEM.getKey(item).toString());
+        // Ore items follow this world's placed veins, not every biome on the ore's list.
+        List<String> homes = loc.homesHere(BuiltInRegistries.ITEM.getKey(item).toString(), GrowthRules.scarcity());
         if (homes == null) return true;
         if (wandering) return false;
         return loc.isHome(homes, merchant.getX(), merchant.getZ());
