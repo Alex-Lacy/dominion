@@ -1,5 +1,6 @@
 package io.github.alexlacy.dominion.worldgen;
 
+import com.google.common.base.Suppliers;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -108,15 +110,28 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     private final HolderLookup.RegistryLookup<Biome> biomeLookup;
     private final Settings settings;
     private final PlannerConfig config;
-    private final Map<String, Holder<Biome>> byId = new HashMap<>();
-    private final Holder<Biome> fallback;
+    /** Plan biome id to biome, worked out on first use (see lookUpBiomes). */
+    private final Supplier<PlanBiomes> biomes;
+
+    /** The plan's biomes as registry entries, and plains for any id that isn't a known biome. */
+    private record PlanBiomes(Map<String, Holder<Biome>> byId, Holder<Biome> fallback) {}
 
     public DominionBiomeSource(HolderLookup.RegistryLookup<Biome> biomeLookup, Settings settings) {
         this.biomeLookup = biomeLookup;
         Resolved r = settings.resolve();
         this.settings = r.settings();
         this.config = r.config();
-        this.fallback = biomeLookup.getOrThrow(Biomes.PLAINS);
+        this.biomes = Suppliers.memoize(this::lookUpBiomes);
+    }
+
+    /**
+     * Looks the plan's biomes up in the biome registry. Not in the constructor: since 26.x the game loads every
+     * data-pack registry at the same time, so while the world preset is being read the biome registry is still
+     * filling up and about half the biomes aren't in it yet. Read then, those biomes came out as plains (oceans
+     * and rivers included, so villages spawned on deep ocean). By the first real use, loading has finished.
+     */
+    private PlanBiomes lookUpBiomes() {
+        Map<String, Holder<Biome>> byId = new HashMap<>();
         for (String id : ContinentPlan.possibleBiomes(config)) {
             Optional<? extends Holder<Biome>> h = biomeLookup.get(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
             if (h.isPresent()) {
@@ -125,6 +140,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 Dominion.LOGGER.warn("Dominion world settings name unknown biome {}; plains used there", id);
             }
         }
+        return new PlanBiomes(Map.copyOf(byId), biomeLookup.getOrThrow(Biomes.PLAINS));
     }
 
     /** The same biome registry with new settings, for the Create World screen. */
@@ -146,11 +162,12 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
 
     /** The biome for a plan biome id; plains if the id isn't a known biome. */
     public Holder<Biome> holder(String id) {
-        return byId.getOrDefault(id, fallback);
+        PlanBiomes b = biomes.get();
+        return b.byId().getOrDefault(id, b.fallback());
     }
 
     public boolean contains(String id) {
-        return byId.containsKey(id);
+        return biomes.get().byId().containsKey(id);
     }
 
     @Override
@@ -160,7 +177,8 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.concat(Stream.of(fallback), byId.values().stream()).distinct();
+        PlanBiomes b = biomes.get();
+        return Stream.concat(Stream.of(b.fallback()), b.byId().values().stream()).distinct();
     }
 
     @Override
@@ -173,7 +191,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
         ContinentPlan plan = ActivePlan.get();
         if (plan == null) {
-            return fallback;
+            return biomes.get().fallback();
         }
         return holder(plan.biomeAt((quartX << 2) + 2, (quartZ << 2) + 2));
     }
@@ -182,7 +200,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     public Holder<Biome> biome(Climate.Sampler sampler, int qx, int qy, int qz) {
         ContinentPlan plan = ActivePlan.get();
         if (plan == null) {
-            return fallback;
+            return biomes.get().fallback();
         }
         String id = biomeId(plan, sampler.sample(qx, qy, qz), qx, qy, qz);
         return holder(id);
