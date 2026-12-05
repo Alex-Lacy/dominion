@@ -66,23 +66,55 @@ public final class KeeperConfig {
             .defineInRange("arrivalSeconds", 10, 0, 600);
 
     public static final ModConfigSpec.DoubleValue SEA_HEALTH = BUILDER
-            .comment("Health of the first keeper (a wither has 300). Past 1000 it takes a share of each hit instead, to the same effect.")
-            .defineInRange("health", 1000.0, 1.0, 1000000.0);
+            .comment("Health of the first keeper with one fighter (a wither has 300, Abaddon 800). Past 1000 it takes a share of each hit",
+                    "instead, to the same effect.")
+            .defineInRange("health", 800.0, 1.0, 1000000.0);
 
     public static final ModConfigSpec.DoubleValue SEA_ARMOR = BUILDER
             .comment("Armour (not doubled).")
             .defineInRange("armor", 12.0, 0.0, 30.0);
 
     public static final ModConfigSpec.DoubleValue SEA_RAM = BUILDER
-            .comment("Damage of one ram, before doubling.")
+            .comment("Base damage: the first keeper's ram. Every attack scales from it (fluke slam 14, breach 20, song ring 7 at 16).",
+                    "Keeper damage ignores armour points but not Protection.")
             .defineInRange("ramDamage", 16.0, 0.0, 10000.0);
+
+    public static final ModConfigSpec.DoubleValue SEA_FIGHTER_SHARE = BUILDER
+            .comment("Health added for each fighter after the first, as a share of its health (0.5: +50% each, up to 4 fighters).",
+                    "A fighter is a player it hunts or who has hurt it, within 96 blocks.")
+            .defineInRange("fighterHealthShare", 0.5, 0.0, 10.0);
+
+    public static final ModConfigSpec.IntValue SEA_ENRAGE = BUILDER
+            .comment("Minutes into a fight before it enrages: attacks twice as often, each x1.25 (0 = never).")
+            .defineInRange("enrageMinutes", 10, 0, 600);
+
+    public static final ModConfigSpec.DoubleValue SEA_MAX_HIT = BUILDER
+            .comment("Biggest blow it takes, before its multipliers, and the most it deals in one hit.")
+            .defineInRange("maxHit", 40.0, 1.0, 100000.0);
+
+    public static final ModConfigSpec.DoubleValue SEA_ELDER_HEALTH = BUILDER
+            .comment("The Elder (the first doubling): health multiplier.")
+            .defineInRange("elderHealth", 1.2, 0.1, 100.0);
+
+    public static final ModConfigSpec.DoubleValue SEA_ELDER_DAMAGE = BUILDER
+            .comment("The Elder: damage multiplier.")
+            .defineInRange("elderDamage", 1.1, 0.1, 100.0);
+
+    public static final ModConfigSpec.DoubleValue SEA_TIER_SCALE = BUILDER
+            .comment("Each doubling past the Elder multiplies health and damage by this (1.41421 = the square root of 2).")
+            .defineInRange("tierScale", 1.41421, 1.0, 10.0);
+
+    public static final ModConfigSpec.IntValue SEA_SONG_GROUND = BUILDER
+            .comment("Seconds a flier hit by a song ring can't fly or glide.")
+            .defineInRange("songGroundSeconds", 5, 0, 600);
 
     public static final ModConfigSpec.IntValue SEA_COOLDOWN = BUILDER
             .comment("Minutes after one is killed before another can come.")
             .defineInRange("cooldownMinutes", 20, 0, 10080);
 
     public static final ModConfigSpec.IntValue SEA_KILLS_PER_DOUBLING = BUILDER
-            .comment("Every this many kills, the next keeper's health, damage and loot double, stacking (0 = never).")
+            .comment("Every this many kills, the next keeper doubles (0 = never): its loot doubles, and its health and damage grow",
+                    "by elderHealth/elderDamage for the first doubling and tierScale for each after.")
             .defineInRange("killsPerDoubling", 3, 0, 1000);
 
     public static final ModConfigSpec.IntValue SEA_MAX_DOUBLINGS = BUILDER

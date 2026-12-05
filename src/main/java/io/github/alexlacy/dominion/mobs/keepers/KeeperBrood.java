@@ -116,7 +116,7 @@ public class KeeperBrood extends Monster {
         if (!getBoundingBox().expandTowards(getDeltaMovement().scale(-1)).inflate(0.4).intersects(prey.getBoundingBox())) return;
         lastBite = now;
         float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
-        if (prey.hurtServer(level, damageSources().mobAttack(this), dmg)) {
+        if (prey.hurtServer(level, KeeperOfTheSea.keeperDamage(level, this), dmg)) {
             Vec3 v = getDeltaMovement();
             Vec3 flat = new Vec3(v.x, 0, v.z);
             if (flat.lengthSqr() > 1e-4) flat = flat.normalize().scale(0.6);

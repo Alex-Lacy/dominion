@@ -149,5 +149,13 @@
   "item.dominion.vine_zombie_spawn_egg": "Vine Zombie Spawn Egg",
   "itemGroup.dominion": "Dominion",
   "item.dominion.pale_hide": "Pale Hide",
-  "item.dominion.sounding_boots": "Sounding Boots"
+  "item.dominion.sounding_boots": "Sounding Boots",
+  "death.attack.dominion.keeper": "%1$s was taken by the Keeper of the Sea",
+  "death.attack.dominion.keeper.player": "%1$s was taken by the Keeper of the Sea while fighting %2$s",
+  "entity.dominion.keeper_of_the_sea.hunt": "%s: The Hunt",
+  "entity.dominion.keeper_of_the_sea.song": "%s: The Song",
+  "entity.dominion.keeper_of_the_sea.sounding": "%s: Sounding",
+  "entity.dominion.keeper_of_the_sea.enraged": "%s (enraged)",
+  "message.dominion.keeper_grounds": "The Keeper's song drags you out of the sky.",
+  "message.dominion.keeper_swallowed": "Swallowed! Strike from inside to be spat out."
 }
