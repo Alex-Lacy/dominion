@@ -95,7 +95,7 @@ biome minecraft:snowy_taiga frozen land 1.0 minecraft:spruce_log,minecraft:potat
 biome minecraft:grove frozen land 0.9 minecraft:spruce_log,minecraft:snow_block,minecraft:snowball,minecraft:potato
 biome minecraft:snowy_slopes frozen land 0.9 minecraft:snow_block,minecraft:lapis_lazuli,minecraft:lapis_block,minecraft:snowball,minecraft:calcite
 biome minecraft:frozen_peaks frozen land 1.0 minecraft:snow_block,minecraft:snowball,minecraft:emerald
-biome minecraft:jagged_peaks frozen land 1.0 minecraft:snow_block,minecraft:raw_gold,minecraft:gold_ingot,minecraft:gold_block,minecraft:emerald,minecraft:snowball,minecraft:goat_milk_bucket
+biome minecraft:jagged_peaks frozen land 1.0 minecraft:snow_block,minecraft:raw_gold,minecraft:gold_ingot,minecraft:gold_block,minecraft:emerald,minecraft:snowball,minecraft:rabbit_hide
 biome minecraft:taiga boreal land 1.0 minecraft:spruce_log,minecraft:sweet_berries,minecraft:potato,minecraft:wheat,minecraft:leather,minecraft:coal,minecraft:coal_block
 biome minecraft:old_growth_pine_taiga boreal land 1.0 minecraft:spruce_log,minecraft:podzol,minecraft:sweet_berries,minecraft:coal,minecraft:coal_block
 biome minecraft:old_growth_spruce_taiga boreal land 1.0 minecraft:spruce_log,minecraft:podzol,minecraft:brown_mushroom,minecraft:sweet_berries
@@ -113,7 +113,7 @@ biome minecraft:dark_forest temperate land 1.0 minecraft:dark_oak_log,minecraft:
 biome minecraft:pale_garden temperate land 1.0 minecraft:pale_oak_log,minecraft:resin_clump,minecraft:moss_block
 biome minecraft:meadow temperate land 1.0 minecraft:oak_log,minecraft:birch_log,minecraft:honeycomb,minecraft:honey_bottle,minecraft:wheat
 biome minecraft:cherry_grove temperate land 1.0 minecraft:cherry_log,minecraft:pink_petals,minecraft:honeycomb,minecraft:honey_bottle
-biome minecraft:stony_peaks temperate land 1.0 minecraft:calcite,minecraft:emerald,minecraft:raw_copper,minecraft:copper_block,minecraft:goat_milk_bucket,minecraft:white_wool
+biome minecraft:stony_peaks temperate land 1.0 minecraft:calcite,minecraft:emerald,minecraft:raw_copper,minecraft:copper_block,minecraft:feather,minecraft:white_wool
 biome minecraft:jungle wet land 1.0 minecraft:jungle_log,minecraft:cocoa_beans,minecraft:melon,minecraft:lapis_lazuli,minecraft:lapis_block
 biome minecraft:sparse_jungle wet land 1.0 minecraft:jungle_log,minecraft:cocoa_beans,minecraft:melon,minecraft:feather
 biome minecraft:bamboo_jungle wet land 1.0 minecraft:bamboo_block,minecraft:jungle_log,minecraft:cocoa_beans,minecraft:diamond,minecraft:diamond_block
