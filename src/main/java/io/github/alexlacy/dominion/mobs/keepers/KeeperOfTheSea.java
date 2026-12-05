@@ -80,7 +80,7 @@ public class KeeperOfTheSea extends Monster {
     // ---- Tuning (raw damage at the default 16 base; every attack scales with ramDamage) ----
     /** Blocks per tick. */
     static final double CRUISE = 0.9, CHARGE = 2.1, CIRCLE_RADIUS = 34;
-    static final float RAM = 16, FLUKE_SLAM = 14, BREACH_HIT = 20, CRASH = 9, THRASH = 3, SONG_RING = 7, UNDERTOW_HIT = 3, DEEP_BREACH = 18,
+    static final float RAM_HIT = 16, FLUKE_SLAM = 14, BREACH_HIT = 20, CRASH = 9, THRASH = 3, SONG_RING = 7, UNDERTOW_HIT = 3, DEEP_BREACH = 18,
             SWALLOWED = 4, BASE_BROOD_BITE = 5;
     static final float SONG_AT = 0.6f, SOUNDING_AT = 0.25f, SECOND_BROOD_AT = 0.4f;
     static final float WALLOW_TAKEN = 1.5f, BACK_TAKEN = 1.25f, GUARD_TAKEN = 0.5f, SWALLOWED_HITS = 2f;
@@ -252,7 +252,7 @@ public class KeeperOfTheSea extends Monster {
         double[] tier = tierMultipliers(this.strength, cfg(KeeperConfig.SEA_ELDER_HEALTH::getAsDouble, 1.2),
                 cfg(KeeperConfig.SEA_ELDER_DAMAGE::getAsDouble, 1.1), cfg(KeeperConfig.SEA_TIER_SCALE::getAsDouble, 1.41421));
         this.tierHealth = Math.min(1_000_000.0, health * tier[0]);
-        this.damageScale = (float) (baseDamage / RAM * tier[1]);
+        this.damageScale = (float) (baseDamage / RAM_HIT * tier[1]);
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(Math.min(tierHealth, 1000.0));
         var ar = getAttribute(Attributes.ARMOR);
@@ -706,7 +706,7 @@ public class KeeperOfTheSea extends Monster {
             Long last = lastRam.get(e.getId());
             if (last != null && now - last < 20) continue;
             lastRam.put(e.getId(), now);
-            if (strike(level, living, RAM)) {
+            if (strike(level, living, RAM_HIT)) {
                 Vec3 push = getDeltaMovement().lengthSqr() < 1e-4 ? living.position().subtract(position()) : getDeltaMovement();
                 Vec3 flat = new Vec3(push.x, 0, push.z).normalize();
                 living.push(flat.x * 2.4, 0.6, flat.z * 2.4);
@@ -1207,7 +1207,7 @@ public class KeeperOfTheSea extends Monster {
 
     private void looseBroodPair(ServerLevel level) {
         if (!(getTarget() instanceof LivingEntity prey)) return;
-        double bite = BASE_BROOD_BITE * cfg(KeeperConfig.SEA_RAM::getAsDouble, RAM) / RAM;
+        double bite = BASE_BROOD_BITE * cfg(KeeperConfig.SEA_RAM::getAsDouble, RAM_HIT) / RAM_HIT;
         for (int i = 0; i < 2; i++) looseBrood(level, prey, bite);
     }
 

@@ -25,9 +25,11 @@ final class SeaKeeperGameTests {
         return k;
     }
 
-    /** One magic hit (no attacker, no armour) of amount; returns the health it took. */
+    /**
+     * One magic hit (no attacker, no armour) of amount; returns the health it took. Each test hits a keeper once
+     * before its hurt cooldown would swallow a second blow, or uses a fresh keeper.
+     */
     private static float hit(GameTestHelper helper, KeeperOfTheSea k, float amount) {
-        k.invulnerableTime = 0;
         float before = k.getHealth();
         k.hurtServer(helper.getLevel(), k.damageSources().magic(), amount);
         return before - k.getHealth();
@@ -79,9 +81,9 @@ final class SeaKeeperGameTests {
 
     /** Health grows by half for each fighter after the first: two fighters, 1200 health, each hit takes two thirds. */
     static void fighters(GameTestHelper helper) {
-        KeeperOfTheSea k = keeper(helper, 1);
+        KeeperOfTheSea k = keeper(helper, 1), alone = keeper(helper, 1);
         try {
-            DominionGameTests.check(helper, near(hit(helper, k, 10), 10), "one fighter: a 10 hit didn't take 10");
+            DominionGameTests.check(helper, near(hit(helper, alone, 10), 10), "one fighter: a 10 hit didn't take 10");
             k.noteFighter(UUID.randomUUID());
             k.noteFighter(UUID.randomUUID());
             DominionGameTests.check(helper, k.fighterCount() == 2, "fighters " + k.fighterCount());
@@ -92,6 +94,7 @@ final class SeaKeeperGameTests {
             DominionGameTests.check(helper, k.fighterCount() == 4, "fighters capped at 4, was " + k.fighterCount());
         } finally {
             k.discard();
+            alone.discard();
         }
         helper.succeed();
     }
@@ -143,34 +146,33 @@ final class SeaKeeperGameTests {
 
     /** It takes x1.5 while it wallows, and x1.25 on the harpoon scars (the back, open while it spouts). */
     static void openings(GameTestHelper helper) {
-        KeeperOfTheSea k = keeper(helper, 1);
+        KeeperOfTheSea wallowing = keeper(helper, 1), spouting = keeper(helper, 1), under = keeper(helper, 1);
         try {
-            k.forceAction(KeeperOfTheSea.WALLOW);
-            float took = hit(helper, k, 10);
+            wallowing.forceAction(KeeperOfTheSea.WALLOW);
+            float took = hit(helper, wallowing, 10);
             DominionGameTests.check(helper, Math.abs(took - 15) < 0.05, "wallowing, a 10 hit took " + took + ", not 15");
-            k.forceAction(KeeperOfTheSea.SPOUT);
-            var back = k.getParts()[3];
-            k.invulnerableTime = 0;
-            float before = k.getHealth();
-            back.hurtServer(helper.getLevel(), k.damageSources().magic(), 10);
-            took = before - k.getHealth();
+            spouting.forceAction(KeeperOfTheSea.SPOUT);
+            float before = spouting.getHealth();
+            spouting.getParts()[3].hurtServer(helper.getLevel(), spouting.damageSources().magic(), 10);
+            took = before - spouting.getHealth();
             DominionGameTests.check(helper, Math.abs(took - 12.5) < 0.05, "a 10 hit on the back took " + took + ", not 12.5");
-            k.forceAction(KeeperOfTheSea.CIRCLE);
-            k.invulnerableTime = 0;
-            before = k.getHealth();
-            boolean hurt = back.hurtServer(helper.getLevel(), k.damageSources().magic(), 10);
-            DominionGameTests.check(helper, !hurt && k.getHealth() == before, "the back was hit while it was under water");
+            under.forceAction(KeeperOfTheSea.CIRCLE);
+            before = under.getHealth();
+            boolean hurt = under.getParts()[3].hurtServer(helper.getLevel(), under.damageSources().magic(), 10);
+            DominionGameTests.check(helper, !hurt && under.getHealth() == before, "the back was hit while it was under water");
         } finally {
-            k.discard();
+            wallowing.discard();
+            spouting.discard();
+            under.discard();
         }
         helper.succeed();
     }
 
     /** The Elder's Brood Guard: with two brood about, it takes half damage. */
     static void broodGuard(GameTestHelper helper) {
-        KeeperOfTheSea k = keeper(helper, 2);
+        KeeperOfTheSea k = keeper(helper, 2), bare = keeper(helper, 2);
         try {
-            DominionGameTests.check(helper, near(hit(helper, k, 10), 10), "no brood: a 10 hit didn't take 10");
+            DominionGameTests.check(helper, near(hit(helper, bare, 10), 10), "no brood: a 10 hit didn't take 10");
             Player p = helper.makeMockPlayer(GameType.SURVIVAL);
             k.looseBrood(helper.getLevel(), p, 7);
             k.looseBrood(helper.getLevel(), p, 7);
@@ -179,6 +181,7 @@ final class SeaKeeperGameTests {
             DominionGameTests.check(helper, Math.abs(took - 5) < 0.05, "guarded, a 10 hit took " + took + ", not 5");
         } finally {
             k.discard();
+            bare.discard();
         }
         helper.succeed();
     }
@@ -190,7 +193,6 @@ final class SeaKeeperGameTests {
             Player p = helper.makeMockPlayer(GameType.SURVIVAL);
             p.setPos(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
             k.swallow(p);
-            k.invulnerableTime = 0;
             float before = k.getHealth();
             k.hurtServer(helper.getLevel(), k.damageSources().playerAttack(p), 10);
             float took = before - k.getHealth();
