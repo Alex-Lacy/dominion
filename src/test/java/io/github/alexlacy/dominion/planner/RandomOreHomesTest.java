@@ -138,6 +138,18 @@ class RandomOreHomesTest {
         }
     }
 
+    @Test
+    void everyLandBiomeKeepsThreeTributeGoodsWithoutItsOre() throws Exception {
+        // A random world may give a biome none of the ores its static list names: it must still have three goods
+        // to ask for, or its claim prices cycle between two items.
+        Map<String, List<String>> none = new LinkedHashMap<>();
+        for (OreVeinType t : DefaultPreset.VEINS) none.put(t.name(), List.of());
+        Economy bare = ClaimSurveyTest.economy().withOreTributes(none);
+        for (Economy.Biome b : bare.biomes().values()) {
+            if (b.kind().equals("land")) assertTrue(b.tribute().size() >= 3, b.id() + " has only " + b.tribute() + " without its ore");
+        }
+    }
+
     /** No claim asks for an ore's goods from a biome without a vein of that ore, and every biome still has goods to ask. */
     static void tributesFollowVeins(ContinentPlan plan, Economy economy, String where) {
         Map<String, List<String>> veins = new LinkedHashMap<>();
