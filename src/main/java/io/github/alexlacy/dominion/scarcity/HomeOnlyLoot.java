@@ -61,9 +61,10 @@ public final class HomeOnlyLoot extends LootModifier {
     }
 
     /**
-     * Homed items from a mob's death loot: ingots and blocks of an ore whose nuggets exist go (gold ingots from
-     * zombified piglins: nuggets only); everything else homed is cut to homedMobDropRate, rounded at random
-     * (an iron golem's 3 to 5 ingots become 1 to 3 at the default half).
+     * Homed items from a mob's death loot: gold ingots and blocks go (zombified piglins: nuggets only); finite
+     * world resources (ore goods such as iron, and the economy's finite items) are cut to homedMobDropRate,
+     * rounded at random (an iron golem's 3 to 5 ingots become 1 to 3 at the default half). Renewable homed
+     * goods (carrots and potatoes from zombies, slime balls, ink sacs) drop as in vanilla: they can be farmed anyway.
      */
     public static void thinMobDrops(List<ItemStack> loot, net.minecraft.util.RandomSource random) {
         double rate = io.github.alexlacy.dominion.DominionConfig.HOMED_MOB_DROP_RATE.getAsDouble();
@@ -71,12 +72,18 @@ public final class HomeOnlyLoot extends LootModifier {
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             if (GrowthRules.scarcity().itemHomes(id) == null) return false;
             if (id.equals("minecraft:gold_ingot") || id.equals("minecraft:gold_block")) return true;
+            if (!finite(id)) return false;
             double want = stack.getCount() * rate;
             int n = (int) want + (random.nextDouble() < want - (int) want ? 1 : 0);
             if (n <= 0) return true;
             stack.setCount(n);
             return false;
         });
+    }
+
+    /** A finite world resource: an ore's goods, or an item the economy marks finite. */
+    static boolean finite(String id) {
+        return GrowthRules.scarcity().isOre(id) || io.github.alexlacy.dominion.claims.Claims.economy().finite(id);
     }
 
     /** Removes homed items that aren't at home here. Returns how many stacks went. */

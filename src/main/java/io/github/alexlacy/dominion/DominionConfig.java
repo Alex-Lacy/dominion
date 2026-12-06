@@ -134,7 +134,8 @@ public final class DominionConfig {
             .defineInRange("villagerHousedDiscountCap", 10, 0, 90);
 
     public static final ModConfigSpec.DoubleValue HOMED_MOB_DROP_RATE = BUILDER
-            .comment("Share of homed goods a mob still drops when killed at their home (iron from golems, slime balls, redstone from witches). Gold ingots from mobs are always removed: nuggets only. 1 = vanilla.")
+            .comment("Share of finite homed goods (ore: iron from golems, redstone from witches) a mob still drops when killed at their home.",
+                    "Renewable homed goods (carrots, potatoes, slime balls) always drop as in vanilla. Gold ingots from mobs are always removed: nuggets only. 1 = vanilla.")
             .defineInRange("homedMobDropRate", 0.5, 0.0, 1.0);
 
     public static final ModConfigSpec.BooleanValue OPEN_SEA_CLAIMS = BUILDER
