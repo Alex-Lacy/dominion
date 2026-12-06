@@ -139,35 +139,70 @@ public final class BorderRenderer {
         }
     }
 
-    /** Cell borders with F3+G: how far out they're drawn (in cells) and how far above and below the eye. */
+    /** Claim cells with F3+G: how far out they're drawn (in cells) and how far above and below the eye. */
     private static final int CELL_GRID_CELLS = 2, CELL_GRID_HALF_HEIGHT = 40;
 
-    /** Is F3+G (chunk borders) on? Then the claim cells' borders show too, as dark see-through walls. */
+    /** Is F3+G (chunk borders) on? Then the claim cells and claim borders show too. */
     static boolean cellGrid() {
         var mc = Minecraft.getInstance();
         return mc.debugEntries != null && mc.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.CHUNK_BORDERS);
     }
 
-    /** The claim cell grid around the camera, with F3+G: a dark see-through wall on every cell edge nearby. */
+    /** Half the width of an F3+G line, in blocks; and the spacing of a claim border's grid lines. */
+    private static final float GRID_LINE = 0.04f;
+    private static final int GRID_STEP = 4;
+
+    /**
+     * With F3+G, in the style of the chunk borders: thin lines, nothing filled in, so nothing darkens with
+     * distance. A white post at every claim cell corner nearby marks the cell grid; where land changes hands (an
+     * owned cell next to wilderness or someone else's), the edge gets a grid of lines every 4 blocks in the
+     * owner's colour, on the owner's side.
+     */
     private static void submitCellGrid(SubmitCustomGeometryEvent event, Level level, TerritoryPayload t, Vec3 cam) {
         int cb = t.cellBlocks();
         if (cb <= 0) return;
-        double reach = CELL_GRID_CELLS * cb;
+        if (t != seen) index(t);
+        Map<CellPos, TerritoryPayload.Area> lookup = cells;
         float y0 = (float) Math.max(level.getMinY(), cam.y - CELL_GRID_HALF_HEIGHT), y1 = (float) Math.min(level.getMaxY(), cam.y + CELL_GRID_HALF_HEIGHT);
-        int kx0 = (int) Math.floor((cam.x - reach) / cb) + 1, kx1 = (int) Math.floor((cam.x + reach) / cb);
-        int kz0 = (int) Math.floor((cam.z - reach) / cb) + 1, kz1 = (int) Math.floor((cam.z + reach) / cb);
-        float xa = (float) (Math.floor((cam.x - reach) / cb) * cb), xb = (float) ((Math.floor((cam.x + reach) / cb) + 1) * cb);
-        float za = (float) (Math.floor((cam.z - reach) / cb) * cb), zb = (float) ((Math.floor((cam.z + reach) / cb) + 1) * cb);
+        int cx = Math.floorDiv((int) Math.floor(cam.x), cb), cz = Math.floorDiv((int) Math.floor(cam.z), cb);
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
         boolean shaders = shadersOn();
         TRIANGLES = shaders;
         var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
+        int n = CELL_GRID_CELLS;
         event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
-            // Walls across x (lines of constant x), then across z; dark, about a third opaque, the same top to bottom.
-            for (int k = kx0; k <= kx1; k++) quad(pose, vc, 0, k * cb, za, zb, y0, y1, 10, 10, 14, 90, 90);
-            for (int k = kz0; k <= kz1; k++) quad(pose, vc, 1, k * cb, xa, xb, y0, y1, 10, 10, 14, 90, 90);
+            // Cell corners: a thin white post each (two crossed strips, so it shows from any side).
+            for (int i = cx - n; i <= cx + n + 1; i++) {
+                for (int k = cz - n; k <= cz + n + 1; k++) {
+                    float x = i * cb, z = k * cb;
+                    quad(pose, vc, 0, x, z - GRID_LINE * 2, z + GRID_LINE * 2, y0, y1, 255, 255, 255, 200, 200);
+                    quad(pose, vc, 1, z, x - GRID_LINE * 2, x + GRID_LINE * 2, y0, y1, 255, 255, 255, 200, 200);
+                }
+            }
+            // Claim borders: each cell edge whose sides have different owners, lined on each owned side.
+            for (int i = cx - n; i <= cx + n; i++) {
+                for (int k = cz - n; k <= cz + n; k++) {
+                    var here = lookup.get(new CellPos(i, k));
+                    if (here == null) continue;
+                    int r = (here.rgb() >> 16) & 0xFF, g = (here.rgb() >> 8) & 0xFF, b = here.rgb() & 0xFF;
+                    // West, east, north, south edges: axis, the edge's line, which way is inside, the neighbour.
+                    int[][] sides = {{0, i * cb, 1, i - 1, k}, {0, (i + 1) * cb, -1, i + 1, k}, {1, k * cb, 1, i, k - 1}, {1, (k + 1) * cb, -1, i, k + 1}};
+                    for (int[] sd : sides) {
+                        var there = lookup.get(new CellPos(sd[3], sd[4]));
+                        if (there != null && there.owner().equals(here.owner())) continue;
+                        float line = sd[1] + sd[2] * 0.05f;
+                        float a0 = sd[0] == 0 ? k * cb : i * cb, a1 = a0 + cb;
+                        for (int s2 = 0; s2 <= cb; s2 += GRID_STEP) {
+                            quad(pose, vc, sd[0], line, a0 + s2 - GRID_LINE, a0 + s2 + GRID_LINE, y0, y1, r, g, b, 230, 230);
+                        }
+                        for (float y = (float) Math.ceil(y0 / GRID_STEP) * GRID_STEP; y <= y1; y += GRID_STEP) {
+                            quad(pose, vc, sd[0], line, a0, a1, y - GRID_LINE, y + GRID_LINE, r, g, b, 230, 230);
+                        }
+                    }
+                }
+            }
         });
         poses.popPose();
     }
