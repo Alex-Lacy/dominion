@@ -47,6 +47,17 @@ public final class ProtectionEvents {
     private static final java.util.Map<java.util.UUID, Long> CREATIVE_NOTE = new java.util.HashMap<>();
 
     static void onBreak(BreakBlockEvent event) {
+        // An Unstuck Block: its placer and the land's owner may break it, anywhere; nobody else, anywhere.
+        if (event.getLevel().getBlockState(event.getPos()).is(io.github.alexlacy.dominion.claims.ClaimEvents.UNSTUCK_BLOCK.get())) {
+            if (!io.github.alexlacy.dominion.claims.Unstuck.mayBreak(event.getLevel(), event.getPos(), event.getPlayer())) {
+                event.setNotifyClient(true);
+                event.setCanceled(true);
+                if (event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p) {
+                    p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Only whoever placed this Unstuck Block, or the land's owner, can break it. It crumbles soon.").withStyle(net.minecraft.ChatFormatting.RED));
+                }
+            }
+            return;
+        }
         var be = event.getLevel().getBlockEntity(event.getPos());
         if ((be instanceof io.github.alexlacy.dominion.claims.TradingPostBlockEntity post && post.open())
                 || (be instanceof io.github.alexlacy.dominion.claims.TreatyTableBlockEntity table && table.open())) {
@@ -90,6 +101,9 @@ public final class ProtectionEvents {
     }
 
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        // Unstuck Blocks have their own rules (checked as they're placed) and go into anyone's land; in the
+        // wilderness they aren't player-placed blocks: they crumble on their own.
+        if (event.getPlacedBlock().is(io.github.alexlacy.dominion.claims.ClaimEvents.UNSTUCK_BLOCK.get())) return;
         // A bed (or any block placed in several parts) can't put a part over the border into land its placer may not build in.
         if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
             for (var part : multi.getReplacedBlockSnapshots()) {
@@ -307,6 +321,13 @@ public final class ProtectionEvents {
     /** Chests, doors, buttons, beds and the like in someone else's land. */
     static void onUseBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         var held = event.getItemStack().getItem();
+        // Unstuck Blocks may be set against anything in someone's land (the block's own rules decide), but the
+        // block clicked isn't used: holding them opens no door or chest that the land's rules would keep shut.
+        if (held == io.github.alexlacy.dominion.claims.ClaimEvents.UNSTUCK_ITEM.get()
+                && !Territory.canUse(event.getLevel(), event.getPos(), event.getEntity())) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
+            return;
+        }
         // Flint and steel and fire charges light the space in front of the block clicked.
         boolean lights = held instanceof net.minecraft.world.item.FlintAndSteelItem || held instanceof net.minecraft.world.item.FireChargeItem;
         if (!Territory.canUse(event.getLevel(), event.getPos(), event.getEntity())

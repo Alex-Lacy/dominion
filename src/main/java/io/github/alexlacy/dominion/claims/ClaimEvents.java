@@ -56,6 +56,14 @@ public final class ClaimEvents {
             BLOCKS.registerBlock("market_board", TradeLog.BoardBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.WOOD)
                     .strength(2.0f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> MARKET_BOARD_ITEM = ITEMS.registerSimpleBlockItem("market_board", MARKET_BOARD);
+    /** /unstuck's temporary climbing block: crumbles after a few minutes, drops nothing, can't be moved or blasted into a shield. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<UnstuckBlock> UNSTUCK_BLOCK =
+            BLOCKS.registerBlock("unstuck_block", UnstuckBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_GRAY)
+                    .strength(0.5f, 0.0f).sound(net.minecraft.world.level.block.SoundType.STONE).noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .isRedstoneConductor((st, l, pos) -> false).isValidSpawn((st, l, pos, type) -> false));
+    public static final DeferredItem<UnstuckItem> UNSTUCK_ITEM =
+            ITEMS.registerItem("unstuck_block", p -> new UnstuckItem(UNSTUCK_BLOCK.get(), p), p -> p.useBlockDescriptionPrefix());
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Dominion.MODID);
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<ClaimTableBlockEntity>> CLAIM_TABLE_ENTITY =
@@ -66,6 +74,8 @@ public final class ClaimEvents {
             BLOCK_ENTITIES.register("treaty_table", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(TreatyTableBlockEntity::new, TREATY_TABLE.get()));
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<io.github.alexlacy.dominion.siege.SiegeCampBlockEntity>> SIEGE_CAMP_ENTITY =
             BLOCK_ENTITIES.register("siege_camp", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(io.github.alexlacy.dominion.siege.SiegeCampBlockEntity::new, SIEGE_CAMP.get()));
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<UnstuckBlockEntity>> UNSTUCK_ENTITY =
+            BLOCK_ENTITIES.register("unstuck_block", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(UnstuckBlockEntity::new, UNSTUCK_BLOCK.get()));
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(net.minecraft.core.registries.Registries.MENU, Dominion.MODID);
     public static final java.util.function.Supplier<net.minecraft.world.inventory.MenuType<TradingPostMenu>> TRADING_POST_MENU =
             MENUS.register("trading_post", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(TradingPostMenu::new));
@@ -97,6 +107,7 @@ public final class ClaimEvents {
             START_MAP_DUE.clear();
         });
         gameBus.addListener(ClaimCommands::register);
+        gameBus.addListener(Unstuck::register);
         gameBus.addListener(DeedItem::onDeath);
         gameBus.addListener(Deeds::onLeave);
         gameBus.addListener(Deeds::onJoin);
@@ -142,6 +153,7 @@ public final class ClaimEvents {
         TerritorySync.tick(server);
         DowsingRodItem.tick(server);
         ClaimTable.tick(server);
+        Unstuck.tick(server); // in every world, Dominion or not
         if (Claims.session() == null) return;
         // A new player's start map opens a few seconds after they join, once their client has the world on screen.
         if (!START_MAP_DUE.isEmpty()) {

@@ -157,5 +157,6 @@
   "entity.dominion.keeper_of_the_sea.sounding": "%s: Sounding",
   "entity.dominion.keeper_of_the_sea.enraged": "%s (enraged)",
   "message.dominion.keeper_grounds": "The Keeper's song drags you out of the sky.",
-  "message.dominion.keeper_swallowed": "Swallowed! Strike from inside to be spat out."
+  "message.dominion.keeper_swallowed": "Swallowed! Strike from inside to be spat out.",
+  "block.dominion.unstuck_block": "Unstuck Block"
 }

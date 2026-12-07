@@ -83,6 +83,12 @@ public final class DominionGameTests {
         add(event, env, "loot_keeper_stacks_and_trident", LootGameTests::keeperStacksAndTrident);
         add(event, env, "world_type_knows_every_plan_biome", WorldgenGameTests::presetKnowsEveryPlanBiome);
         add(event, env, "world_type_reads_biomes_after_loading", WorldgenGameTests::biomesReadAfterLoading);
+        add(event, env, "unstuck_cooldown", UnstuckGameTests::cooldown);
+        add(event, env, "unstuck_stacks_expire", UnstuckGameTests::stacksExpire);
+        add(event, env, "unstuck_block_crumbles", UnstuckGameTests::blockCrumbles);
+        add(event, env, "unstuck_placement_rules", UnstuckGameTests::placementRules);
+        add(event, env, "unstuck_in_someone_elses_land", UnstuckGameTests::inSomeoneElsesLand);
+        add(event, env, "unstuck_not_storable_open_to_all", UnstuckGameTests::notStorableAndOpenToAll);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -247,7 +253,7 @@ public final class DominionGameTests {
     // ------------------------------------------------------------------ helpers
 
     /** Turns protection on, claims the cells under the test area for a random owner, runs the body, then cleans up. */
-    private static void withClaim(GameTestHelper helper, Consumer<UUID> body) {
+    static void withClaim(GameTestHelper helper, Consumer<UUID> body) {
         boolean before = DominionConfig.ENFORCE_PROTECTION.getAsBoolean();
         DominionConfig.ENFORCE_PROTECTION.set(true);
         UUID owner = UUID.randomUUID();
@@ -260,7 +266,7 @@ public final class DominionGameTests {
         }
     }
 
-    private static void claimAround(GameTestHelper helper, UUID owner) {
+    static void claimAround(GameTestHelper helper, UUID owner) {
         for (int x = -4; x <= 6; x++) {
             for (int z = -4; z <= 6; z++) {
                 Territory.claims().forceClaim(owner, Territory.cellAt(helper.absolutePos(new BlockPos(x, 0, z))));

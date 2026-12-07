@@ -152,6 +152,18 @@ public final class DominionConfig {
             .comment("Hours of the defender's online time a siege camp needs to take its cell.")
             .defineInRange("siegeHours", 1, 1, 48);
 
+    public static final ModConfigSpec.IntValue UNSTUCK_COOLDOWN_MINUTES = BUILDER
+            .comment("/unstuck: minutes of real time before a player may use it again (saved with the world).")
+            .defineInRange("unstuckCooldownMinutes", 120, 0, 10080);
+
+    public static final ModConfigSpec.IntValue UNSTUCK_BLOCKS = BUILDER
+            .comment("/unstuck: how many Unstuck Blocks it gives.")
+            .defineInRange("unstuckBlocks", 64, 1, 64);
+
+    public static final ModConfigSpec.IntValue UNSTUCK_LIFETIME_SECONDS = BUILDER
+            .comment("/unstuck: seconds before the stack crumbles out of the inventory, and before each placed block crumbles.")
+            .defineInRange("unstuckLifetimeSeconds", 300, 30, 3600);
+
     public static final ModConfigSpec.IntValue STARTER_DIRT = BUILDER
             .comment("Dirt a new player gets with their Founding Stone, to climb out of holes in the wilderness (where natural blocks can't be broken).")
             .defineInRange("starterDirt", 32, 0, 64);

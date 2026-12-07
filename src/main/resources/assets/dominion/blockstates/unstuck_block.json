@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "dominion:block/unstuck_block"
+    },
+    "age=1": {
+      "model": "dominion:block/unstuck_block_1"
+    },
+    "age=2": {
+      "model": "dominion:block/unstuck_block_2"
+    },
+    "age=3": {
+      "model": "dominion:block/unstuck_block_3"
+    }
+  }
+}
