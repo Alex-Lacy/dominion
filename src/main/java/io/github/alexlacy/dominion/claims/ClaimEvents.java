@@ -209,6 +209,8 @@ public final class ClaimEvents {
         s.state().markStoneGiven(p.getUUID());
         int dirt = io.github.alexlacy.dominion.DominionConfig.STARTER_DIRT.getAsInt();
         if (first && dirt > 0) p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, dirt));
+        // The dowsing rod comes with the stone, so the hunt for a home can use it (it used to come with founding).
+        if (first) Deeds.give(p, new ItemStack(DOWSING_ROD.get()));
         if (first && io.github.alexlacy.dominion.DominionConfig.START_MAP.getAsBoolean()) START_MAP_DUE.put(p.getUUID(), p.level().getServer().getTickCount() + 60);
         if (greet || first) {
             p.sendSystemMessage(Component.literal("You have a Founding Stone. Explore first: /claim tells you what grows, breeds and lies underground "

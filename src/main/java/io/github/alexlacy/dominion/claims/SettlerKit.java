@@ -9,7 +9,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * What a new territory starts with, so no start is a dead end (a desert or ice start has no trees to make a
- * crafting table from): a crafting table, a claim table, wooden tools, bread and a dowsing rod. The same for everyone; food
+ * crafting table from): a crafting table, a claim table and bread (the dowsing rod comes earlier, with the Founding Stone). The same for everyone; food
  * that lasts comes from the land (every region has a crop or animal at home there) or from trade.
  */
 public final class SettlerKit {
@@ -20,10 +20,7 @@ public final class SettlerKit {
         List<ItemStack> kit = new ArrayList<>();
         kit.add(new ItemStack(Items.CRAFTING_TABLE));
         kit.add(new ItemStack(ClaimEvents.CLAIM_TABLE_ITEM.get()));
-        kit.add(new ItemStack(Items.WOODEN_PICKAXE));
-        kit.add(new ItemStack(Items.WOODEN_AXE));
         kit.add(new ItemStack(Items.BREAD, 12));
-        kit.add(new ItemStack(ClaimEvents.DOWSING_ROD.get()));
         return kit;
     }
 
