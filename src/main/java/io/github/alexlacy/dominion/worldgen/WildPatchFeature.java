@@ -18,9 +18,8 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,7 +32,11 @@ import org.jspecify.annotations.Nullable;
  * Cocoa: pods on the jungle logs of a cocoa home whose vanilla trees carry none (bamboo jungle).
  * Only in Dominion worlds (the biome modifier is wrapped) and only where the plan is active.
  */
-public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
+public record WildPatchFeature(String patch) implements Feature {
+    /** {"type": "dominion:wild_patch", "patch": "carrot"}: carrot, potato, beetroot, sweet_berries, melon or cocoa. */
+    public static final com.mojang.serialization.MapCodec<WildPatchFeature> CODEC =
+            com.mojang.serialization.Codec.STRING.fieldOf("patch").xmap(WildPatchFeature::new, WildPatchFeature::patch);
+
     /** Patches per home region, whatever the region's size. */
     public static final double PER_REGION = 6;
 
@@ -45,18 +48,28 @@ public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
             "minecraft:old_growth_spruce_taiga", "minecraft:snowy_taiga");
     public static final Set<String> VANILLA_COCOA = Set.of("minecraft:jungle", "minecraft:sparse_jungle");
 
-    private final Kind kind;
-    private final String item;
-    private final Block block;
-    /** Homes where vanilla already places this, so the patch isn't needed there. */
-    private final Set<String> vanilla;
+    /**
+     * One kind of patch: how it is placed, the scarcity item whose homes it follows, the block, and the homes where
+     * vanilla already places it (so the patch isn't needed there).
+     */
+    record Spec(Kind kind, String item, Block block, Set<String> vanilla) {}
 
-    public WildPatchFeature(Kind kind, String item, Block block, Set<String> vanilla) {
-        super(NoneFeatureConfiguration.CODEC);
-        this.kind = kind;
-        this.item = item;
-        this.block = block;
-        this.vanilla = vanilla;
+    static Spec spec(String patch) {
+        return switch (patch) {
+            case "carrot" -> new Spec(Kind.CROP, "minecraft:carrot", Blocks.CARROTS, Set.of());
+            case "potato" -> new Spec(Kind.CROP, "minecraft:potato", Blocks.POTATOES, Set.of());
+            case "beetroot" -> new Spec(Kind.CROP, "minecraft:beetroot", Blocks.BEETROOTS, Set.of());
+            // Vanilla taigas already have berry bushes; the patches fill the other boreal homes.
+            case "sweet_berries" -> new Spec(Kind.BUSH, "minecraft:sweet_berries", Blocks.SWEET_BERRY_BUSH, VANILLA_BERRIES);
+            case "melon" -> new Spec(Kind.BLOCK, "minecraft:melon", Blocks.MELON, VANILLA_MELONS);
+            case "cocoa" -> new Spec(Kind.COCOA, "minecraft:cocoa_beans", Blocks.COCOA, VANILLA_COCOA);
+            default -> throw new IllegalArgumentException("no wild patch called " + patch);
+        };
+    }
+
+    @Override
+    public com.mojang.serialization.MapCodec<? extends Feature> codec() {
+        return CODEC;
     }
 
     private static @Nullable HomeLocator locator;
@@ -75,6 +88,7 @@ public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
     /** This feature's homes: the crop's growing homes, or the item's homes. */
     public @Nullable List<String> homes() {
         Scarcity s = GrowthRules.scarcity();
+        String item = spec(patch).item();
         List<String> h = s.crops().get(item);
         return h != null ? h : s.itemHomes(item);
     }
@@ -82,7 +96,7 @@ public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
     /** True if a patch may go in this home biome and band (it's a home, and vanilla doesn't place one there already). */
     public boolean wanted(String biome, String band) {
         List<String> h = homes();
-        return h != null && Scarcity.isHome(h, biome, band) && !vanilla.contains(biome);
+        return h != null && Scarcity.isHome(h, biome, band) && !spec(patch).vanilla().contains(biome);
     }
 
     /** Chance per chunk: about {@link #PER_REGION} patches over a region of this size. */
@@ -92,13 +106,12 @@ public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+    public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         HomeLocator loc = locator();
         ContinentPlan plan = ActivePlan.get();
         if (loc == null || plan == null) return false;
-        WorldGenLevel level = ctx.level();
-        RandomSource random = ctx.random();
-        BlockPos origin = ctx.origin();
+        Spec spec = spec(patch);
+        Kind kind = spec.kind();
         if (kind == Kind.COCOA) {
             HomeLocator.Place p = loc.at(origin.getX() + 8, origin.getZ() + 8);
             return wanted(p.biome(), p.band()) && cocoa(level, random, origin);
@@ -110,13 +123,14 @@ public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
         int placed = 0, want = kind == Kind.BLOCK ? 3 + random.nextInt(3) : 6 + random.nextInt(5);
         for (int i = 0; i < want * 4 && placed < want; i++) {
             int px = x + random.nextInt(7) - 3, pz = z + random.nextInt(7) - 3;
-            if (plant(level, random, px, pz)) placed++;
+            if (plant(level, random, spec, px, pz)) placed++;
         }
         return placed > 0;
     }
 
     /** One plant at the top of this column, if the ground suits it. */
-    private boolean plant(WorldGenLevel level, RandomSource random, int x, int z) {
+    private static boolean plant(WorldGenLevel level, RandomSource random, Spec spec, int x, int z) {
+        Block block = spec.block();
         BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         BlockPos ground = at.below();
         if (level.getBlockState(ground).is(Blocks.SNOW)) {
@@ -126,7 +140,7 @@ public final class WildPatchFeature extends Feature<NoneFeatureConfiguration> {
         BlockState below = level.getBlockState(ground), here = level.getBlockState(at);
         if (!(below.is(Blocks.GRASS_BLOCK) || below.is(Blocks.PODZOL))) return false;
         if (!(here.isAir() || here.is(Blocks.SNOW))) return false;
-        switch (kind) {
+        switch (spec.kind()) {
             case CROP -> {
                 CropBlock crop = (CropBlock) block;
                 int max = crop.getMaxAge();

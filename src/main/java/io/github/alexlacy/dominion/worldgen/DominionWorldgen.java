@@ -26,24 +26,12 @@ public final class DominionWorldgen {
     public static final DeferredRegister<MapCodec<? extends BiomeModifier>> BIOME_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, Dominion.MODID);
 
-    public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES =
-            DeferredRegister.create(Registries.FEATURE, Dominion.MODID);
+    public static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.levelgen.feature.Feature>> FEATURE_TYPES =
+            DeferredRegister.create(Registries.FEATURE_TYPE, Dominion.MODID);
 
     static {
         // Wild homes: crop patches, melons and cocoa where the scarcity data homes them (see WildPatchFeature).
-        FEATURES.register("wild_carrot", () -> new WildPatchFeature(WildPatchFeature.Kind.CROP, "minecraft:carrot",
-                net.minecraft.world.level.block.Blocks.CARROTS, java.util.Set.of()));
-        FEATURES.register("wild_potato", () -> new WildPatchFeature(WildPatchFeature.Kind.CROP, "minecraft:potato",
-                net.minecraft.world.level.block.Blocks.POTATOES, java.util.Set.of()));
-        FEATURES.register("wild_beetroot", () -> new WildPatchFeature(WildPatchFeature.Kind.CROP, "minecraft:beetroot",
-                net.minecraft.world.level.block.Blocks.BEETROOTS, java.util.Set.of()));
-        // Vanilla taiga biomes already have berry bushes; the patches fill the other boreal homes.
-        FEATURES.register("wild_sweet_berries", () -> new WildPatchFeature(WildPatchFeature.Kind.BUSH, "minecraft:sweet_berries",
-                net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH, WildPatchFeature.VANILLA_BERRIES));
-        FEATURES.register("wild_melon", () -> new WildPatchFeature(WildPatchFeature.Kind.BLOCK, "minecraft:melon",
-                net.minecraft.world.level.block.Blocks.MELON, WildPatchFeature.VANILLA_MELONS));
-        FEATURES.register("wild_cocoa", () -> new WildPatchFeature(WildPatchFeature.Kind.COCOA, "minecraft:cocoa_beans",
-                net.minecraft.world.level.block.Blocks.COCOA, WildPatchFeature.VANILLA_COCOA));
+        FEATURE_TYPES.register("wild_patch", () -> WildPatchFeature.CODEC);
         BIOME_MODIFIERS.register("in_dominion_worlds", () -> OnlyInDominionWorlds.CODEC);
         BIOME_SOURCES.register("planned", () -> DominionBiomeSource.CODEC);
         DENSITY_FUNCTIONS.register("planned_continents", () -> PlannedContinents.CODEC);
@@ -56,7 +44,7 @@ public final class DominionWorldgen {
         BIOME_SOURCES.register(modBus);
         DENSITY_FUNCTIONS.register(modBus);
         BIOME_MODIFIERS.register(modBus);
-        FEATURES.register(modBus);
+        FEATURE_TYPES.register(modBus);
         VeinStructures.register(modBus);
         gameBus.addListener(DominionWorldgen::onLevelLoad);
         gameBus.addListener((ServerStoppedEvent e) -> {

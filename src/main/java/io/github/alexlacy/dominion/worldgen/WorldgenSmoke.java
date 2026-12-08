@@ -1349,7 +1349,7 @@ public final class WorldgenSmoke {
         return ok;
     }
 
-    /** A frozen start: water set out in the frozen band freezes in clear weather, so a pond is a renewable ice source. */
+    /** A frozen start: water set out in the frozen band freezes whatever the weather, so a pond is a renewable ice source. */
     private static boolean checkFreezing(ServerLevel level, ContinentPlan plan, StringBuilder out) {
         var region = plan.regions().stream().filter(r -> r.biome().equals("minecraft:snowy_plains")).findFirst().orElse(null);
         if (region == null) return true;
@@ -1357,12 +1357,11 @@ public final class WorldgenSmoke {
         level.getChunk(x >> 4, z >> 4);
         BlockPos water = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
         BlockState before = level.getBlockState(water);
-        level.setWeatherParameters(6000, 0, false, false);
         level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
         level.tickPrecipitation(water);
         boolean frozen = level.getBlockState(water).is(Blocks.ICE);
         level.setBlockAndUpdate(water, before);
-        out.append("frozen start: water at ").append(water.toShortString()).append(" in snowy plains, clear weather: ")
+        out.append("frozen start: water at ").append(water.toShortString()).append(" in snowy plains, ").append(level.isRaining() ? "raining" : "clear weather").append(": ")
                 .append(frozen ? "froze" : "DID NOT FREEZE").append('\n');
         return frozen;
     }
