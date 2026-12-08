@@ -1,3 +1,6 @@
-assets:^data/minecraft/[a-z_/]*(coal|charcoal|fuel|burn)[a-z_]*\.json
-grep:net/minecraft/core/registries/Registries:INT_PROVIDER|NUMBER|FLOAT_PROVIDER|CONTEXT
-find:ContextIntProvider
+data:data/minecraft/context_int_provider/cooking/time_coal.json
+data:data/minecraft/context_int_provider/cooking/time_coal_block.json
+data:data/minecraft/context_int_provider/cooking/normal_burn_time_reduction_factor.json
+assets:^data/minecraft/context_int_provider/
+method:net/minecraft/world/item/Items:<clinit>
+grep:net/minecraft/world/level/storage/loot/providers/number/ints/ContextIntProviders:public|static
