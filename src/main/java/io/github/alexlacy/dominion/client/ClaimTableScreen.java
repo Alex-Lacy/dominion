@@ -60,35 +60,24 @@ public final class ClaimTableScreen extends Screen {
     protected void init() {
         current = this;
         int side = map.side();
-        int size = Math.max(5, Math.min(16, (height - 40) / side));
+        // The map keeps one square box at every zoom: zooming changes how many cells fit in it, never the box or the
+        // panel beside it. Cells are whole pixels, so the grid is centred in the box with at most a few pixels spare.
+        int panelW = Math.min(170, Math.max(110, width / 3));
+        int box = Math.max(side * 3, Math.min(height - 40, width - panelW - 30));
+        int size = Math.max(3, box / side);
         int gridW = side * size;
-        int panelW = Math.min(170, Math.max(110, width - gridW - 30));
-        int left = Math.max(6, (width - gridW - 10 - panelW) / 2);
-        int top = Math.max(20, (height - gridW) / 2);
-        gridLeft = left;
-        gridTop = top;
+        int left = Math.max(6, (width - box - 10 - panelW) / 2);
+        int top = Math.max(20, (height - box) / 2);
+        gridLeft = left + (box - gridW) / 2;
+        gridTop = top + (box - gridW) / 2;
         cellSize = size;
         String title = map.picker() ? "Pick where to start: north is up. WASD or arrows move the map." : "Claims map: north is up. WASD or arrows move the map.";
-        if (font.width(title) > gridW) title = map.picker() ? "Pick where to start (north is up)" : "Claims map (north is up)";
-        addRenderableWidget(new StringWidget(left, top - 14, gridW, 12, Component.literal(title), font));
+        if (font.width(title) > box) title = map.picker() ? "Pick where to start (north is up)" : "Claims map (north is up)";
+        addRenderableWidget(new StringWidget(left, top - 14, box, 12, Component.literal(title), font));
+        // The cells aren't widgets: hundreds of buttons, each drawn every frame, made the map lag. They're drawn in
+        // extractRenderState, clicked through mouseClicked, and the hovered one gets a drawn label.
 
-        for (int dz = 0; dz < side; dz++) {
-            for (int dx = 0; dx < side; dx++) {
-                int cx = map.centreX() - map.radius() + dx, cz = map.centreZ() - map.radius() + dz;
-                ClaimMapPayload.Cell cell = map.cells().get(dz * side + dx);
-                boolean here = cx == map.hereX() && cz == map.hereZ();
-                boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
-                // The label is drawn over the biome colour in extractRenderState; the button only takes the click.
-                Button b = Button.builder(Component.empty(), btn -> select(cx, cz))
-                        .bounds(left + dx * size, top + dz * size, size, size)
-                        .tooltip(Tooltip.create(Component.literal((cell.kind() == ClaimMapPayload.OTHER && owned ? cell.owner() + "'s land" : kindName(cell.kind()))
-                                + ": " + cell.biome() + (here ? " (you are here)" : ""))))
-                        .build();
-                addRenderableWidget(b);
-            }
-        }
-
-        int px = left + gridW + 10;
+        int px = left + box + 10;
         ClaimMapPayload.Cell cell = map.cell(selX, selZ);
         // The buttons are pinned to the bottom of the map; the info above them scrolls if it doesn't fit.
         java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
@@ -108,7 +97,7 @@ public final class ClaimTableScreen extends Screen {
             else legend.add(Component.literal("").append(item));
         }
         int buttons = 24 + 24 + (map.canPay() ? 24 : 0) + legend.size() * 10 + (owners.isEmpty() ? 0 : 10) + 4 + 20;
-        int bottom = Math.max(top + gridW, Math.min(height - 6, top + gridW + 20));
+        int bottom = Math.max(top + box, Math.min(height - 6, top + box + 20));
         // An open cell's price, and what of it you still lack, are pinned above the buttons: never scrolled away.
         boolean open = !map.picker() && cell != null && cell.kind() == ClaimMapPayload.OPEN;
         boolean lacking = open && !cell.need().isEmpty();
@@ -320,20 +309,14 @@ public final class ClaimTableScreen extends Screen {
                         g.fill(ex, ey, ex + 1, ey + len, mark);
                     }
                 }
-                // An ore vein (start map only): a small gem in the corner, drawn, so it needs no glyph.
-                if (cell.vein()) {
-                    int gem = light ? 0xFF006A7A : 0xFF55FFFF, gx = x + w - (big ? 5 : 2), gy = y + (big ? 2 : 0);
-                    if (big) {
-                        g.fill(gx + 1, gy, gx + 2, gy + 3, gem);
-                        g.fill(gx, gy + 1, gx + 3, gy + 2, gem);
-                    } else {
-                        g.fill(gx, gy, gx + 2, gy + 2, gem);
-                    }
-                }
+                // An ore vein (start map only): a gem in the middle of the cell, dark-edged so it shows on any biome
+                // colour, and as big as the cell allows so it reads at every zoom.
+                if (cell.vein()) gem(g, x + w / 2, y + w / 2, Math.max(1, Math.min(4, (w - 3) / 4)));
                 if (big) {
                     // Someone else's land shows their initial, so neighbours are told apart by more than colour.
+                    // An ore cell's gem takes the middle; its corner marks still say it's open.
                     String sym = here ? "@" : owned ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT)
-                            : cell.kind() == ClaimMapPayload.OPEN ? "+" : cell.kind() == ClaimMapPayload.STRONGHOLD ? "\u25c6" : "";
+                            : cell.vein() ? "" : cell.kind() == ClaimMapPayload.OPEN ? "+" : cell.kind() == ClaimMapPayload.STRONGHOLD ? "\u25c6" : "";
                     if (!sym.isEmpty()) g.text(font, sym, x + (w - font.width(sym)) / 2 + 1, y + (w - 8) / 2 + 1, light ? 0xFF202020 : 0xFFFFFFFF, !light);
                 } else if (here) {
                     g.fill(x + size / 2 - 1, y + size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1, light ? 0xFF202020 : 0xFFFFFFFF);
@@ -342,6 +325,68 @@ public final class ClaimTableScreen extends Screen {
                 else if (mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size) g.outline(x, y, size, size, 0xFFC0C0C0);
             }
         }
+        hoverLabel(g, mouseX, mouseY);
+    }
+
+    /** A diamond of half-width r centred on cx, cy: a dark edge, then a bright cyan gem with a white glint. */
+    private static void gem(net.minecraft.client.gui.GuiGraphicsExtractor g, int cx, int cy, int r) {
+        diamond(g, cx, cy, r + 1, 0xFF0A0A14);
+        diamond(g, cx, cy, r, 0xFF40F0FF);
+        if (r >= 2) g.fill(cx - 1, cy - r + 1, cx, cy - r + 2, 0xFFFFFFFF);
+    }
+
+    private static void diamond(net.minecraft.client.gui.GuiGraphicsExtractor g, int cx, int cy, int r, int colour) {
+        for (int i = -r; i <= r; i++) {
+            int half = r - Math.abs(i);
+            g.fill(cx - half, cy + i, cx + half + 1, cy + i + 1, colour);
+        }
+    }
+
+    /** The cell under the mouse, as {cellX, cellZ}, or null when the mouse isn't over the grid. */
+    private int @org.jspecify.annotations.Nullable [] cellUnder(double mouseX, double mouseY) {
+        int side = map.side();
+        if (cellSize <= 0 || mouseX < gridLeft || mouseY < gridTop) return null;
+        int dx = (int) ((mouseX - gridLeft) / cellSize), dz = (int) ((mouseY - gridTop) / cellSize);
+        if (dx >= side || dz >= side) return null;
+        return new int[] {map.centreX() - map.radius() + dx, map.centreZ() - map.radius() + dz};
+    }
+
+    /** What the hovered cell is, in a small box by the mouse (drawn, so the cells needn't be widgets). */
+    private void hoverLabel(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int[] at = cellUnder(mouseX, mouseY);
+        if (at == null) return;
+        ClaimMapPayload.Cell cell = map.cell(at[0], at[1]);
+        if (cell == null) return;
+        boolean owned = cell.kind() == ClaimMapPayload.OTHER && !cell.owner().isEmpty();
+        boolean here = at[0] == map.hereX() && at[1] == map.hereZ();
+        List<String> lines = new ArrayList<>();
+        lines.add((owned ? cell.owner() + "'s land" : kindName(cell.kind())) + (here ? " (you are here)" : ""));
+        lines.add(cell.biome());
+        if (cell.vein()) lines.add("\u25c6 an ore vein runs here");
+        int w = 0;
+        for (String l : lines) w = Math.max(w, font.width(l));
+        int bx = mouseX + 10, by = mouseY - 4, bh = lines.size() * 10 + 4;
+        if (bx + w + 6 > width) bx = mouseX - w - 12;
+        if (by + bh > height) by = height - bh;
+        g.fill(bx - 2, by - 2, bx + w + 4, by + bh, 0xF0100010);
+        g.outline(bx - 2, by - 2, w + 6, bh + 2, 0xFF5000A0);
+        for (int i = 0; i < lines.size(); i++) {
+            int colour = i == 0 ? 0xFFFFFFFF : lines.get(i).startsWith("\u25c6") ? 0xFF40F0FF : 0xFFB0B0B0;
+            g.text(font, lines.get(i), bx + 1, by + 1 + i * 10, colour, true);
+        }
+    }
+
+    /** A click on the grid selects that cell. */
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        int[] at = event.button() == 0 ? cellUnder(event.x(), event.y()) : null;
+        if (at != null && map.cell(at[0], at[1]) != null) {
+            net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
+                    net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            select(at[0], at[1]);
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     /** Whether a colour is light enough that marks on it should be dark. */
@@ -414,8 +459,7 @@ public final class ClaimTableScreen extends Screen {
             return true;
         }
         // The wheel over the map zooms it.
-        int span = map.side() * cellSize;
-        if (mouseX >= gridLeft && mouseX < gridLeft + span && mouseY >= gridTop && mouseY < gridTop + span && scrollY != 0) {
+        if (cellUnder(mouseX, mouseY) != null && scrollY != 0) {
             zoom(scrollY < 0 ? 1 : -1);
             return true;
         }

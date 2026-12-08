@@ -93,6 +93,14 @@ public final class ClaimTable {
     /** What grows, breeds and lies under each land cell: fixed for the life of the world, so worked out once per cell. */
     private static final Map<CellPos, String> PLACES = new HashMap<>();
 
+    /** Whether an ore vein runs under each cell, worked out once per cell (the start map asks for hundreds at a time). */
+    private static final Map<CellPos, Boolean> VEINS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static boolean hasVein(CellPos c, int cb) {
+        return VEINS.computeIfAbsent(c, k -> !io.github.alexlacy.dominion.scarcity.GrowthRules.veinsWithin((double) k.x() * cb, (double) k.z() * cb,
+                (k.x() + 1.0) * cb - 1, (k.z() + 1.0) * cb - 1).isEmpty());
+    }
+
     static @Nullable String place(ServerPlayer p, CellPos c, io.github.alexlacy.dominion.planner.ClaimSurvey.CellInfo info, int cb) {
         if (p.level().dimension() != Level.OVERWORLD) return null;
         java.util.function.Function<CellPos, String> describe = k -> {
@@ -116,6 +124,7 @@ public final class ClaimTable {
 
     public static void clear() {
         PLACES.clear();
+        VEINS.clear();
         ZOOM.clear();
         OPENED.clear();
         PICKING.clear();
@@ -272,8 +281,7 @@ public final class ClaimTable {
                             detail += "\n§7" + line;
                         }
                     }
-                    vein = showVeins && !io.github.alexlacy.dominion.scarcity.GrowthRules.veinsWithin((double) c.x() * cb, (double) c.z() * cb,
-                            (c.x() + 1.0) * cb - 1, (c.z() + 1.0) * cb - 1).isEmpty();
+                    vein = showVeins && hasVein(c, cb);
                     if (vein) detail += "\n§bAn ore vein runs under this cell.";
                 }
                 String ownerName = owner == null ? "" : Claims.nameOf(owner);
@@ -282,7 +290,7 @@ public final class ClaimTable {
             }
         }
         return new ClaimMapPayload(centre.x(), centre.z(), radius, here.x(), here.z(), selected.x(), selected.z(),
-                false, showVeins ? "Pick where to start: you'll drop in from the sky with Slow Falling. Yellow + cells are far enough from others to found; \u2726 marks an ore vein."
+                false, showVeins ? "Pick where to start: you'll drop in from the sky with Slow Falling. Yellow + cells are far enough from others to found; \u25c6 marks an ore vein."
                         : "You haven't founded yet, so you can pick a cell and drop in again. Yellow + cells are far enough from others to found.", List.copyOf(cells), true);
     }
 

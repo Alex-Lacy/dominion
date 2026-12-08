@@ -38,35 +38,58 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
         return cells.get(dz * side() + dx);
     }
 
+    /**
+     * Neighbouring cells repeat the same biome names and descriptions, so each distinct string is sent once and
+     * cells refer to it by number: a zoomed-out map is a fraction of the size it would be.
+     */
     static void write(FriendlyByteBuf buf, ClaimMapPayload p) {
         buf.writeVarInt(p.centreX).writeVarInt(p.centreZ).writeVarInt(p.radius).writeVarInt(p.hereX).writeVarInt(p.hereZ)
                 .writeVarInt(p.selX).writeVarInt(p.selZ);
         buf.writeBoolean(p.canPay);
         buf.writeUtf(p.note);
+        java.util.Map<String, Integer> index = new java.util.LinkedHashMap<>();
+        for (Cell c : p.cells) {
+            for (String t : new String[] {c.biome, c.detail, c.owner, c.price, c.need}) index.putIfAbsent(t, index.size());
+        }
+        buf.writeVarInt(index.size());
+        for (String t : index.keySet()) buf.writeUtf(t, MAX_TEXT);
         buf.writeVarInt(p.cells.size());
         for (Cell c : p.cells) {
             buf.writeByte(c.kind);
-            buf.writeUtf(c.biome);
-            buf.writeUtf(c.detail);
-            buf.writeUtf(c.owner);
+            buf.writeVarInt(index.get(c.biome));
+            buf.writeVarInt(index.get(c.detail));
+            buf.writeVarInt(index.get(c.owner));
             buf.writeInt(c.rgb);
             buf.writeBoolean(c.vein);
             buf.writeInt(c.biomeRgb);
-            buf.writeUtf(c.price);
-            buf.writeUtf(c.need);
+            buf.writeVarInt(index.get(c.price));
+            buf.writeVarInt(index.get(c.need));
         }
         buf.writeBoolean(p.picker);
     }
+
+    private static final int MAX_TEXT = 32767;
 
     static ClaimMapPayload read(FriendlyByteBuf buf) {
         int cx = buf.readVarInt(), cz = buf.readVarInt(), r = buf.readVarInt(), hx = buf.readVarInt(), hz = buf.readVarInt();
         int sx = buf.readVarInt(), sz = buf.readVarInt();
         boolean canPay = buf.readBoolean();
         String note = buf.readUtf();
+        int k = buf.readVarInt();
+        if (k < 0 || k > 5 * 4096) throw new IllegalArgumentException("bad claim map text count " + k);
+        String[] text = new String[k];
+        for (int i = 0; i < k; i++) text[i] = buf.readUtf(MAX_TEXT);
         int n = buf.readVarInt();
         if (n < 0 || n > 4096) throw new IllegalArgumentException("bad claim map size " + n);
         List<Cell> cells = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) cells.add(new Cell(buf.readByte(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readBoolean(), buf.readInt(), buf.readUtf(), buf.readUtf()));
+        for (int i = 0; i < n; i++) {
+            byte kind = buf.readByte();
+            String biome = text[buf.readVarInt()], detail = text[buf.readVarInt()], owner = text[buf.readVarInt()];
+            int rgb = buf.readInt();
+            boolean vein = buf.readBoolean();
+            int biomeRgb = buf.readInt();
+            cells.add(new Cell(kind, biome, detail, owner, rgb, vein, biomeRgb, text[buf.readVarInt()], text[buf.readVarInt()]));
+        }
         return new ClaimMapPayload(cx, cz, r, hx, hz, sx, sz, canPay, note, List.copyOf(cells), buf.readBoolean());
     }
 
