@@ -74,8 +74,11 @@ public final class ClaimTableScreen extends Screen {
         String title = map.picker() ? "Pick where to start: north is up. WASD or arrows move the map." : "Claims map: north is up. WASD or arrows move the map.";
         if (font.width(title) > box) title = map.picker() ? "Pick where to start (north is up)" : "Claims map (north is up)";
         addRenderableWidget(new StringWidget(left, top - 14, box, 12, Component.literal(title), font));
-        // The cells aren't widgets: hundreds of buttons, each drawn every frame, made the map lag. They're drawn in
-        // extractRenderState, clicked through mouseClicked, and the hovered one gets a drawn label.
+        // The cells aren't widgets of their own: hundreds of buttons, each drawn every frame, made the map lag. One
+        // button covers the whole grid and takes the click (so the click goes the way a widget's always has); which
+        // cell it landed on comes from where the mouse was. The cells are drawn over it in extractRenderState.
+        addRenderableWidget(Button.builder(Component.empty(), b -> clickAt(lastClickX, lastClickY))
+                .bounds(gridLeft, gridTop, gridW, gridW).build());
 
         int px = left + box + 10;
         ClaimMapPayload.Cell cell = map.cell(selX, selZ);
@@ -376,17 +379,24 @@ public final class ClaimTableScreen extends Screen {
         }
     }
 
-    /** A click on the grid selects that cell. */
+    /** Where the last click was, for the grid button to find its cell. */
+    private double lastClickX, lastClickY;
+
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        int[] at = event.button() == 0 ? cellUnder(event.x(), event.y()) : null;
-        if (at != null && map.cell(at[0], at[1]) != null) {
-            net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
-                    net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            select(at[0], at[1]);
-            return true;
-        }
+        lastClickX = event.x();
+        lastClickY = event.y();
         return super.mouseClicked(event, doubleClick);
+    }
+
+    /** A click on the grid selects that cell. A failure is logged, never thrown out of the click. */
+    private void clickAt(double x, double y) {
+        try {
+            int[] at = cellUnder(x, y);
+            if (at != null && map.cell(at[0], at[1]) != null) select(at[0], at[1]);
+        } catch (RuntimeException e) {
+            io.github.alexlacy.dominion.Dominion.LOGGER.error("Dominion: claims map click at {}, {} failed", x, y, e);
+        }
     }
 
     /** Whether a colour is light enough that marks on it should be dark. */
