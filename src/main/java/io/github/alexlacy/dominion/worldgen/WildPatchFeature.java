@@ -153,24 +153,45 @@ public record WildPatchFeature(String patch) implements Feature {
         return true;
     }
 
-    /** Cocoa pods on a few jungle logs in this chunk, as vanilla's jungle trees carry them. */
+    /** Room for a pod: air, or the vines that cover big jungle trunks. */
+    private static boolean open(BlockState state) {
+        return state.isAir() || state.is(Blocks.VINE);
+    }
+
+    /**
+     * Cocoa pods on a few jungle logs in this chunk, as vanilla's jungle trees carry them: every column is looked
+     * at (a jungle trunk is a few columns of the 256), from the top of the trunks down, then pods go on a random
+     * handful of the exposed log faces found.
+     */
     private static boolean cocoa(WorldGenLevel level, RandomSource random, BlockPos origin) {
-        int placed = 0;
+        java.util.List<BlockPos> faces = new java.util.ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < 64 && placed < 4; i++) {
-            int x = origin.getX() + random.nextInt(16), z = origin.getZ() + random.nextInt(16);
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-            for (int y = top; y > top - 32 && placed < 4; y--) {
-                pos.set(x, y, z);
-                if (!level.getBlockState(pos).is(Blocks.JUNGLE_LOG)) continue;
-                if (random.nextInt(6) != 0) continue;
-                Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-                BlockPos pod = pos.relative(side);
-                if (!level.getBlockState(pod).isAir()) continue;
+        for (int x = origin.getX(); x < origin.getX() + 16; x++) {
+            for (int z = origin.getZ(); z < origin.getZ() + 16; z++) {
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (int y = top; y > top - 40; y--) {
+                    pos.set(x, y, z);
+                    if (!level.getBlockState(pos).is(Blocks.JUNGLE_LOG)) continue;
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        BlockPos pod = pos.relative(side);
+                        // Stay inside this chunk, so the pod's block is one this feature may write.
+                        if ((pod.getX() >> 4) != (origin.getX() >> 4) || (pod.getZ() >> 4) != (origin.getZ() >> 4)) continue;
+                        if (open(level.getBlockState(pod))) faces.add(pod.immutable());
+                    }
+                }
+            }
+        }
+        int placed = 0;
+        for (int i = 0; i < 8 && placed < 4 && !faces.isEmpty(); i++) {
+            BlockPos pod = faces.remove(random.nextInt(faces.size()));
+            if (!open(level.getBlockState(pod))) continue;
+            for (Direction side : Direction.Plane.HORIZONTAL) {
                 // A pod faces the log it hangs on.
-                level.setBlock(pod, Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.FACING, side.getOpposite())
+                if (!level.getBlockState(pod.relative(side)).is(Blocks.JUNGLE_LOG)) continue;
+                level.setBlock(pod, Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.FACING, side)
                         .setValue(CocoaBlock.AGE, random.nextInt(3)), 2);
                 placed++;
+                break;
             }
         }
         return placed > 0;
