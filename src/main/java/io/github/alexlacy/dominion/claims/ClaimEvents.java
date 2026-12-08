@@ -60,7 +60,7 @@ public final class ClaimEvents {
     public static final net.neoforged.neoforge.registries.DeferredBlock<UnstuckBlock> UNSTUCK_BLOCK =
             BLOCKS.registerBlock("unstuck_block", UnstuckBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_GRAY)
                     .strength(0.5f, 0.0f).sound(net.minecraft.world.level.block.SoundType.STONE).noLootTable()
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
                     .isRedstoneConductor((st, l, pos) -> false).isValidSpawn((st, l, pos, type) -> false));
     public static final DeferredItem<UnstuckItem> UNSTUCK_ITEM =
             ITEMS.registerItem("unstuck_block", p -> new UnstuckItem(UNSTUCK_BLOCK.get(), p), p -> p.useBlockDescriptionPrefix());

@@ -67,7 +67,7 @@ final class UnstuckGameTests {
         helper.setBlock(rel, ClaimEvents.UNSTUCK_BLOCK.get());
         BlockPos abs = helper.absolutePos(rel);
         BlockState state = level.getBlockState(abs);
-        check(helper, state.getPistonPushReaction() == PushReaction.BLOCK, "a piston could push an Unstuck Block");
+        check(helper, state.getPistonPushReaction() == PushReaction.IMMOVEABLE, "a piston could push an Unstuck Block");
         check(helper, state.getBlock().getExplosionResistance() == 0, "an Unstuck Block resists explosions");
         check(helper, level.getBlockEntity(abs) instanceof UnstuckBlockEntity, "no block entity on an Unstuck Block");
         // Placed long enough ago to be due: the next tick crumbles it.

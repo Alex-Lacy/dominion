@@ -325,7 +325,7 @@ public final class ProtectionEvents {
         // block clicked isn't used: holding them opens no door or chest that the land's rules would keep shut.
         if (held == io.github.alexlacy.dominion.claims.ClaimEvents.UNSTUCK_ITEM.get()
                 && !Territory.canUse(event.getLevel(), event.getPos(), event.getEntity())) {
-            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
+            event.setUseBlock(net.minecraft.util.TriState.FALSE);
             return;
         }
         // Flint and steel and fire charges light the space in front of the block clicked.
