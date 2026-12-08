@@ -30,7 +30,7 @@ item minecraft:sea_pickle minecraft:warm_ocean
 item minecraft:sand band:arid band:wet
 item minecraft:red_sand minecraft:badlands minecraft:eroded_badlands minecraft:wooded_badlands
 item minecraft:terracotta minecraft:badlands minecraft:eroded_badlands minecraft:wooded_badlands
-item minecraft:packed_ice minecraft:ice_spikes minecraft:frozen_peaks minecraft:frozen_ocean minecraft:grove minecraft:snowy_slopes
+item minecraft:packed_ice band:frozen minecraft:frozen_river minecraft:frozen_ocean minecraft:deep_frozen_ocean
 item minecraft:blue_ice minecraft:ice_spikes minecraft:frozen_peaks minecraft:frozen_ocean
 item minecraft:powder_snow_bucket band:frozen
 item minecraft:snow_block band:frozen
@@ -45,35 +45,39 @@ item minecraft:podzol minecraft:old_growth_pine_taiga minecraft:old_growth_spruc
 item minecraft:mycelium minecraft:mushroom_fields
 item minecraft:shelf_mushroom minecraft:dappled_forest
 item minecraft:prismarine_shard minecraft:warm_ocean minecraft:lukewarm_ocean
-item minecraft:tropical_fish minecraft:warm_ocean minecraft:lukewarm_ocean
+item minecraft:tropical_fish band:wet band:arid minecraft:warm_ocean minecraft:lukewarm_ocean minecraft:deep_lukewarm_ocean
 item minecraft:calcite minecraft:stony_peaks band:arid band:frozen
 item minecraft:lily_pad minecraft:swamp minecraft:mangrove_swamp
 item minecraft:blue_orchid minecraft:swamp
 item minecraft:sunflower minecraft:sunflower_plains
 item minecraft:pink_petals minecraft:cherry_grove
-item minecraft:goat_milk_bucket minecraft:grove minecraft:snowy_slopes minecraft:frozen_peaks minecraft:jagged_peaks minecraft:stony_peaks
 item minecraft:dead_bush band:arid
-item minecraft:moss_block minecraft:pale_garden band:wet
+item minecraft:salmon band:frozen band:boreal minecraft:frozen_river minecraft:cold_ocean minecraft:deep_cold_ocean minecraft:frozen_ocean minecraft:deep_frozen_ocean
+item minecraft:moss_block band:wet
 item minecraft:snowball minecraft:snowy_plains minecraft:ice_spikes minecraft:snowy_taiga minecraft:grove minecraft:snowy_slopes minecraft:frozen_peaks minecraft:jagged_peaks
-ore minecraft:coal minecraft:plains minecraft:old_growth_pine_taiga minecraft:swamp minecraft:sunflower_plains minecraft:taiga minecraft:mangrove_swamp
-ore minecraft:coal_block minecraft:plains minecraft:old_growth_pine_taiga minecraft:swamp minecraft:sunflower_plains minecraft:taiga minecraft:mangrove_swamp
-ore minecraft:raw_iron minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest
-ore minecraft:iron_ingot minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest
-ore minecraft:iron_block minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest
-ore minecraft:iron_nugget minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest
-ore minecraft:raw_copper minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna minecraft:meadow minecraft:sparse_jungle minecraft:savanna
-ore minecraft:copper_block minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna minecraft:meadow minecraft:sparse_jungle minecraft:savanna
-ore minecraft:copper_ingot minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna minecraft:meadow minecraft:sparse_jungle minecraft:savanna
-ore minecraft:raw_gold minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
-ore minecraft:gold_ingot minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
-ore minecraft:gold_block minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
-ore minecraft:gold_nugget minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
-ore minecraft:redstone minecraft:desert minecraft:dark_forest minecraft:savanna_plateau minecraft:pale_garden
-ore minecraft:redstone_block minecraft:desert minecraft:dark_forest minecraft:savanna_plateau minecraft:pale_garden
-ore minecraft:lapis_lazuli minecraft:snowy_slopes minecraft:jungle minecraft:grove minecraft:sparse_jungle
-ore minecraft:lapis_block minecraft:snowy_slopes minecraft:jungle minecraft:grove minecraft:sparse_jungle
-ore minecraft:diamond minecraft:snowy_plains minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga minecraft:ice_spikes
-ore minecraft:diamond_block minecraft:snowy_plains minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga minecraft:ice_spikes
+item minecraft:ice band:frozen minecraft:frozen_river minecraft:frozen_ocean minecraft:deep_frozen_ocean
+item minecraft:pufferfish band:wet band:arid minecraft:warm_ocean minecraft:lukewarm_ocean minecraft:deep_lukewarm_ocean
+item minecraft:pale_moss_block minecraft:pale_garden
+ore minecraft:coal vein:coal minecraft:plains minecraft:old_growth_pine_taiga minecraft:swamp minecraft:sunflower_plains minecraft:taiga minecraft:mangrove_swamp
+ore minecraft:coal_block vein:coal minecraft:plains minecraft:old_growth_pine_taiga minecraft:swamp minecraft:sunflower_plains minecraft:taiga minecraft:mangrove_swamp
+ore minecraft:raw_iron vein:iron minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest minecraft:snowy_taiga
+ore minecraft:iron_ingot vein:iron minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest minecraft:snowy_taiga
+ore minecraft:iron_block vein:iron minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest minecraft:snowy_taiga
+ore minecraft:iron_nugget vein:iron minecraft:badlands minecraft:windswept_hills minecraft:old_growth_birch_forest minecraft:windswept_gravelly_hills minecraft:eroded_badlands minecraft:birch_forest minecraft:snowy_taiga
+ore minecraft:raw_copper vein:copper minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna minecraft:meadow minecraft:sparse_jungle minecraft:savanna
+ore minecraft:copper_block vein:copper minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna minecraft:meadow minecraft:sparse_jungle minecraft:savanna
+ore minecraft:copper_ingot vein:copper minecraft:stony_peaks minecraft:mangrove_swamp minecraft:windswept_savanna minecraft:meadow minecraft:sparse_jungle minecraft:savanna
+ore minecraft:raw_gold vein:gold minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
+ore minecraft:gold_ingot vein:gold minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
+ore minecraft:gold_block vein:gold minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
+ore minecraft:gold_nugget vein:gold minecraft:wooded_badlands minecraft:jagged_peaks minecraft:eroded_badlands minecraft:frozen_peaks
+ore minecraft:redstone vein:redstone minecraft:windswept_hills minecraft:windswept_gravelly_hills minecraft:windswept_forest minecraft:meadow minecraft:cherry_grove minecraft:stony_peaks
+ore minecraft:redstone_block vein:redstone minecraft:windswept_hills minecraft:windswept_gravelly_hills minecraft:windswept_forest minecraft:meadow minecraft:cherry_grove minecraft:stony_peaks
+ore minecraft:emerald vein:redstone minecraft:windswept_hills minecraft:windswept_gravelly_hills minecraft:windswept_forest minecraft:meadow minecraft:cherry_grove minecraft:stony_peaks
+ore minecraft:lapis_lazuli vein:lapis minecraft:snowy_slopes minecraft:jungle minecraft:grove minecraft:sparse_jungle
+ore minecraft:lapis_block vein:lapis minecraft:snowy_slopes minecraft:jungle minecraft:grove minecraft:sparse_jungle
+ore minecraft:diamond vein:diamond minecraft:snowy_plains minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga minecraft:ice_spikes
+ore minecraft:diamond_block vein:diamond minecraft:snowy_plains minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga minecraft:ice_spikes
 crop minecraft:wheat band:temperate band:boreal band:arid
 crop minecraft:carrot band:temperate band:frozen band:arid
 crop minecraft:potato band:frozen band:boreal
@@ -85,7 +89,8 @@ animal minecraft:cow band:temperate band:boreal band:arid
 animal minecraft:sheep band:temperate band:boreal
 animal minecraft:pig band:frozen band:boreal band:wet
 animal minecraft:chicken band:frozen band:temperate band:wet band:arid
-animal minecraft:rabbit band:frozen band:arid
+animal minecraft:rabbit minecraft:snowy_plains minecraft:ice_spikes minecraft:snowy_taiga minecraft:grove minecraft:snowy_slopes band:arid
+animal minecraft:goat minecraft:snowy_slopes minecraft:frozen_peaks minecraft:jagged_peaks minecraft:stony_peaks
 breeder minecraft:mooshroom minecraft:mushroom_fields
 breeder minecraft:turtle band:wet band:arid
 breeder minecraft:sniffer band:temperate

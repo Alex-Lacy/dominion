@@ -214,6 +214,12 @@ public final class WorldgenSmoke {
                 weakest = Math.min(weakest, total);
                 each.append(String.format(" #%d at %d %d %d: %d (%.0f%%)%s", n, shape.x(), shape.y(), shape.z(), total,
                         100.0 * total / target, nearSurface > 0 ? ", " + nearSurface + " NEAR SURFACE" : ""));
+                if (OreVeinPiece.MIXED.containsKey(ore) && total > 0) {
+                    // The emerald heart: about 45% of the mixed vein's ore is emerald.
+                    double em = counts[2] / (double) total;
+                    each.append(String.format(" [%s %.0f%%]", OreVeinPiece.MIXED.get(ore), 100 * em));
+                    if (total >= 0.25 * target && (em < 0.3 || em > 0.6)) ok = false;
+                }
                 if (nearSurface > 0) ok = false;
                 if (total < 0.25 * target) each.append(" [").append(whyEmpty(level, shape)).append(']');
                 if (n == 1 && ore.equals("iron")) {
@@ -234,6 +240,8 @@ public final class WorldgenSmoke {
         }
         ok &= checkClaims(level, plan, out);
         ok &= checkScarcity(level, plan, out);
+        ok &= checkWildHomes(level, plan, out);
+        ok &= checkFreezing(level, plan, out);
         ok &= io.github.alexlacy.dominion.border.BorderSmoke.run(level, out);
         ok &= EndAccessSmoke.run(level, plan, out);
         ok &= ExplosionSmoke.run(level, out);
@@ -1304,6 +1312,61 @@ public final class WorldgenSmoke {
     }
 
     /** Growth, breeding, loot and trade gates at a few region centres, against the preset. */
+    /**
+     * Wild homes: crop patches, melons and cocoa near the centres of a few home regions. Counts are reported; cocoa
+     * in bamboo jungle (on every jungle tree chunk) and at least one crop patch somewhere are required.
+     */
+    private static boolean checkWildHomes(ServerLevel level, ContinentPlan plan, StringBuilder out) {
+        String[][] look = {{"minecraft:snowy_plains", "carrots,potatoes,beetroots"}, {"minecraft:windswept_forest", "sweet_berry_bush"},
+                {"minecraft:swamp", "melon"}, {"minecraft:bamboo_jungle", "cocoa"}};
+        int crops = 0, cocoa = -1;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (String[] l : look) {
+            var region = plan.regions().stream().filter(r -> r.biome().equals(l[0])).findFirst().orElse(null);
+            if (region == null) continue;
+            java.util.Set<String> want = java.util.Set.of(l[1].split(","));
+            int n = 0, cx0 = ((int) region.x()) >> 4, cz0 = ((int) region.z()) >> 4;
+            for (int cx = cx0 - 4; cx <= cx0 + 4; cx++) {
+                for (int cz = cz0 - 4; cz <= cz0 + 4; cz++) {
+                    ChunkAccess chunk = level.getChunk(cx, cz);
+                    for (int x = cx << 4; x < (cx << 4) + 16; x++) {
+                        for (int z = cz << 4; z < (cz << 4) + 16; z++) {
+                            int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+                            for (int y = top + 1; y > top - 32; y--) {
+                                BlockState st = chunk.getBlockState(pos.set(x, y, z));
+                                if (want.contains(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath())) n++;
+                            }
+                        }
+                    }
+                }
+            }
+            out.append(String.format("wild homes: %s near the %s centre: %d blocks in 81 chunks%n", l[1], io.github.alexlacy.dominion.claims.Claims.shortName(l[0]), n));
+            if (l[1].equals("cocoa")) cocoa = n;
+            else crops += n;
+        }
+        boolean ok = crops > 0 && cocoa != 0;
+        if (!ok) out.append("wild homes: no wild crops found, or no cocoa in bamboo jungle\n");
+        return ok;
+    }
+
+    /** A frozen start: water set out in the frozen band freezes in clear weather, so a pond is a renewable ice source. */
+    private static boolean checkFreezing(ServerLevel level, ContinentPlan plan, StringBuilder out) {
+        var region = plan.regions().stream().filter(r -> r.biome().equals("minecraft:snowy_plains")).findFirst().orElse(null);
+        if (region == null) return true;
+        int x = (int) region.x(), z = (int) region.z();
+        level.getChunk(x >> 4, z >> 4);
+        BlockPos water = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+        BlockState before = level.getBlockState(water);
+        level.setWeatherParameters(6000, 0, false, false);
+        level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+        level.tickPrecipitation(water);
+        boolean frozen = level.getBlockState(water).is(Blocks.ICE);
+        level.setBlockAndUpdate(water, before);
+        out.append("frozen start: water at ").append(water.toShortString()).append(" in snowy plains, clear weather: ")
+                .append(frozen ? "froze" : "DID NOT FREEZE").append('\n');
+        return frozen;
+    }
+
     private static boolean checkScarcity(ServerLevel level, ContinentPlan plan, StringBuilder out) {
         boolean ok = true;
         var loc = io.github.alexlacy.dominion.scarcity.GrowthRules.locator(level);
@@ -1351,8 +1414,11 @@ public final class WorldgenSmoke {
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND),
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT),
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CACTUS),
-                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH)));
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD)));
             io.github.alexlacy.dominion.scarcity.HomeOnlyLoot.filter(loot, loc, region.x(), region.z());
+            // Emerald, the villagers' currency, drops everywhere though it is an ore good of the redstone vein.
+            if (loot.stream().noneMatch(st -> st.getItem() == net.minecraft.world.item.Items.EMERALD)) wrong++;
             boolean fleshKept = loot.stream().anyMatch(st -> st.getItem() == net.minecraft.world.item.Items.ROTTEN_FLESH);
             boolean cactusKept = loot.stream().anyMatch(st -> st.getItem() == net.minecraft.world.item.Items.CACTUS);
             if (!fleshKept || cactusKept != place.band().equals("arid")) wrong++;
@@ -1429,10 +1495,14 @@ public final class WorldgenSmoke {
                 + level.getBiome(new BlockPos(shape.x(), shape.y(), shape.z())).unwrapKey().map(Object::toString).orElse("?");
     }
 
-    /** Ore blocks of this type inside a vein's box, and how many of them sit within 4 blocks of the ground. */
+    /**
+     * Ore blocks of this type inside a vein's box (the redstone vein's emerald too), how many of them sit within 4
+     * blocks of the ground, and how many are the carried ore (emerald).
+     */
     private static int[] countVein(ServerLevel level, OreVeinPiece.Shape shape, String ore) {
         var box = shape.box();
-        int total = 0, nearSurface = 0;
+        int total = 0, nearSurface = 0, second = 0;
+        String carried = OreVeinPiece.MIXED.get(ore);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
@@ -1444,14 +1514,19 @@ public final class WorldgenSmoke {
                             BlockState s = chunk.getBlockState(pos.set(x, y, z));
                             if (isOre(s)) {
                                 if (y > ground - 4) nearSurface++;
-                                if (s.getBlock().getDescriptionId().contains(ore + "_ore")) total++;
+                                String id = s.getBlock().getDescriptionId();
+                                if (id.contains(ore + "_ore")) total++;
+                                if (carried != null && id.contains(carried + "_ore")) {
+                                    total++;
+                                    second++;
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        return new int[] {total, nearSurface};
+        return new int[] {total, nearSurface, second};
     }
 
     private static boolean nearVein(ContinentPlan plan, int cx, int cz) {

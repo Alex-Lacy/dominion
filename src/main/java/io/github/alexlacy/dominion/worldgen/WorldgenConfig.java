@@ -131,12 +131,16 @@ public final class WorldgenConfig {
     /** Home lists earlier versions wrote as the default (unordered); a file still holding one gets today's list. */
     private static final java.util.Map<String, List<List<String>>> OLD_DEFAULT_HOMES = java.util.Map.of(
             "coal", List.of(List.of("swamp", "old_growth_pine_taiga", "plains")),
-            "iron", List.of(List.of("badlands", "windswept_hills", "savanna_plateau"), List.of("badlands", "windswept_hills", "old_growth_birch_forest")),
+            "iron", List.of(List.of("badlands", "windswept_hills", "savanna_plateau"), List.of("badlands", "windswept_hills", "old_growth_birch_forest"),
+                    List.of("badlands", "windswept_hills", "old_growth_birch_forest", "windswept_gravelly_hills", "eroded_badlands", "birch_forest")),
             "copper", List.of(List.of("stony_peaks", "mangrove_swamp", "windswept_savanna")),
             "gold", List.of(List.of("wooded_badlands", "jagged_peaks")),
-            "redstone", List.of(List.of("desert", "dark_forest")),
+            "redstone", List.of(List.of("desert", "dark_forest"), List.of("desert", "dark_forest", "savanna_plateau", "pale_garden")),
             "lapis", List.of(List.of("snowy_slopes", "jungle")),
             "diamond", List.of(List.of("frozen_peaks", "bamboo_jungle", "old_growth_spruce_taiga"), List.of("snowy_plains", "bamboo_jungle", "old_growth_spruce_taiga")));
+
+    /** Ore per player that earlier versions wrote as the default, where it has changed since (redstone was 600 a season at 4.5 a block). */
+    private static final java.util.Map<String, Integer> OLD_DEFAULT_BLOCKS = java.util.Map.of("redstone", 334);
 
     /** A config file from before ordered vein lists still has the old default homes: swap in the new ordered ones. */
     static List<io.github.alexlacy.dominion.planner.OreVeinType> upgradeHomes(List<io.github.alexlacy.dominion.planner.OreVeinType> veins) {
@@ -146,7 +150,10 @@ public final class WorldgenConfig {
             List<String> bare = v.homes().stream().map(h -> h.startsWith("minecraft:") ? h.substring(10) : h).toList();
             var now = DefaultPreset.VEINS.stream().filter(d -> d.name().equals(v.name())).findFirst();
             if (now.isPresent() && old.contains(bare)) {
-                out.add(v.withHomes(now.get().homes()));
+                // The old default homes: today's homes and pool, and today's ore per player if it was the old default too.
+                var d = now.get();
+                int blocks = v.blocksPerPlayer() == OLD_DEFAULT_BLOCKS.getOrDefault(v.name(), -1) ? d.blocksPerPlayer() : v.blocksPerPlayer();
+                out.add(new io.github.alexlacy.dominion.planner.OreVeinType(v.name(), d.homes(), v.veinsFor4(), blocks, d.pool(), v.deny()));
             } else {
                 out.add(v);
             }

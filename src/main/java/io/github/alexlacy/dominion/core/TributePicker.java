@@ -11,7 +11,8 @@ import java.util.Random;
 
 /**
  * Turns a claim price in VP into item slots, ported from the audit's pick_items. The local share is split over
- * the player's top biomes by cell count; from claim 3 a foreign slot comes from a biome they don't own.
+ * the player's top biomes by cell count, thin biomes borrowing from the rest ({@link #localShares}); from claim 3
+ * a foreign slot comes from a biome they don't own.
  * Seeded by world, player and claim number, so a price can't be rerolled.
  */
 public final class TributePicker {
@@ -71,9 +72,10 @@ public final class TributePicker {
             foreignVp = vp;
             f = foreignPool.isEmpty() ? 0 : 1;
         }
-        double total = top.stream().mapToInt(Map.Entry::getValue).sum();
+        Map<String, Double> shares = localShares(top);
         for (var e : top) {
-            out.add(slot(localVp * e.getValue() / total, e.getKey(), economy.biome(e.getKey()).tribute(), false, rng));
+            if (shares.get(e.getKey()) <= 0) continue;
+            out.add(slot(localVp * shares.get(e.getKey()), e.getKey(), economy.biome(e.getKey()).tribute(), false, rng));
         }
         if (f > 0) {
             foreignVp = Math.max(foreignVp, s.minSlotVp());
@@ -81,6 +83,30 @@ public final class TributePicker {
             out.add(slot(foreignVp, b, foreignOffers.get(b), true, rng));
         }
         return merge(out);
+    }
+
+    /**
+     * Each top biome's share of the local price. By cell count, except that a thin biome (n distinct resources,
+     * n below 3: stony peaks has only sheep and goats) carries only n/3 of the share its cells would earn; the rest
+     * moves to the player's other biomes in proportion to their cells. If every biome is thin, the plain split.
+     */
+    public Map<String, Double> localShares(List<Map.Entry<String, Integer>> top) {
+        Map<String, Double> out = new java.util.LinkedHashMap<>();
+        double total = top.stream().mapToInt(Map.Entry::getValue).sum();
+        double thinShare = 0, fullCells = 0;
+        for (var e : top) {
+            int n = economy.resources(e.getKey());
+            if (n < Economy.THIN_BELOW) thinShare += e.getValue() / total * n / Economy.THIN_BELOW;
+            else fullCells += e.getValue();
+        }
+        for (var e : top) {
+            int n = economy.resources(e.getKey());
+            double plain = e.getValue() / total;
+            if (fullCells == 0) out.put(e.getKey(), plain);
+            else if (n < Economy.THIN_BELOW) out.put(e.getKey(), plain * n / Economy.THIN_BELOW);
+            else out.put(e.getKey(), (1 - thinShare) * e.getValue() / fullCells);
+        }
+        return out;
     }
 
     /** Two slots that picked the same item (from the same side) become one line. */

@@ -65,7 +65,7 @@ public final class Claims {
     public static Economy worldEconomy(ContinentPlan plan) {
         java.util.Map<String, java.util.List<String>> veins = new java.util.LinkedHashMap<>();
         for (io.github.alexlacy.dominion.planner.VeinSpec v : plan.config().veins()) veins.put(v.name(), plan.veinBiomes(v.name()));
-        return economy().withOreTributes(veins);
+        return economy().withOreTributes(veins, io.github.alexlacy.dominion.scarcity.GrowthRules.scarcity().veinGoods());
     }
 
     /**

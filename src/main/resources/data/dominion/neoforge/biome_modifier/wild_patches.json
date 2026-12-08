@@ -1,0 +1,16 @@
+{
+  "type": "dominion:in_dominion_worlds",
+  "modifier": {
+    "type": "neoforge:add_features",
+    "biomes": "#minecraft:is_overworld",
+    "features": [
+      "dominion:wild_carrot",
+      "dominion:wild_potato",
+      "dominion:wild_beetroot",
+      "dominion:wild_sweet_berries",
+      "dominion:wild_melon",
+      "dominion:wild_cocoa"
+    ],
+    "step": "vegetal_decoration"
+  }
+}

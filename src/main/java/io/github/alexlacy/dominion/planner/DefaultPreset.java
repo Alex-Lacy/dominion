@@ -56,15 +56,21 @@ public final class DefaultPreset {
      */
     public static final List<OreVeinType> VEINS = List.of(
             vein("coal", 6, "minecraft:plains", "minecraft:old_growth_pine_taiga", "minecraft:swamp", "minecraft:sunflower_plains", "minecraft:taiga", "minecraft:mangrove_swamp"),
-            vein("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:old_growth_birch_forest", "minecraft:windswept_gravelly_hills", "minecraft:eroded_badlands", "minecraft:birch_forest"),
+            vein("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:old_growth_birch_forest", "minecraft:windswept_gravelly_hills", "minecraft:eroded_badlands", "minecraft:birch_forest", "minecraft:snowy_taiga"),
             vein("copper", 3, "minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna", "minecraft:meadow", "minecraft:sparse_jungle", "minecraft:savanna"),
             vein("gold", 2, "minecraft:wooded_badlands", "minecraft:jagged_peaks", "minecraft:eroded_badlands", "minecraft:frozen_peaks"),
-            vein("redstone", 2, "minecraft:desert", "minecraft:dark_forest", "minecraft:savanna_plateau", "minecraft:pale_garden"),
+            // Emerald and redstone share one vein, kept to the six mountains outside the frozen band (pool=list).
+            listVein("redstone", 2, "minecraft:windswept_hills", "minecraft:windswept_gravelly_hills", "minecraft:windswept_forest",
+                    "minecraft:meadow", "minecraft:cherry_grove", "minecraft:stony_peaks"),
             vein("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle", "minecraft:grove", "minecraft:sparse_jungle"),
             vein("diamond", 2, "minecraft:snowy_plains", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga", "minecraft:ice_spikes"));
 
     private static OreVeinType vein(String name, int veinsFor4, String... homes) {
         return new OreVeinType(name, List.of(homes), veinsFor4, OreEconomy.blocksPerPlayer(name));
+    }
+
+    private static OreVeinType listVein(String name, int veinsFor4, String... homes) {
+        return new OreVeinType(name, List.of(homes), veinsFor4, OreEconomy.blocksPerPlayer(name), OreVeinType.Pool.LIST, List.of());
     }
 
     private DefaultPreset() {}

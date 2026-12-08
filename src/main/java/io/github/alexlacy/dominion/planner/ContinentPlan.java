@@ -629,9 +629,12 @@ public final class ContinentPlan {
                     // Biome and spot together: a biome this ore doesn't hold yet beats one it does, a spot clear of
                     // ancient cities and trial chambers beats one that isn't, a biome no other ore holds beats one that has an ore, a spot well inland beats one near the coast, then the spot
                     // furthest from every vein so far.
+                    // Version 2: of sites that tie, one in a thin biome (fewer than 3 resources) wins.
                     double bestScore = Double.NEGATIVE_INFINITY;
                     Region bestRegion = null;
+                    boolean bestThin = false;
                     for (String home : list) {
+                        boolean thin = config.oreHomes().thinTiebreak() && io.github.alexlacy.dominion.core.Economy.thinBiomes().contains(home);
                         boolean usedHere = biomes.contains(home);
                         boolean otherOre = false;
                         for (List<String> bl : out.biomes.values()) if (bl.contains(home)) otherOre = true;
@@ -643,8 +646,9 @@ public final class ContinentPlan {
                             double score = Math.min(near, 1e5) - (usedHere ? 1e7 : 0) - (otherOre ? 5e5 : 0)
                                     - (nearHollowStructure(bx, bz, vein.radius() + SPREAD_HOLLOW_MARGIN) ? 1e6 : 0)
                                     + (landness(bx, bz) >= SPREAD_INLAND ? 2e5 : 0);
-                            if (score > bestScore) {
+                            if (score > bestScore || (score == bestScore && thin && !bestThin)) {
                                 bestScore = score;
+                                bestThin = thin;
                                 site = c;
                                 where = home;
                                 bestRegion = region;

@@ -92,19 +92,14 @@ public final class Holdings {
 
     /**
      * Can the owner make this item on this land, for good? Ore items need a vein of their ore here (the vein
-     * type whose name is in the item's: "iron" for raw_iron and iron_block), not just the right biome.
+     * type the data gives them: iron for raw_iron and iron_block, redstone for emerald), not just the right biome.
      * Everything else follows the scarcity preset's homes; an item with no homes can be made by anyone.
      */
     public boolean makes(String item, Scarcity scarcity) {
         if (scarcity.isOre(item)) {
-            String path = item.substring(item.indexOf(':') + 1);
-            boolean known = false;
-            for (String v : veinTypes) {
-                if (!path.contains(v)) continue;
-                known = true;
-                if (ores.contains(v)) return true;
-            }
-            if (known) return false;
+            // The vein type that carries it, from the data (emerald comes with the redstone vein).
+            String v = scarcity.veinOf(item, veinTypes);
+            if (v != null && veinTypes.contains(v)) return ores.contains(v);
         }
         return atHome(scarcity.makeHomes(item));
     }

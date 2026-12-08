@@ -20,7 +20,8 @@ import java.util.Map;
  * <li>iron 1,200: tools and armour, buckets, rails, hoppers, anvils, iron farms are off (golems drop poppies outside home regions)
  * <li>copper 600: building blocks, lightning rods, spyglasses, bulbs
  * <li>gold 250: golden apples and carrots, powered rails, clocks (a little under need, since nether gold ore is open to all)
- * <li>redstone 600: contraptions, powered rails, compasses, clocks
+ * <li>redstone 300: contraptions, powered rails, compasses, clocks (it shares its vein with emerald, so less is enough)
+ * <li>emerald 100: trading with villagers and claim prices; mined from the heart of the redstone vein
  * <li>lapis 400: enchanting (up to 3 per enchant) and claim prices
  * <li>diamond 100: one full set of tools and armour (35), enchanting table, jukeboxes, trades and claim prices
  * </ul>
@@ -51,16 +52,46 @@ public final class OreEconomy {
         NEEDS.put("iron", new Need(1200, 1.0));
         NEEDS.put("copper", new Need(600, 3.5));
         NEEDS.put("gold", new Need(250, 1.0));
-        NEEDS.put("redstone", new Need(600, 4.5));
+        // Redstone ore drops 2 to 3 before Fortune.
+        NEEDS.put("redstone", new Need(300, 2.5));
+        NEEDS.put("emerald", new Need(100, 1.0));
         NEEDS.put("lapis", new Need(400, 6.5));
         NEEDS.put("diamond", new Need(100, 1.0));
     }
 
     private OreEconomy() {}
 
+    /**
+     * Ores mined from another ore's veins rather than their own: emerald comes in the redstone vein, densest at its
+     * heart (see {@link #emeraldShare}). Still 7 vein types.
+     */
+    public static final Map<String, String> CARRIED_BY = Map.of("emerald", "redstone");
+
+    /** Ore blocks per player a vein type holds: its own ore plus any ore it carries (redstone 300 + emerald 250). */
     public static int blocksPerPlayer(String ore) {
+        if (CARRIED_BY.containsKey(ore)) return 0;
         Need n = NEEDS.get(ore);
-        return n == null ? 0 : n.blocksPerPlayer();
+        int out = n == null ? 0 : n.blocksPerPlayer();
+        for (var e : CARRIED_BY.entrySet()) if (e.getValue().equals(ore)) out += NEEDS.get(e.getKey()).blocksPerPlayer();
+        return out;
+    }
+
+    /** Share of a mixed vein's ore blocks that are emerald at its centre and at its rim. */
+    public static final double EMERALD_HEART = 0.7, EMERALD_RIM = 0.2;
+    /**
+     * How fast the emerald share falls from heart to rim, as a power of the distance out (0 centre, 1 rim). 1.6 makes
+     * the vein about 45% emerald overall (250 of 550 blocks per player), with ore densest at the spine.
+     */
+    public static final double EMERALD_FALLOFF = 1.6;
+
+    /**
+     * Chance that an ore block in the emerald and redstone vein is emerald.
+     *
+     * @param d the ellipsoid distance squared, 0 at the centre and 1 at the rim (as the ore chance uses)
+     */
+    public static double emeraldShare(double d) {
+        double r = Math.sqrt(Math.max(0, Math.min(1, d)));
+        return EMERALD_HEART - (EMERALD_HEART - EMERALD_RIM) * Math.pow(r, EMERALD_FALLOFF);
     }
 
     /** Width of a flat seam, as a share of its length radius. */

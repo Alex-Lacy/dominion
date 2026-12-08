@@ -20,6 +20,21 @@ class RandomOreHomesTest {
         return PlannerConfig.forPlayers(players, 1.0, 0.55, 1.0, 1.0, 1.0, OreEconomy.DEFAULT_UPRIGHT, mode, DefaultPreset.REGIONS, DefaultPreset.VEINS);
     }
 
+    /** The default veins before the emerald and redstone vein (beta.46): what worlds saved until then hold. */
+    static final List<OreVeinType> OLD_VEINS = List.of(
+            old("coal", 6, "minecraft:plains", "minecraft:old_growth_pine_taiga", "minecraft:swamp", "minecraft:sunflower_plains", "minecraft:taiga", "minecraft:mangrove_swamp"),
+            old("iron", 4, "minecraft:badlands", "minecraft:windswept_hills", "minecraft:old_growth_birch_forest", "minecraft:windswept_gravelly_hills", "minecraft:eroded_badlands", "minecraft:birch_forest"),
+            old("copper", 3, "minecraft:stony_peaks", "minecraft:mangrove_swamp", "minecraft:windswept_savanna", "minecraft:meadow", "minecraft:sparse_jungle", "minecraft:savanna"),
+            old("gold", 2, "minecraft:wooded_badlands", "minecraft:jagged_peaks", "minecraft:eroded_badlands", "minecraft:frozen_peaks"),
+            old("redstone", 2, "minecraft:desert", "minecraft:dark_forest", "minecraft:savanna_plateau", "minecraft:pale_garden"),
+            old("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle", "minecraft:grove", "minecraft:sparse_jungle"),
+            old("diamond", 2, "minecraft:snowy_plains", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga", "minecraft:ice_spikes"));
+
+    private static OreVeinType old(String name, int veinsFor4, String... homes) {
+        // Redstone was 600 a season at 4.5 a block: 334 blocks a player.
+        return new OreVeinType(name, List.of(homes), veinsFor4, name.equals("redstone") ? 334 : OreEconomy.blocksPerPlayer(name));
+    }
+
     static String fingerprint(ContinentPlan plan) {
         StringBuilder sb = new StringBuilder();
         for (VeinSpec v : plan.config().veins()) sb.append(v.name()).append(new TreeSet<>(plan.veinChunks().get(v.name()))).append(plan.veinBiomes(v.name()));
@@ -42,7 +57,7 @@ class RandomOreHomesTest {
         // with (fingerprints taken from the code before random ore homes, commit f260891).
         Map<Integer, Integer> before = Map.of(2, 1085139302, 4, 1737637681, 16, -245732302);
         for (var e : before.entrySet()) {
-            PlannerConfig made = PlannerConfig.forPlayers(e.getKey(), 1.0, 0.55, 1.0, 1.0, DefaultPreset.REGIONS, DefaultPreset.VEINS);
+            PlannerConfig made = PlannerConfig.forPlayers(e.getKey(), 1.0, 0.55, 1.0, 1.0, DefaultPreset.REGIONS, OLD_VEINS);
             PlannerConfig saved = new PlannerConfig(made.regionSizeBlocks(), made.landFractionOfBorder(), made.regions(),
                     PresetText.parseVeins(PresetText.formatVeins(made.veins())));
             assertEquals(OreHomes.FIXED, saved.oreHomes());
@@ -53,6 +68,15 @@ class RandomOreHomesTest {
         PlannerConfig saved = new PlannerConfig(made.regionSizeBlocks(), made.landFractionOfBorder(), made.regions(),
                 PresetText.parseVeins(PresetText.formatVeins(made.veins())), OreHomes.parse(OreHomes.RANDOM.id()));
         assertEquals(fingerprint(ContinentPlan.create(5L, made)), fingerprint(ContinentPlan.create(5L, saved)));
+        // A world saved as random1 (beta.42 to beta.46) keeps the version 1 solver: no thin-biome tiebreak, so its
+        // veins stay where they were (fingerprints taken from the code at d787d82).
+        Map<Integer, Integer> random1 = Map.of(2, 1966971544, 4, -1472429957, 16, -1555739527);
+        for (var e : random1.entrySet()) {
+            PlannerConfig v1 = PlannerConfig.forPlayers(e.getKey(), 1.0, 0.55, 1.0, 1.0, 1.0, OreEconomy.DEFAULT_UPRIGHT,
+                    OreHomes.parse("random1"), DefaultPreset.REGIONS, OLD_VEINS);
+            assertEquals(OreHomes.RANDOM_V1, v1.oreHomes());
+            assertEquals((int) e.getValue(), fingerprint(ContinentPlan.create(20261208L, v1)).hashCode(), e.getKey() + " players: a random1 world's veins moved");
+        }
     }
 
     @Test
@@ -140,14 +164,18 @@ class RandomOreHomesTest {
 
     @Test
     void everyLandBiomeKeepsThreeTributeGoodsWithoutItsOre() throws Exception {
-        // A random world may give a biome none of the ores its static list names: it must still have three goods
-        // to ask for, or its claim prices cycle between two items.
+        // A random world may give a biome none of the ores its static list names: it must still have three resources
+        // to ask for, or it is thin and borrows (its local share moves to the owner's other biomes, combined spec D2).
         Map<String, List<String>> none = new LinkedHashMap<>();
         for (OreVeinType t : DefaultPreset.VEINS) none.put(t.name(), List.of());
         Economy bare = ClaimSurveyTest.economy().withOreTributes(none);
         for (Economy.Biome b : bare.biomes().values()) {
-            if (b.kind().equals("land")) assertTrue(b.tribute().size() >= 3, b.id() + " has only " + b.tribute() + " without its ore");
+            if (!b.kind().equals("land")) continue;
+            int n = bare.resources(b.id());
+            assertTrue(n >= 1, b.id() + " has nothing to ask for without its ore");
+            assertEquals(n < Economy.THIN_BELOW, Economy.thinBiomes().contains(b.id()), b.id() + " has " + n + " resources: " + b.tribute());
         }
+        assertEquals(Set.of("minecraft:stony_peaks"), Economy.thinBiomes(), "after the frozen start, only stony peaks is thin");
     }
 
     /** No claim asks for an ore's goods from a biome without a vein of that ore, and every biome still has goods to ask. */

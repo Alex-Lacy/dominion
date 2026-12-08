@@ -45,7 +45,7 @@ for ore, v in preset["ore_veins"].items():
     if ore.startswith("_"):
         continue
     for it in v["items"]:
-        sc.append(f"ore minecraft:{it} " + " ".join(ns(h) for h in v["homes"]))
+        sc.append(f"ore minecraft:{it} vein:{ore} " + " ".join(ns(h) for h in v["homes"]))
 for k, v in preset["food"]["crops"].items():
     sc.append(f"crop minecraft:{k} " + " ".join(ns(h) for h in v))
 for k, v in preset["food"]["animals"].items():

@@ -67,7 +67,7 @@ public final class DominionWorldScreen extends Screen {
                 v -> (v > 0.66 ? "upright (quarries)" : v < 0.34 ? "flat seams (tunnels)" : "in between") + ", " + pct(v) + " upright"));
         y += step;
         addRenderableWidget(Button.builder(oreHomesLabel(), b -> {
-            oreHomes = OreHomes.values()[(oreHomes.ordinal() + 1) % OreHomes.values().length];
+            oreHomes = oreHomes.next();
             b.setMessage(oreHomesLabel());
         }).bounds(x, y, w, 20).build());
         y = Math.min(y + step + 6, by - 14);
@@ -79,8 +79,8 @@ public final class DominionWorldScreen extends Screen {
 
     private Component oreHomesLabel() {
         return Component.literal("Ore homes: " + oreHomes.label() + switch (oreHomes) {
-            case RANDOM -> " (new biomes every world)";
-            case LISTED -> " (spread over each ore's list)";
+            case RANDOM, RANDOM_V1 -> " (new biomes every world)";
+            case LISTED, LISTED_V1 -> " (spread over each ore's list)";
             case FIXED -> " (same biomes every world)";
         });
     }

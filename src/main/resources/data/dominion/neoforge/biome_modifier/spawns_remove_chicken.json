@@ -1,0 +1,17 @@
+{
+  "type": "dominion:in_dominion_worlds",
+  "modifier": {
+    "type": "neoforge:remove_spawns",
+    "biomes": [
+      "minecraft:taiga",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:windswept_hills",
+      "minecraft:windswept_gravelly_hills",
+      "minecraft:windswept_forest",
+      "minecraft:dappled_forest",
+      "minecraft:cold_ocean"
+    ],
+    "entity_types": "minecraft:chicken"
+  }
+}

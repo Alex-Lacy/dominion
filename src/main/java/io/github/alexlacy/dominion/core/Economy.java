@@ -24,6 +24,26 @@ public final class Economy {
     private final Map<String, Boolean> finite = new LinkedHashMap<>();
     private final Map<String, Biome> biomes = new LinkedHashMap<>();
     private Slots slots = new Slots(8, 256, 576, 4, 0.4);
+    /** This world's vein goods (vein type to its items), when built by {@link #withOreTributes}; empty for the static table. */
+    private final Map<String, List<String>> veinGoods = new LinkedHashMap<>();
+
+    /** A biome with fewer distinct resources than this is thin: it carries only part of its share of a price. */
+    public static final int THIN_BELOW = 3;
+
+    /** The vein types of the default preset, for telling ore goods apart in the static table. */
+    private static final List<String> ORES = List.of("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond");
+
+    /**
+     * Items that come from the same source as another, so a biome asking for both still has one resource: snow,
+     * sheep, bees, gravel and ice. All of one ore's goods are one resource too (see {@link #resource}).
+     */
+    public static final Map<String, String> SAME_SOURCE = Map.of(
+            "minecraft:snowball", "minecraft:snow_block",
+            "minecraft:white_wool", "minecraft:mutton",
+            "minecraft:honey_bottle", "minecraft:honeycomb",
+            "minecraft:flint", "minecraft:gravel",
+            "minecraft:packed_ice", "minecraft:ice",
+            "minecraft:blue_ice", "minecraft:ice");
 
     public static Economy parse(String text) {
         Economy e = new Economy();
@@ -104,14 +124,31 @@ public final class Economy {
      * @param veinBiomes ore name (coal, iron...) to the biomes holding its veins in this world, in order
      */
     public Economy withOreTributes(Map<String, List<String>> veinBiomes) {
-        // Each ore's goods, in the order the static lists first name them.
+        return withOreTributes(veinBiomes, Map.of());
+    }
+
+    /**
+     * As above, with each vein type's goods given by the scarcity data (its ore lines), so a vein can carry goods
+     * whose names don't say so: the redstone vein carries emerald. A vein type the data doesn't list falls back to
+     * the goods its name matches in the static lists.
+     *
+     * @param dataGoods vein type to its goods, from {@link Scarcity#veinGoods()}
+     */
+    public Economy withOreTributes(Map<String, List<String>> veinBiomes, Map<String, List<String>> dataGoods) {
+        // Each ore's goods: from the data, or in the order the static lists first name them.
         Map<String, List<String>> goods = new LinkedHashMap<>();
         for (String ore : veinBiomes.keySet()) {
             List<String> g = new ArrayList<>();
-            for (Biome b : biomes.values()) for (String t : b.tribute()) if (oreGood(t, ore) && !g.contains(t)) g.add(t);
+            List<String> listed = dataGoods.get(ore);
+            if (listed != null) {
+                for (String t : listed) if (hasItem(t) && !g.contains(t)) g.add(t);
+            } else {
+                for (Biome b : biomes.values()) for (String t : b.tribute()) if (oreGood(t, ore) && !g.contains(t)) g.add(t);
+            }
             goods.put(ore, g);
         }
         Economy e = new Economy();
+        e.veinGoods.putAll(goods);
         e.vp.putAll(vp);
         e.finite.putAll(finite);
         e.slots = slots;
@@ -119,7 +156,7 @@ public final class Economy {
             List<String> trib = new ArrayList<>();
             for (String t : b.tribute()) {
                 boolean ore = false;
-                for (String o : goods.keySet()) if (oreGood(t, o)) ore = true;
+                for (var g : goods.entrySet()) if (oreGood(t, g.getKey()) || g.getValue().contains(t)) ore = true;
                 if (!ore) trib.add(t);
             }
             for (var en : veinBiomes.entrySet()) {
@@ -130,6 +167,56 @@ public final class Economy {
             e.biomes.put(b.id(), new Biome(b.id(), b.band(), b.kind(), b.weight(), List.copyOf(trib)));
         }
         return e;
+    }
+
+    /** The vein type whose goods include this item here, or null. */
+    public @org.jspecify.annotations.Nullable String oreOf(String item) {
+        for (var e : veinGoods.entrySet()) if (e.getValue().contains(item)) return e.getKey();
+        for (String o : ORES) if (oreGood(item, o)) return o;
+        return null;
+    }
+
+    /** The source an item comes from: "vein:iron" for any iron good, snow_block for a snowball, else the item. */
+    public String resource(String item) {
+        String ore = oreOf(item);
+        if (ore != null) return "vein:" + ore;
+        return SAME_SOURCE.getOrDefault(item, item);
+    }
+
+    /** Distinct resources a biome's tribute list draws on (0 for an unknown biome). */
+    public int resources(String biome) {
+        Biome b = biomes.get(biome);
+        if (b == null) return 0;
+        return (int) b.tribute().stream().filter(t -> hasItem(t) && !finite(t)).map(this::resource).distinct().count();
+    }
+
+    /** Distinct resources of a biome's list with every ore good left out: what it has when no vein lands there. */
+    public int resourcesWithoutVeins(String biome) {
+        Biome b = biomes.get(biome);
+        if (b == null) return 0;
+        return (int) b.tribute().stream().filter(t -> hasItem(t) && !finite(t) && oreOf(t) == null).map(this::resource).distinct().count();
+    }
+
+    private static volatile java.util.Set<String> thin;
+
+    /**
+     * Land biomes of the mod's own table that are thin when no vein lands there (stony peaks: sheep and goats only).
+     * Read once from data/dominion/economy/economy.txt on the classpath; empty if it isn't there.
+     */
+    public static java.util.Set<String> thinBiomes() {
+        java.util.Set<String> t = thin;
+        if (t != null) return t;
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        try (java.io.InputStream in = Economy.class.getResourceAsStream("/data/dominion/economy/economy.txt")) {
+            if (in != null) {
+                Economy e = parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                for (Biome b : e.biomes.values()) if (b.claimable() && e.resourcesWithoutVeins(b.id()) < THIN_BELOW) out.add(b.id());
+            }
+        } catch (java.io.IOException ex) {
+            // No table: no tiebreak.
+        }
+        thin = java.util.Set.copyOf(out);
+        return thin;
     }
 
     /** Problems with the table: tribute items without a value, finite items in tribute lists. */

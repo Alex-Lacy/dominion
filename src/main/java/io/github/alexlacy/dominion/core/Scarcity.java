@@ -18,6 +18,14 @@ public final class Scarcity {
     private final Map<String, List<String>> breeders = new LinkedHashMap<>();
     /** Items that come from ore veins: homed in a vein's biomes, but only made where a vein really is. */
     private final java.util.Set<String> oreItems = new java.util.LinkedHashSet<>();
+    /** Ore items to the vein that carries them ("vein:redstone" on the line), so goods come from the data, not from names. */
+    private final Map<String, String> oreVein = new LinkedHashMap<>();
+
+    /**
+     * Ore goods that stay open for drops, loot and trades everywhere: emerald is the villagers' currency, so it is
+     * only an ore good for tributes (it comes with the emerald and redstone vein) and for what a claim can make.
+     */
+    public static final java.util.Set<String> OPEN_LOOT = java.util.Set.of("minecraft:emerald");
 
     /**
      * Blocks that grow, and the item whose home they follow. Saplings follow their log, azalea grows oak.
@@ -56,15 +64,18 @@ public final class Scarcity {
     /** Animals whose breeding follows an item they produce. */
     public static final Map<String, String> BREEDS_AS = Map.of(
             "minecraft:bee", "minecraft:honeycomb",
-            "minecraft:armadillo", "minecraft:armadillo_scute",
-            "minecraft:goat", "minecraft:goat_milk_bucket");
+            "minecraft:armadillo", "minecraft:armadillo_scute");
 
-    /** Goods that come from keeping an animal, so they can only be made for good where that animal breeds. */
-    public static final Map<String, String> PRODUCED_BY = Map.of(
-            "minecraft:leather", "minecraft:cow",
-            "minecraft:white_wool", "minecraft:sheep",
-            "minecraft:rabbit_hide", "minecraft:rabbit",
-            "minecraft:feather", "minecraft:chicken");
+    /**
+     * Goods that come from keeping an animal, so they can only be made for good where that animal breeds.
+     * Mutton comes from sheep and goats (goats drop 1 to 2 in Dominion).
+     */
+    public static final Map<String, List<String>> PRODUCED_BY = Map.of(
+            "minecraft:leather", List.of("minecraft:cow"),
+            "minecraft:white_wool", List.of("minecraft:sheep"),
+            "minecraft:mutton", List.of("minecraft:sheep", "minecraft:goat"),
+            "minecraft:rabbit_hide", List.of("minecraft:rabbit"),
+            "minecraft:feather", List.of("minecraft:chicken"));
 
     public static Scarcity parse(String text) {
         Scarcity s = new Scarcity();
@@ -78,6 +89,10 @@ public final class Scarcity {
             switch (f[0]) {
                 case "item" -> s.items.put(f[1], homes);
                 case "ore" -> {
+                    if (!homes.isEmpty() && homes.get(0).startsWith("vein:")) {
+                        s.oreVein.put(f[1], homes.get(0).substring(5));
+                        homes = homes.subList(1, homes.size());
+                    }
                     s.items.put(f[1], homes);
                     s.oreItems.add(f[1]);
                 }
@@ -101,14 +116,45 @@ public final class Scarcity {
     }
 
     /**
+     * The vein type (coal, iron, redstone...) whose veins carry this ore item, or null. From the data's vein tag;
+     * older lines without one fall back to the vein name inside the item's (raw_iron: iron).
+     */
+    public @org.jspecify.annotations.Nullable String veinOf(String item, java.util.Collection<String> veinNames) {
+        String v = oreVein.get(item);
+        if (v != null || !isOre(item)) return v;
+        String path = item.substring(item.indexOf(':') + 1);
+        for (String n : veinNames) if (path.contains(n)) return n;
+        return null;
+    }
+
+    /** Each vein type's goods, in data order: redstone carries redstone, redstone_block and emerald. */
+    public Map<String, List<String>> veinGoods() {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (var e : oreVein.entrySet()) out.computeIfAbsent(e.getValue(), k -> new java.util.ArrayList<>()).add(e.getKey());
+        return out;
+    }
+
+    /** True for an ore good that drops, comes in loot and trades everywhere (emerald). */
+    public static boolean openLoot(String item) {
+        return OPEN_LOOT.contains(item);
+    }
+
+    /**
      * Where an item can be made for good: its homes, or for an animal's goods (leather, wool, hides, feathers)
      * the homes where that animal breeds. Null if anyone can make it anywhere.
      */
     public List<String> makeHomes(String item) {
         List<String> h = items.get(item);
         if (h != null) return h;
-        String animal = PRODUCED_BY.get(item);
-        return animal == null ? null : breedHomes(animal);
+        List<String> animals = PRODUCED_BY.get(item);
+        if (animals == null) return null;
+        List<String> out = new java.util.ArrayList<>();
+        for (String a : animals) {
+            List<String> b = breedHomes(a);
+            if (b == null) return null;
+            for (String x : b) if (!out.contains(x)) out.add(x);
+        }
+        return out;
     }
 
     /** Homes of a growing block (crop, plant or sapling id); null if it may grow anywhere. */

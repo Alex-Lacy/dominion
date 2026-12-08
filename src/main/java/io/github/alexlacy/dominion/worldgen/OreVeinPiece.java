@@ -66,14 +66,29 @@ public final class OreVeinPiece extends StructurePiece {
             return new BoundingBox(x - radius, y - halfHeight, z - radius, x + radius, y + halfHeight, z + radius);
         }
 
-        /** Chance in [0, 1) that the block here is ore: 0 outside the vein, highest along its spine. */
-        public double oreChance(int bx, int by, int bz) {
+        /** Ellipsoid distance squared from the vein's centre: 0 at the centre, 1 on its rim. */
+        public double distance(int bx, int by, int bz) {
             double dx = bx - x, dz = bz - z;
             double along = dx * Math.cos(angle) + dz * Math.sin(angle);
             double across = -dx * Math.sin(angle) + dz * Math.cos(angle);
             double u = along / radius, w = across / (radius * width), v = (by - y) / (double) halfHeight;
-            double d = u * u + w * w + v * v;
+            return u * u + w * w + v * v;
+        }
+
+        /** Chance in [0, 1) that the block here is ore: 0 outside the vein, highest along its spine. */
+        public double oreChance(int bx, int by, int bz) {
+            double d = distance(bx, by, bz);
             return d >= 1 ? 0 : peak * (1 - d);
+        }
+
+        /**
+         * Which ore an ore block here is: the vein's own, or for the emerald and redstone vein, emerald with a chance
+         * that falls from 70% at the heart to 20% at the rim ({@link OreEconomy#emeraldShare}).
+         */
+        public String oreAt(int bx, int by, int bz) {
+            if (!MIXED.containsKey(vein)) return vein;
+            long r = mix(salt ^ 0x5DEECE66DL ^ (bx * 73856093L) ^ (by * 19349663L) ^ ((long) bz << 24));
+            return (r >>> 11) * 0x1.0p-53 < OreEconomy.emeraldShare(distance(bx, by, bz)) ? MIXED.get(vein) : vein;
         }
 
         public boolean isOre(int bx, int by, int bz) {
@@ -90,7 +105,11 @@ public final class OreVeinPiece extends StructurePiece {
         }
     }
 
+    /** Veins that carry a second ore at their heart: the redstone vein carries emerald. */
+    static final Map<String, String> MIXED = Map.of("redstone", "emerald");
+
     private static final Map<String, Block[]> ORES = Map.of(
+            "emerald", new Block[] {Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE},
             "coal", new Block[] {Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE},
             "iron", new Block[] {Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE},
             "copper", new Block[] {Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE},
@@ -101,8 +120,9 @@ public final class OreVeinPiece extends StructurePiece {
 
     private final Shape shape;
 
+    /** A vein type a config may name (emerald has no veins of its own: it comes in the redstone vein). */
     public static boolean knownOre(String vein) {
-        return ORES.containsKey(vein);
+        return ORES.containsKey(vein) && !OreEconomy.CARRIED_BY.containsKey(vein);
     }
 
     public OreVeinPiece(Shape shape) {
@@ -145,6 +165,12 @@ public final class OreVeinPiece extends StructurePiece {
         return (replaced.is(Blocks.DEEPSLATE) || replaced.is(Blocks.TUFF) ? pair[1] : pair[0]).defaultBlockState();
     }
 
+    /** The ore block for one ore block of a vein; the mixed vein also takes the deepslate kind anywhere below y 0. */
+    public static BlockState oreFor(String vein, String ore, BlockState replaced, int y) {
+        if (MIXED.containsKey(vein) && y < 0) return ORES.get(ore)[1].defaultBlockState();
+        return oreFor(ore, replaced);
+    }
+
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
                             BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
@@ -160,7 +186,7 @@ public final class OreVeinPiece extends StructurePiece {
                     pos.set(x, y, z);
                     BlockState here = level.getBlockState(pos);
                     if (replaceable(here)) {
-                        level.setBlock(pos, oreFor(shape.vein(), here), 2);
+                        level.setBlock(pos, oreFor(shape.vein(), shape.oreAt(x, y, z), here, y), 2);
                     }
                 }
             }

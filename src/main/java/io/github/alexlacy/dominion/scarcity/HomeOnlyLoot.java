@@ -22,6 +22,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /**
  * Global loot modifier: chest loot, mob drops, fishing and gifts drop a homed item only at its home
  * (an iron ingot from a zombie only in the iron biomes, diamonds in a chest only in diamond country).
+ * Emerald, the villagers' currency, is exempt: it is an ore good of the emerald and redstone vein for tributes only.
  * Block drops are left alone: what's in the ground is already where worldgen put it.
  * The Nether and the End are nobody's home: no homed item comes from their chests, mobs or bartering
  * (nether gold ore still drops its nuggets, the one slow gold source open to all).
@@ -70,7 +71,7 @@ public final class HomeOnlyLoot extends LootModifier {
         double rate = io.github.alexlacy.dominion.DominionConfig.HOMED_MOB_DROP_RATE.getAsDouble();
         loot.removeIf(stack -> {
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            if (GrowthRules.scarcity().itemHomes(id) == null) return false;
+            if (GrowthRules.scarcity().itemHomes(id) == null || io.github.alexlacy.dominion.core.Scarcity.openLoot(id)) return false;
             if (id.equals("minecraft:gold_ingot") || id.equals("minecraft:gold_block")) return true;
             if (!finite(id)) return false;
             double want = stack.getCount() * rate;
@@ -100,7 +101,10 @@ public final class HomeOnlyLoot extends LootModifier {
     /** Removes every homed item (loot from a dimension that is nobody's home). Returns how many stacks went. */
     public static int filterAll(List<ItemStack> loot) {
         int before = loot.size();
-        loot.removeIf(stack -> GrowthRules.scarcity().itemHomes(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) != null);
+        loot.removeIf(stack -> {
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return GrowthRules.scarcity().itemHomes(id) != null && !io.github.alexlacy.dominion.core.Scarcity.openLoot(id);
+        });
         return before - loot.size();
     }
 

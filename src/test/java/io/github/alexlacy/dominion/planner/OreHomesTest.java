@@ -2,6 +2,7 @@ package io.github.alexlacy.dominion.planner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.alexlacy.dominion.core.Scarcity;
@@ -34,7 +35,11 @@ class OreHomesTest {
             }
             // Items that aren't ores keep the preset's homes.
             assertEquals(s.itemHomes("minecraft:oak_log"), loc.homesHere("minecraft:oak_log", s));
-            assertFalse(loc.homesHere("minecraft:emerald", s) == null && s.itemHomes("minecraft:emerald") != null);
+            // Emerald is an ore good of the redstone vein for tributes, but its drops, loot and trades stay open.
+            assertTrue(s.isOre("minecraft:emerald"));
+            assertNull(loc.homesHere("minecraft:emerald", s), "emerald drops and trades everywhere");
+            // Redstone itself follows the placed veins (clerics sell it only where a vein is).
+            assertEquals(plan.veinBiomes("redstone").size(), loc.homesHere("minecraft:redstone", s).size());
         }
     }
 }

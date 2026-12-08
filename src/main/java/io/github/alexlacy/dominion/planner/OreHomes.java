@@ -17,10 +17,14 @@ import java.util.Set;
  *     second, and so on. Worlds saved before this setting existed are FIXED, so their veins never move.</li>
  * </ul>
  * The saved form carries a version number: changing the solver later would move veins in saved worlds, so a new
- * solver gets a new id and old ids keep the old one.
+ * solver gets a new id and old ids keep the old one. Version 2 (random2, listed2) breaks a tie between sites
+ * toward a thin biome (fewer than 3 resources); worlds saved as random1 or listed1 keep the version 1 solver.
  */
 public enum OreHomes {
-    RANDOM("random1"), LISTED("listed1"), FIXED("fixed");
+    RANDOM("random2"), LISTED("listed2"), FIXED("fixed"), RANDOM_V1("random1"), LISTED_V1("listed1");
+
+    /** The modes a new world can pick, in the order the world screen cycles through them. */
+    public static final List<OreHomes> CHOICES = List.of(RANDOM, LISTED, FIXED);
 
     private final String id;
 
@@ -38,16 +42,29 @@ public enum OreHomes {
         return this != FIXED;
     }
 
+    /** True if a tie between vein sites goes to a thin biome (version 2 of the solver). */
+    public boolean thinTiebreak() {
+        return this == RANDOM || this == LISTED;
+    }
+
+    /** The mode a world screen shows next after this one. */
+    public OreHomes next() {
+        int i = CHOICES.indexOf(this);
+        return CHOICES.get(i < 0 ? 0 : (i + 1) % CHOICES.size());
+    }
+
     /** Reads the saved form or a config word ("random", "listed", "fixed", with or without a version). */
     public static OreHomes parse(String s) {
         String t = s.trim().toLowerCase(Locale.ROOT);
-        for (OreHomes m : values()) if (m.id.equals(t) || m.name().toLowerCase(Locale.ROOT).equals(t)) return m;
+        for (OreHomes m : values()) if (m.id.equals(t)) return m;
+        for (OreHomes m : CHOICES) if (m.name().toLowerCase(Locale.ROOT).equals(t)) return m;
         throw new IllegalArgumentException("ore homes should be random, listed or fixed: " + s);
     }
 
     /** Short name for screens and config: Random, Listed, Fixed. */
     public String label() {
-        return name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
+        String n = name().replace("_V1", "");
+        return n.charAt(0) + n.substring(1).toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -59,7 +76,7 @@ public enum OreHomes {
         if (this == FIXED) return ore.homes();
         List<String> out = new ArrayList<>();
         for (String h : ore.homes()) if (!ore.deny().contains(h) && !out.contains(h)) out.add(h);
-        if (this == RANDOM && ore.pool() == OreVeinType.Pool.BANDS) {
+        if ((this == RANDOM || this == RANDOM_V1) && ore.pool() == OreVeinType.Pool.BANDS) {
             Set<Band> bands = EnumSet.noneOf(Band.class);
             for (RegionSpec r : regions) if (ore.homes().contains(r.biome())) bands.add(r.band());
             for (RegionSpec r : regions) {

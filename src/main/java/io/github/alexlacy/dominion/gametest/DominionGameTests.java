@@ -89,6 +89,9 @@ public final class DominionGameTests {
         add(event, env, "unstuck_placement_rules", UnstuckGameTests::placementRules);
         add(event, env, "unstuck_in_someone_elses_land", UnstuckGameTests::inSomeoneElsesLand);
         add(event, env, "unstuck_not_storable_open_to_all", UnstuckGameTests::notStorableAndOpenToAll);
+        add(event, env, "frozen_ice_drops_to_any_pickaxe", FrozenStartGameTests::iceDropsToAnyPickaxe);
+        add(event, env, "frozen_goats_drop_mutton", FrozenStartGameTests::goatsDropMutton);
+        add(event, env, "frozen_goats_eat_carrots", FrozenStartGameTests::goatsEatCarrots);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {

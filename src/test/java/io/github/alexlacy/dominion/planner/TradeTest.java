@@ -268,10 +268,13 @@ class TradeTest {
         assertFalse(s.isOre("minecraft:oak_log"));
         assertEquals(s.breedHomes("minecraft:cow"), s.makeHomes("minecraft:leather"), "leather comes from where cows breed");
         assertEquals(s.itemHomes("minecraft:melon"), s.makeHomes("minecraft:melon"));
-        assertNull(s.makeHomes("minecraft:emerald"), "emeralds are open to all");
-        for (Map.Entry<String, String> e : Scarcity.PRODUCED_BY.entrySet()) {
-            assertNotNull(s.breedHomes(e.getValue()), e.getValue() + " should have breeding homes");
+        assertTrue(s.isOre("minecraft:emerald") && Scarcity.openLoot("minecraft:emerald"),
+                "emerald comes with the redstone vein for tributes, but drops and trades stay open");
+        assertEquals("redstone", s.veinOf("minecraft:emerald", List.of("redstone")));
+        for (Map.Entry<String, List<String>> e : Scarcity.PRODUCED_BY.entrySet()) {
+            for (String animal : e.getValue()) assertNotNull(s.breedHomes(animal), animal + " should have breeding homes");
         }
+        assertTrue(s.makeHomes("minecraft:mutton").contains("minecraft:stony_peaks"), "goats and sheep make mutton in stony peaks");
 
         // A desert start makes cactus and sand; it has no wheat-fed sheep, no spruce and no melons.
         Economy eco = ClaimSurveyTest.economy();
@@ -282,6 +285,7 @@ class TradeTest {
         Holdings h = Holdings.of(new HashSet<>(List.of(c)), survey, eco);
         assertTrue(h.makes("minecraft:cactus", s) && h.makes("minecraft:sand", s), h.biomes().toString());
         assertFalse(h.makes("minecraft:spruce_log", s) || h.makes("minecraft:melon", s) || h.makes("minecraft:white_wool", s));
-        assertTrue(h.makes("minecraft:emerald", s), "open goods are made everywhere");
+        assertTrue(h.makes("minecraft:cod", s), "open goods are made everywhere");
+        assertFalse(h.makes("minecraft:emerald", s), "emerald comes with the redstone vein, which never lands in the desert");
     }
 }
