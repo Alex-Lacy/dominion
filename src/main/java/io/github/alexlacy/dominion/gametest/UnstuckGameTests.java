@@ -111,10 +111,13 @@ final class UnstuckGameTests {
         check(helper, Unstuck.whyNotHere(level, helper.absolutePos(air), placer) != null, "allowed next to a chest");
         helper.setBlock(new BlockPos(2, 2, 1), Blocks.AIR);
 
-        Player other = helper.makeMockPlayer(GameType.SURVIVAL);
-        other.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 1))));
-        check(helper, Unstuck.whyNotHere(level, helper.absolutePos(air), placer) != null, "allowed next to another player");
-        other.discard();
+        // Mock players aren't in the level, so a named animal stands in for "someone it could cage" (same check).
+        var cow = helper.spawn(net.minecraft.world.entity.EntityTypes.COW, new BlockPos(2, 2, 1));
+        cow.setNoAi(true);
+        check(helper, Unstuck.whyNotHere(level, helper.absolutePos(air), placer) == null, "refused next to an unnamed cow");
+        cow.setCustomName(net.minecraft.network.chat.Component.literal("Bessie"));
+        check(helper, Unstuck.whyNotHere(level, helper.absolutePos(air), placer) != null, "allowed next to a named animal");
+        cow.discard();
 
         BlockPos abs = helper.absolutePos(air);
         ItemStack near = Unstuck.stack(server, level, abs.getX(), abs.getZ(), 6000);
