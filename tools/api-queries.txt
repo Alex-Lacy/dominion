@@ -1,5 +1,6 @@
-grep:net/minecraft/client/gui/GuiGraphicsExtractor:ooltip|public void fill|outline|text\(
-grep:net/minecraft/client/gui/screens/Screen:mouseClicked|mouseScrolled|ooltip|rebuildWidgets|resize
-grep:net/minecraft/client/gui/components/events/ContainerEventHandler:mouseClicked
-net/minecraft/client/input/MouseButtonEvent
-grep:net/minecraft/network/chat/Component:static
+data:data/minecraft/recipe/torch.json
+data:data/minecraft/recipe/soul_torch.json
+assets:data_maps
+grep:net/minecraft/world/item/ItemStack:BurnTime
+grep:net/minecraft/world/level/block/entity/FuelValues:public
+grep:net/minecraft/world/level/Level:fuelValues
