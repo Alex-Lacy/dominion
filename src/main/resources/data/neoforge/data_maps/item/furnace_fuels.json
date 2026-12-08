@@ -1,0 +1,7 @@
+{
+  "values": {
+    "minecraft:coal": {"burn_time": 2400},
+    "minecraft:coal_block": {"burn_time": 21600},
+    "minecraft:charcoal": {"burn_time": 1200}
+  }
+}
