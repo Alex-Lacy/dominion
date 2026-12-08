@@ -432,7 +432,7 @@ public final class WorldgenSmoke {
         out.append("claims: settler's supplies in ").append(io.github.alexlacy.dominion.claims.Claims.shortName(home.biome())).append(": ")
                 .append(io.github.alexlacy.dominion.claims.SettlerKit.describe(kit)).append('\n');
         out.append("claims: /claim scouting line there: ").append(io.github.alexlacy.dominion.scarcity.GrowthRules.describePlace(level, home.x(), home.z())).append('\n');
-        if (kit.size() < 5) ok = false;
+        if (kit.size() < 3) ok = false; // a crafting table, a claim table and bread
         // The start map: cells with veins are marked, but no cell names an ore.
         var startMap = io.github.alexlacy.dominion.claims.ClaimTable.startView(b, io.github.alexlacy.dominion.claims.Claims.cellAt(BlockPos.containing(home.x(), 64, home.z())),
                 io.github.alexlacy.dominion.claims.Claims.cellAt(BlockPos.containing(home.x(), 64, home.z())));

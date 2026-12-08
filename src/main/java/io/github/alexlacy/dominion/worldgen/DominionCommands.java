@@ -76,9 +76,9 @@ public final class DominionCommands {
                                 .executes(c -> light(c, IntegerArgumentType.getInteger(c, "radius"), true)))
                         .then(Commands.literal("clear").then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
                                 .executes(c -> light(c, IntegerArgumentType.getInteger(c, "radius"), false)))))
+                // One argument for both forms, a radius or an ore: two arguments that both took "50" let one run and the
+                // other report "This isn't a Dominion world".
                 .then(Commands.literal("strip")
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
-                                .executes(c -> stripAround(c, IntegerArgumentType.getInteger(c, "radius"))))
                         .then(Commands.argument("ore", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : oreNames(plan()), b))
                                 .executes(c -> stripVein(c, 1))
@@ -168,8 +168,17 @@ public final class DominionCommands {
 
     private static int stripVein(CommandContext<CommandSourceStack> c, int n) {
         CommandSourceStack s = c.getSource();
-        if (!needPlan(s)) return 0;
         String ore = StringArgumentType.getString(c, "ore");
+        if (!ore.isEmpty() && ore.chars().allMatch(Character::isDigit)) {
+            // /dominion strip <radius>: needs no plan, works in any world.
+            int r = ore.length() > 6 ? Integer.MAX_VALUE : Integer.parseInt(ore);
+            if (r < 4 || r > MAX_STRIP_RADIUS) {
+                s.sendFailure(Component.literal("Strip radius can be 4 to " + MAX_STRIP_RADIUS + "."));
+                return 0;
+            }
+            return stripAround(c, r);
+        }
+        if (!needPlan(s)) return 0;
         long[] v = veinChunk(plan(), ore, n);
         if (v == null) {
             s.sendFailure(Component.literal(noVein(plan(), ore, n)));
