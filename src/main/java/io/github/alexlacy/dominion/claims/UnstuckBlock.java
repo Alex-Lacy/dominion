@@ -86,6 +86,8 @@ public class UnstuckBlock extends Block implements EntityBlock {
     static void crumble(ServerLevel level, BlockPos pos, BlockState state) {
         level.removeBlock(pos, false);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.05);
+        // A puff of dust over the shards, so it reads as crumbling away and not as someone breaking it.
+        level.sendParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.02);
         level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
     }
 
