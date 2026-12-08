@@ -80,7 +80,7 @@ public final class DominionCommands {
                         .then(Commands.argument("radius", IntegerArgumentType.integer(4, MAX_STRIP_RADIUS))
                                 .executes(c -> stripAround(c, IntegerArgumentType.getInteger(c, "radius"))))
                         .then(Commands.argument("ore", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : plan().veinChunks().keySet(), b))
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : oreNames(plan()), b))
                                 .executes(c -> stripVein(c, 1))
                                 .then(Commands.argument("number", IntegerArgumentType.integer(1))
                                         .executes(c -> stripVein(c, IntegerArgumentType.getInteger(c, "number"))))))
@@ -88,7 +88,7 @@ public final class DominionCommands {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(biomeNames(), b))
                         .executes(DominionCommands::tpBiome)))
                 .then(Commands.literal("vein").then(Commands.argument("ore", StringArgumentType.word())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : plan().veinChunks().keySet(), b))
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(plan() == null ? List.of() : oreNames(plan()), b))
                         .executes(c -> tpVein(c, 1))
                         .then(Commands.argument("number", IntegerArgumentType.integer(1))
                                 .executes(c -> tpVein(c, IntegerArgumentType.getInteger(c, "number")))))));
@@ -120,8 +120,8 @@ public final class DominionCommands {
         return 1;
     }
 
-    /** Largest radius /dominion strip accepts: a 97-block cube, under a million blocks. */
-    public static final int MAX_STRIP_RADIUS = 48;
+    /** Largest radius /dominion strip accepts: a 129-block cube, about two million blocks (a few seconds' work). */
+    public static final int MAX_STRIP_RADIUS = 64;
 
     private static int flySpeed(CommandContext<CommandSourceStack> c, float multiplier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = c.getSource().getPlayerOrException();
@@ -172,11 +172,11 @@ public final class DominionCommands {
         String ore = StringArgumentType.getString(c, "ore");
         long[] v = veinChunk(plan(), ore, n);
         if (v == null) {
-            s.sendFailure(Component.literal("No " + ore + " vein number " + n + ". Ores: " + plan().veinChunks().keySet()));
+            s.sendFailure(Component.literal(noVein(plan(), ore, n)));
             return 0;
         }
         ServerLevel level = s.getServer().overworld();
-        OreVeinPiece.Shape shape = OreVeinStructure.shapeIn(level, plan(), ore, (int) v[0], (int) v[1]);
+        OreVeinPiece.Shape shape = OreVeinStructure.shapeIn(level, plan(), veinName(plan(), ore), (int) v[0], (int) v[1]);
         var box = shape.box();
         int ores = strip(level, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
         int x = shape.x(), z = shape.z(), y = box.maxY() + 6;
@@ -269,12 +269,37 @@ public final class DominionCommands {
 
     /** Chunk of the n-th (from 1) vein of an ore, nearest the continent centre first, or null. */
     public static long[] veinChunk(ContinentPlan plan, String ore, int n) {
-        var set = plan.veinChunks().get(ore.toLowerCase(Locale.ROOT));
+        var set = plan.veinChunks().get(veinName(plan, ore));
         if (set == null || n > set.size()) return null;
         List<Long> sorted = new ArrayList<>(set);
         sorted.sort((a, b) -> Long.compare(dist2(a), dist2(b)));
         long c = sorted.get(n - 1);
         return new long[] {ContinentPlan.unpackX(c), ContinentPlan.unpackZ(c), set.size()};
+    }
+
+    /** The vein an ore is found in: its own, or the vein it's mixed into (emerald runs in the redstone veins). */
+    static String veinName(ContinentPlan plan, String ore) {
+        String o = ore.toLowerCase(Locale.ROOT);
+        if (plan.veinChunks().containsKey(o)) return o;
+        for (var e : OreVeinPiece.MIXED.entrySet()) if (e.getValue().equals(o)) return e.getKey();
+        return o;
+    }
+
+    /** The ores the vein commands know: every vein, and the ores mixed into one ("emerald (in redstone)"). */
+    private static List<String> oreNames(ContinentPlan plan) {
+        List<String> out = new ArrayList<>(plan.veinChunks().keySet());
+        for (var e : OreVeinPiece.MIXED.entrySet()) if (plan.veinChunks().containsKey(e.getKey())) out.add(e.getValue());
+        return out;
+    }
+
+    /** Why a vein command found nothing: a number too big for a radius, or no such ore or vein. */
+    private static String noVein(ContinentPlan plan, String ore, int n) {
+        if (ore.chars().allMatch(Character::isDigit)) return "Strip radius can be 4 to " + MAX_STRIP_RADIUS + ".";
+        var set = plan.veinChunks().get(veinName(plan, ore));
+        if (set != null) return "There are only " + set.size() + " " + ore + " veins.";
+        List<String> names = new ArrayList<>(plan.veinChunks().keySet());
+        for (var e : OreVeinPiece.MIXED.entrySet()) if (plan.veinChunks().containsKey(e.getKey())) names.add(e.getValue() + " (in " + e.getKey() + " veins)");
+        return "No " + ore + " veins. Ores: " + String.join(", ", names) + ".";
     }
 
     private static long dist2(long c) {
@@ -344,11 +369,11 @@ public final class DominionCommands {
         String ore = StringArgumentType.getString(c, "ore");
         long[] v = veinChunk(plan(), ore, n);
         if (v == null) {
-            s.sendFailure(Component.literal("No " + ore + " vein number " + n + ". Ores: " + plan().veinChunks().keySet()));
+            s.sendFailure(Component.literal(noVein(plan(), ore, n)));
             return 0;
         }
         int x = (int) v[0] * 16 + 8, z = (int) v[1] * 16 + 8;
-        var spec = OreVeinStructure.spec(plan(), ore);
+        var spec = OreVeinStructure.spec(plan(), veinName(plan(), ore));
         int y = OreVeinStructure.shapeIn(s.getServer().overworld(), plan(), spec.name(), (int) v[0], (int) v[1]).y();
         teleport(s, x, z, null);
         s.sendSuccess(() -> Component.literal(String.format("Above %s vein %d of %d. Its centre is at %d %d %d, radius about %d blocks.",
