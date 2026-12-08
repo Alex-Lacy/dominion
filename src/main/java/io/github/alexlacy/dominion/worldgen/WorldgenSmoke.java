@@ -1430,14 +1430,14 @@ public final class WorldgenSmoke {
             ok = false;
         }
 
-        // A wandering trader keeps none of the homed items it would sell.
+        // A wandering trader keeps none of the homed items it would sell (emerald, the currency it pays in, is open).
         var region = plan.regions().get(0);
         var trader = new net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader(net.minecraft.world.entity.EntityTypes.WANDERING_TRADER, level);
         trader.setPos(region.x(), 80, region.z());
         int offered = trader.getOffers().size();
         int removed = io.github.alexlacy.dominion.scarcity.TradeRules.filter(trader);
         long homedLeft = trader.getOffers().stream()
-                .filter(o -> scarcity.itemHomes(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(o.getResult().getItem()).toString()) != null).count();
+                .filter(o -> loc.homesHere(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(o.getResult().getItem()).toString(), scarcity) != null).count();
         out.append("scarcity: wandering trader offered ").append(offered).append(" trades, ").append(removed)
                 .append(" removed as homed goods, ").append(homedLeft).append(" homed left\n");
         if (offered == 0 || homedLeft > 0) ok = false;
