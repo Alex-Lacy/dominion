@@ -1,6 +1,7 @@
-data:data/minecraft/context_int_provider/cooking/time_coal.json
-data:data/minecraft/context_int_provider/cooking/time_coal_block.json
-data:data/minecraft/context_int_provider/cooking/normal_burn_time_reduction_factor.json
-assets:^data/minecraft/context_int_provider/
-method:net/minecraft/world/item/Items:<clinit>
-grep:net/minecraft/world/level/storage/loot/providers/number/ints/ContextIntProviders:public|static
+clinit:net/minecraft/world/item/Items:COOKING|CookingFuel|ContextIntProviders|ContextFloatProviders|CHARCOAL|String coal|String charcoal
+net/minecraft/world/item/component/CookingFuel
+grep:net/minecraft/world/item/Item$Properties:uel
+net/neoforged/neoforge/event/ModifyDefaultComponentsEvent$Initializer
+net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt
+grep:net/minecraft/world/level/storage/loot/providers/number/floats/ContextFloatProviders:COOK|public static
+assets:^data/minecraft/context_float_provider/
