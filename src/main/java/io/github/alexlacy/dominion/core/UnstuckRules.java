@@ -4,12 +4,14 @@ package io.github.alexlacy.dominion.core;
 public final class UnstuckRules {
     private UnstuckRules() {}
 
-    /** A placed block cracks over its last minute (or its whole life, if that's shorter): 3 stages. */
-    public static final int CRACK_TICKS = 60 * 20;
+    /** A placed block stays whole for its first quarter, then cracks in 3 stages over the rest, so the countdown shows. */
+    static int crackSpan(int life) {
+        return Math.max(1, life - life / 4);
+    }
 
     /** Crack stage 0 (whole) to 3 (about to go) for a block this many ticks old with this lifetime. */
     public static int crackStage(long age, int life) {
-        int span = Math.min(CRACK_TICKS, life);
+        int span = crackSpan(life);
         long start = life - span;
         if (age < start) return 0;
         return (int) Math.min(3, 1 + (age - start) * 3 / Math.max(1, span));
@@ -17,7 +19,7 @@ public final class UnstuckRules {
 
     /** Ticks from now until the next crack stage or the end, at least 1. */
     public static int nextTick(long age, int life) {
-        int span = Math.min(CRACK_TICKS, life);
+        int span = crackSpan(life);
         long start = life - span;
         long next;
         if (age < start) {

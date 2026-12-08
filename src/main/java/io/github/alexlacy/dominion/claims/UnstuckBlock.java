@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * An Unstuck Block (see {@link Unstuck}): a temporary block to climb out of a pit with. It crumbles to nothing a
- * few minutes after it's placed, cracking over its last minute (age 1 to 3), and drops nothing.
+ * few minutes after it's placed, whole for its first quarter, then cracking (age 1 to 3), and drops nothing.
  */
 public class UnstuckBlock extends Block implements EntityBlock {
     public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
@@ -67,7 +67,7 @@ public class UnstuckBlock extends Block implements EntityBlock {
         }
     }
 
-    /** Crumbles when its time is up; before that, cracks over the last minute. */
+    /** Crumbles when its time is up; before that, cracks in stages after its first quarter. */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         long placedAt = level.getBlockEntity(pos) instanceof UnstuckBlockEntity be ? be.placedAt() : level.getGameTime() - Unstuck.lifetimeTicks();
@@ -89,10 +89,14 @@ public class UnstuckBlock extends Block implements EntityBlock {
         level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
     }
 
-    /** Only the placer and the land's owner (or their allies) can break it; for everyone else it's unbreakable. */
+    /**
+     * Only the placer and the land's owner (or their allies) can break it; for everyone else it's unbreakable.
+     * Only the server knows who placed it (the block entity isn't sent to clients), so the client always mines it
+     * normally and the server decides: a refused break is put back, with a message saying why.
+     */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (!Unstuck.mayBreak(level, pos, player)) return 0;
+        if (player instanceof ServerPlayer && !Unstuck.mayBreak(level, pos, player)) return 0;
         return super.getDestroyProgress(state, player, level, pos);
     }
 }

@@ -5,16 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** /unstuck timing: cracks over the last minute, ticks land on each stage, cooldown and countdown text. */
+/** /unstuck timing: cracks after its first quarter, ticks land on each stage, cooldown and countdown text. */
 class UnstuckRulesTest {
     @Test
-    void cracksOverTheLastMinute() {
-        int life = 300 * 20;
+    void cracksAfterTheFirstQuarter() {
+        int life = 300 * 20; // 6000: whole to 1500, then a stage every 1500
         assertEquals(0, UnstuckRules.crackStage(0, life));
-        assertEquals(0, UnstuckRules.crackStage(life - 1201, life));
-        assertEquals(1, UnstuckRules.crackStage(life - 1200, life));
-        assertEquals(2, UnstuckRules.crackStage(life - 800, life));
-        assertEquals(3, UnstuckRules.crackStage(life - 400, life));
+        assertEquals(0, UnstuckRules.crackStage(1499, life));
+        assertEquals(1, UnstuckRules.crackStage(1500, life));
+        assertEquals(2, UnstuckRules.crackStage(3000, life));
+        assertEquals(3, UnstuckRules.crackStage(4500, life));
         assertEquals(3, UnstuckRules.crackStage(life - 1, life));
     }
 
@@ -31,8 +31,9 @@ class UnstuckRulesTest {
         }
         assertEquals(life, age, "the last tick lands when the block is due");
         assertTrue(ticks <= 5, "took " + ticks + " ticks");
-        // A short life cracks over all of it.
-        assertEquals(1, UnstuckRules.crackStage(0, 600));
+        // A short life still stays whole for its first quarter.
+        assertEquals(0, UnstuckRules.crackStage(0, 600));
+        assertEquals(1, UnstuckRules.crackStage(150, 600));
     }
 
     @Test
