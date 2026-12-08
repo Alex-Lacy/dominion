@@ -386,6 +386,7 @@ public final class ClaimTableScreen extends Screen {
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         lastClickX = event.x();
         lastClickY = event.y();
+        io.github.alexlacy.dominion.Dominion.LOGGER.debug("Dominion: claims map mouse button {} at {}, {}", event.button(), event.x(), event.y());
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -393,6 +394,8 @@ public final class ClaimTableScreen extends Screen {
     private void clickAt(double x, double y) {
         try {
             int[] at = cellUnder(x, y);
+            io.github.alexlacy.dominion.Dominion.LOGGER.debug("Dominion: claims map click at {}, {} (grid {}, {}, cell size {}) -> {}", x, y, gridLeft, gridTop, cellSize,
+                    at == null ? "outside the grid" : at[0] + ", " + at[1]);
             if (at != null && map.cell(at[0], at[1]) != null) select(at[0], at[1]);
         } catch (RuntimeException e) {
             io.github.alexlacy.dominion.Dominion.LOGGER.error("Dominion: claims map click at {}, {} failed", x, y, e);
