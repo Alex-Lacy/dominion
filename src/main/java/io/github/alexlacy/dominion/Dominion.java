@@ -32,6 +32,7 @@ public class Dominion {
         if (setup && ServerSetup.prepare(game, firstStart)) ServerSetup.stopForSettings(game);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modBus.addListener(this::commonSetup);
+        modBus.addListener(io.github.alexlacy.dominion.fuel.Fuels::modifyComponents);
 
         ProtectionEvents.register(NeoForge.EVENT_BUS);
         GrowthLockEvents.register(NeoForge.EVENT_BUS);
