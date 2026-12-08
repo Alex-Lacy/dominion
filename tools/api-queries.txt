@@ -1,8 +1,13 @@
-net/minecraft/client/renderer/entity/layers/DrownedOuterLayer
-method:net/minecraft/client/renderer/entity/layers/DrownedOuterLayer:submit
-net/minecraft/client/renderer/entity/layers/RenderLayer
-grep:net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer:public|Identifier
-find:ModifyExpressionValue
-grep:net/minecraft/client/renderer/entity/EntityRenderer:createRenderState|extractRenderState
-grep:net/minecraft/client/renderer/rendertype/RenderTypes:public static
-clinit:net/minecraft/client/renderer/RenderPipelines:String|Depth|putstatic|withBlend|withCull
+net/minecraft/world/level/levelgen/feature/
+net/minecraft/world/level/levelgen/feature/Feature
+find:FeaturePlaceContext
+find:FeatureConfiguration
+find:ConfiguredFeature
+net/minecraft/world/level/levelgen/placement/PlacedFeature
+impl:Feature
+grep:net/minecraft/server/level/ServerLevel:eather|tickPrecipitation|Raining
+grep:net/minecraft/core/registries/Registries:FEATURE
+datagrep:worldgen/configured_feature/(patch_melon|jungle_tree|patch_berry_bush)\.json
+data:data/minecraft/worldgen/configured_feature/patch_melon.json
+data:data/minecraft/worldgen/placed_feature/patch_melon.json
+data:data/minecraft/worldgen/configured_feature/jungle_bush.json
