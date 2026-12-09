@@ -33,6 +33,7 @@ public class Dominion {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modBus.addListener(this::commonSetup);
         modBus.addListener(io.github.alexlacy.dominion.fuel.Fuels::modifyComponents);
+        modBus.addListener(io.github.alexlacy.dominion.fuel.Fuels::addPacks);
 
         ProtectionEvents.register(NeoForge.EVENT_BUS);
         GrowthLockEvents.register(NeoForge.EVENT_BUS);

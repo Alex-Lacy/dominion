@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Dominion: coal makes 4 torches, charcoal 2 (loads over NeoForge's torch recipe)",
+    "min_format": 121,
+    "max_format": [121, 0]
+  }
+}

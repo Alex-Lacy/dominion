@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": "minecraft:stick",
+    "#": "#c:rods/wooden",
     "X": "minecraft:charcoal"
   },
   "pattern": [
