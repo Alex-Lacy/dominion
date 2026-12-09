@@ -1,4 +1,6 @@
-code:mezz/jei/library/plugins/vanilla/cooking/fuel/FuelRecipeMaker
-code:mezz/jei/neoforge/platform/ItemStackHelper
-grep:net/minecraft/world/item/crafting/RecipePropertySet:public static
-method:net/minecraft/world/inventory/AbstractFurnaceMenu:isFuel
+mezz/jei/api/recipe/vanilla/IVanillaRecipeFactory
+mezz/jei/api/recipe/vanilla/IJeiFuelingRecipe
+grep:mezz/jei/api/recipe/RecipeTypes:FUEL|CRAFTING
+grep:mezz/jei/api/registration/IRecipeRegistration:public
+grep:mezz/jei/api/IModPlugin:public
+grep:mezz/jei/api/recipe/IRecipeManager:hide|public
