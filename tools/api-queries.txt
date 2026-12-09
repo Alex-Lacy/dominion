@@ -1,5 +1,3 @@
-neodata:data/minecraft/recipe/torch.json
-neo:recipe/torch|recipe/soul_torch|recipe/campfire
-grep:net/neoforged/neoforge/event/AddPackFindersEvent:public
-grep:net/minecraft/server/packs/repository/Pack$Position:public
-grep:net/minecraft/server/packs/repository/PackSource:public static
+data:version.json
+data:pack.mcmeta
+neodata:pack.mcmeta
