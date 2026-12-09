@@ -1,11 +1,4 @@
-net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt$Constant
-net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt$Reference
-net/minecraft/world/level/storage/loot/providers/number/floats/ResolvableFloat
-data:data/minecraft/context_int_provider/cooking/fast_burn_time_reduction_factor.json
-data:data/minecraft/context_float_provider/cooking/speed_default.json
-data:data/minecraft/context_float_provider/cooking/fast_speed_multiplier.json
-clinit:net/minecraft/resources/RegistryDataLoader:CONTEXT|SYNCHRONIZED|NETWORK
-method:net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity:getBurnDuration
-grep:net/minecraft/world/item/crafting/RecipeManager:public
-grep:net/minecraft/world/item/crafting/CraftingInput:public static
-find:FuelRecipe
+code:mezz/jei/library/plugins/vanilla/cooking/fuel/FuelRecipeMaker
+code:mezz/jei/neoforge/platform/ItemStackHelper
+grep:net/minecraft/world/item/crafting/RecipePropertySet:public static
+method:net/minecraft/world/inventory/AbstractFurnaceMenu:isFuel
