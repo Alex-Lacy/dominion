@@ -93,6 +93,7 @@ public final class DominionGameTests {
         add(event, env, "frozen_goats_drop_mutton", FrozenStartGameTests::goatsDropMutton);
         add(event, env, "frozen_goats_eat_carrots", FrozenStartGameTests::goatsEatCarrots);
         add(event, env, "coal_outburns_charcoal", FuelGameTests::coalOutburnsCharcoal);
+        add(event, env, "charcoal_makes_two_torches", FuelGameTests::charcoalMakesTwoTorches);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {

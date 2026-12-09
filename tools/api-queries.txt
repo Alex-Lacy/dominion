@@ -1,6 +1,3 @@
-mezz/jei/api/recipe/vanilla/IVanillaRecipeFactory
-mezz/jei/api/recipe/vanilla/IJeiFuelingRecipe
-grep:mezz/jei/api/recipe/RecipeTypes:FUEL|CRAFTING
-grep:mezz/jei/api/registration/IRecipeRegistration:public
-grep:mezz/jei/api/IModPlugin:public
-grep:mezz/jei/api/recipe/IRecipeManager:hide|public
+grep:mezz/jei/api/constants/RecipeTypes:FUEL|CRAFTING
+mezz/jei/api/recipe/IRecipeLookup
+grep:mezz/jei/api/runtime/IJeiRuntime:RecipeManager

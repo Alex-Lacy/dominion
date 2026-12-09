@@ -24,6 +24,25 @@ final class FuelGameTests {
         }
     }
 
+    /** Charcoal over a stick makes Dominion's 2 torches; the vanilla torch recipe takes coal only. */
+    static void charcoalMakesTwoTorches(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var charcoal = net.minecraft.world.item.crafting.CraftingInput.of(1, 2, java.util.List.of(new ItemStack(Items.CHARCOAL), new ItemStack(Items.STICK)));
+        var coal = net.minecraft.world.item.crafting.CraftingInput.of(1, 2, java.util.List.of(new ItemStack(Items.COAL), new ItemStack(Items.STICK)));
+        var vanilla = recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                net.minecraft.resources.Identifier.withDefaultNamespace("torch")));
+        DominionGameTests.check(helper, vanilla.isPresent(), "minecraft:torch is missing");
+        @SuppressWarnings("unchecked")
+        var torch = (net.minecraft.world.item.crafting.Recipe<net.minecraft.world.item.crafting.CraftingInput>) vanilla.get().value();
+        DominionGameTests.check(helper, !torch.matches(charcoal, level), "minecraft:torch still takes charcoal");
+        DominionGameTests.check(helper, torch.matches(coal, level), "minecraft:torch no longer takes coal");
+        var found = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, charcoal, level);
+        DominionGameTests.check(helper, found.isPresent() && found.get().id().identifier().toString().equals("dominion:torch_from_charcoal"),
+                "charcoal over a stick crafts " + found.map(h -> h.id().identifier().toString()).orElse("nothing"));
+        helper.succeed();
+    }
+
     static void coalOutburnsCharcoal(GameTestHelper helper) {
         BlockPos rel = new BlockPos(1, 1, 1);
         helper.setBlock(rel, Blocks.FURNACE);
