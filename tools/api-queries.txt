@@ -1,3 +1,4 @@
-grep:mezz/jei/api/constants/RecipeTypes:FUEL|CRAFTING
-mezz/jei/api/recipe/IRecipeLookup
-grep:mezz/jei/api/runtime/IJeiRuntime:RecipeManager
+neo:torch|recipe_priorit|data/minecraft/recipe/
+neo:^data/neoforge/[a-z_]*/?$
+grep:net/neoforged/neoforge/common/NeoForgeMod:PRIORIT|priorit
+find:RecipePriorit

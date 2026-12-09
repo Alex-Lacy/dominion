@@ -5,6 +5,7 @@
 #   impl:Iface         list classes that implement or extend Iface (simple name), in levelgen and biome
 #   code:a/b/Class     javap -c (bytecode) for a class
 #   method:a/b/Class:name  calls and returns inside one method (all overloads)
+#   neo:regex          list NeoForge jar files matching regex; neodata:path prints one
 #   a/b/Class          javap -p signatures
 set -uo pipefail
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
@@ -20,6 +21,8 @@ for a in "$@"; do
       xargs -n 400 javap -cp "$CP" < /tmp/impl-classes.txt 2>/dev/null | grep -E "^(public |final |abstract |class |interface |record |enum ).*(implements|extends) .*\b$n\b" | head -80 ;;
     grep:*) r=${a#grep:}; c=${r%%:*}; pat=${r#*:}; echo "### grep $c $pat"; javap -p -cp "$CP" "$c" 2>&1 | grep -E "$pat" | head -60 ;;
     b64:*) f=${a#b64:}; echo "### b64 $f"; unzip -p "$JAR" "$f" | base64 -w0; echo ;;
+    neo:*) r=${a#neo:}; echo "### neo $r"; unzip -Z1 "$NEO" | grep -E "$r" | head -80 ;;
+    neodata:*) f=${a#neodata:}; echo "### neodata $f"; unzip -p "$NEO" "$f" 2>&1 | head -c 4000; echo ;;
     assets:*) r=${a#assets:}; echo "### assets $r"; unzip -Z1 "$JAR" | grep -E "$r" | head -80 ;;
     data:*) f=${a#data:}; echo "### data $f"; unzip -p "$JAR" "$f" 2>&1 | head -c 4000; echo ;;
     datagrep:*) r=${a#datagrep:}; echo "### datagrep $r"; for f in $(unzip -Z1 "$JAR" | grep -E "$r"); do printf '%s: ' "${f##*/}"; unzip -p "$JAR" "$f" | grep -oE '"(minecraft:[a-z0-9_/]+|#minecraft:[a-z0-9_/]+)"' | sort -u | tr -d '"' | tr '\n' ' '; echo; done ;;
