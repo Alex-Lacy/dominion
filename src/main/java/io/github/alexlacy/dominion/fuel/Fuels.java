@@ -19,6 +19,9 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 public final class Fuels {
     private Fuels() {}
 
+    /** Burn times in a furnace (a blast furnace or smoker burns them in half the time, cooking as many items). */
+    public static final int COAL_TICKS = 12 * 200, CHARCOAL_TICKS = 6 * 200, COAL_BLOCK_TICKS = 108 * 200;
+
     public static final ResourceKey<ContextIntProvider> CHARCOAL_TIME =
             ResourceKey.create(Registries.CONTEXT_INT_PROVIDER, Identifier.fromNamespaceAndPath(Dominion.MODID, "cooking/time_charcoal"));
 
