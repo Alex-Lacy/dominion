@@ -1,4 +1,5 @@
-neo:torch|recipe_priorit|data/minecraft/recipe/
-neo:^data/neoforge/[a-z_]*/?$
-grep:net/neoforged/neoforge/common/NeoForgeMod:PRIORIT|priorit
-find:RecipePriorit
+neodata:data/minecraft/recipe/torch.json
+neo:recipe/torch|recipe/soul_torch|recipe/campfire
+grep:net/neoforged/neoforge/event/AddPackFindersEvent:public
+grep:net/minecraft/server/packs/repository/Pack$Position:public
+grep:net/minecraft/server/packs/repository/PackSource:public static
