@@ -27,6 +27,10 @@ import java.util.Map;
  * </ul>
  */
 public final class OreEconomy {
+    /** Each ore's preferred depth: a vein's middle sits within 8 blocks of it, unless moved (see OreVeinStructure). */
+    public static final Map<String, Integer> VEIN_DEPTH = Map.of(
+            "coal", 48, "copper", 32, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
+
     /** Supply as a multiple of need. */
     public static final double SUPPLY_FACTOR = 2.5;
     /** Peak ore chance a vein aims for at its core, so a vein reads as a deposit rather than dust. */

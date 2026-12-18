@@ -36,8 +36,9 @@ public final class OreVeinStructure extends Structure {
 
     /**
      * Where a vein goes: its preferred depth, moved down under low ground, then nudged up or down (at most 24
-     * blocks, 48 with random or listed ore homes) out of big noise caves, so a vein isn't lost inside a deep dark or lush cave. Same answer for
-     * the structure and for the commands, since it depends only on the generator.
+     * blocks, 48 with random or listed ore homes) out of big noise caves, so a vein isn't lost inside a deep dark or lush cave, and
+     * kept above the guaranteed ancient city's roof when in its reach. Same answer for the structure and for the
+     * commands, since it depends only on the generator and the plan.
      */
     static OreVeinPiece.Shape place(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.LevelHeightAccessor height,
                                     net.minecraft.world.level.levelgen.RandomState random, ContinentPlan plan, String vein, VeinSpec spec, int mx, int mz) {
@@ -45,7 +46,14 @@ public final class OreVeinStructure extends Structure {
         OreVeinPiece.Shape s = OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
         int hh = s.halfHeight();
         int lo = OreVeinPiece.Shape.FLOOR + hh, hi = lowest - OreVeinPiece.Shape.COVER - hh;
+        // In reach of the guaranteed ancient city, the vein's bottom stays above the city's roof, or the city would
+        // carve its stone away (a few blocks up for shallow ores; deep ones only in tiny worlds with no other room).
+        boolean overCity = plan.overAncientCity(s.x(), s.z(), s.radius());
+        if (overCity) lo = Math.max(lo, ContinentPlan.CITY_ROOF + hh);
         if (hi < lo) return s;
+        if (overCity && s.y() < lo) {
+            s = new OreVeinPiece.Shape(s.vein(), s.x(), lo, s.z(), s.radius(), hh, s.width(), s.angle(), s.salt(), s.peak());
+        }
         // Columns along and across the vein's footprint, as the noise stage leaves them (caves and aquifers included).
         java.util.List<net.minecraft.world.level.NoiseColumn> columns = new java.util.ArrayList<>();
         double c = Math.cos(s.angle()), n = Math.sin(s.angle());

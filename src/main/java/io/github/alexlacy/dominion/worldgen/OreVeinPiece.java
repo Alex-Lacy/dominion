@@ -25,8 +25,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 public final class OreVeinPiece extends StructurePiece {
     /** Where a vein sits and how big it is. Pure numbers, so tests can check it without a world. */
     public record Shape(String vein, int x, int y, int z, int radius, int halfHeight, double width, double angle, long salt, double peak) {
-        static final Map<String, Integer> DEPTH = Map.of(
-                "coal", 48, "copper", 32, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
+        static final Map<String, Integer> DEPTH = OreEconomy.VEIN_DEPTH;
 
         /** Ground clearance: the top of a vein stays at least this many blocks below the lowest ground over it. */
         public static final int COVER = 12;
