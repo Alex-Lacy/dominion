@@ -7,14 +7,19 @@ import java.util.List;
  * Where a Dominion world's strongholds go. Vanilla rings start about 1,300 blocks out, which puts every
  * stronghold under the sea around a Dominion continent, out of reach. Instead the planner puts one per
  * eight players (at least one) under solid, low ground on the continent, as far as possible from every
- * region centre (where players tend to found) and from each other. The ground over each one is a shared
- * commons: those cells can't be claimed, and anyone may dig down into the stronghold. Pure Java.
+ * region centre (where players tend to found) and from each other, then away from ore veins and in thin land, so
+ * owning the way to the End lifts poor land rather than rich. The ground over each one is ordinary land:
+ * unclaimed it's wilderness like any other, and whoever claims it may dig down to the End. Pure Java.
  */
 public final class Strongholds {
     private Strongholds() {}
 
-    /** Ground within this many blocks of a stronghold site stays unclaimed. */
-    public static final int COMMONS_RADIUS = 64;
+    /** Ground within this many blocks of a site must be solid land (no sea, river or beach), at the strictest. */
+    public static final int GROUND_RADIUS = 64;
+    /** Blocks round a site that no ore vein may reach, at the strictest (about a claim cell). */
+    static final int VEIN_CLEAR = 48;
+    /** Score taken off a site an ore vein reaches, and added for thin land, in region widths. */
+    static final double VEIN_PENALTY = 0.5, THIN_BONUS = 0.25;
     private static final int STEP = 32;
 
     public record Site(int x, int z) {
@@ -60,10 +65,16 @@ public final class Strongholds {
                     if (Math.hypot(x, z) > 0.75 * r || !solidGround(plan, x, z, strict)) continue; // the mainland, not islands
                     double fromCentres = Double.MAX_VALUE;
                     for (Region g : plan.regions()) fromCentres = Math.min(fromCentres, Math.hypot(x - g.x(), z - g.z()));
+                    // Never on top of a founding spot, whatever the preferences below.
+                    if (strict >= 1 && fromCentres < Math.min(GROUND_RADIUS, 0.5 * plan.config().regionSizeBlocks())) continue;
                     double fromOthers = Double.MAX_VALUE;
                     for (Site s : chosen) fromOthers = Math.min(fromOthers, s.distance(x, z));
-                    // Far from founding spots; spread out; and fairly central so it's a shared place.
+                    // Far from founding spots; spread out; and fairly central so it's a shared place. Then, after those,
+                    // away from ore veins and in thin land: owning the End's entrance should lift poor land, not rich.
                     double score = fromCentres + 0.5 * Math.min(fromOthers, r) - 0.15 * Math.hypot(x, z);
+                    double region = plan.config().regionSizeBlocks();
+                    if (!plan.veinsWithin(x - VEIN_CLEAR, z - VEIN_CLEAR, x + VEIN_CLEAR, z + VEIN_CLEAR).isEmpty()) score -= VEIN_PENALTY * region;
+                    if (io.github.alexlacy.dominion.core.Economy.thinBiomes().contains(plan.biomeAt(x, z))) score += THIN_BONUS * region;
                     if (score > bestScore) {
                         bestScore = score;
                         best = new Site(x, z);
@@ -73,9 +84,9 @@ public final class Strongholds {
         return best;
     }
 
-    /** strict 2: land all round (no sea, river or beach within the commons) and not under mountains or peaks; 1: land all round; 0: land at the site.  */
+    /** strict 2: land all round (no sea, river or beach within GROUND_RADIUS) and not under mountains or peaks; 1: land all round; 0: land at the site. */
     private static boolean solidGround(ContinentPlan plan, int x, int z, int strict) {
-        int reach = strict >= 1 ? COMMONS_RADIUS : 0;
+        int reach = strict >= 1 ? GROUND_RADIUS : 0;
         for (int dx = -reach; dx <= reach; dx += 32) {
             for (int dz = -reach; dz <= reach; dz += 32) {
                 String b = plan.biomeAt(x + dx, z + dz);
@@ -85,15 +96,5 @@ public final class Strongholds {
         if (strict < 2) return true;
         Terrain t = plan.regionAt(x, z).terrain();
         return t != Terrain.MOUNTAINS && t != Terrain.PEAKS;
-    }
-
-    /** Is any part of the block rectangle within the commons of a site? */
-    public static boolean inCommons(List<Site> sites, int minX, int minZ, int maxX, int maxZ) {
-        for (Site s : sites) {
-            double dx = Math.max(Math.max(minX - s.x(), 0), s.x() - maxX);
-            double dz = Math.max(Math.max(minZ - s.z(), 0), s.z() - maxZ);
-            if (dx * dx + dz * dz <= (double) COMMONS_RADIUS * COMMONS_RADIUS) return true;
-        }
-        return false;
     }
 }

@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * Which home a place belongs to, for the scarcity rules: the planned surface biome there, or for rivers,
- * beaches and anything the preset doesn't list, the biome of the region it's in. Caves count as the region above.
+ * beaches and anything the preset doesn't list, the biome of the region it's in. Caves count as the region above,
+ * and also as themselves where a home names the cave (see isHome with the block's own biome).
  */
 public final class HomeLocator {
     /** A place's home biome and climate band (lower case, as in the preset). */
@@ -58,6 +59,11 @@ public final class HomeLocator {
             return placed;
         }
         return homes;
+    }
+
+    /** As isHome, but a block whose own biome is a cave named in the homes is at home too. */
+    public boolean isHome(List<String> homes, double x, double z, @org.jspecify.annotations.Nullable String ownBiome) {
+        return Scarcity.caveHome(homes, ownBiome) || isHome(homes, x, z);
     }
 
     public boolean isHome(List<String> homes, double x, double z) {

@@ -198,6 +198,27 @@ public final class Economy {
     }
 
     private static volatile java.util.Set<String> thin;
+    private static volatile Map<String, Integer> richness;
+
+    /**
+     * How many distinct resources each land biome of the mod's own table has without veins (fewer is thinner), read
+     * once from data/dominion/economy/economy.txt on the classpath; empty if it isn't there.
+     */
+    public static Map<String, Integer> richness() {
+        Map<String, Integer> r = richness;
+        if (r != null) return r;
+        Map<String, Integer> out = new java.util.TreeMap<>();
+        try (java.io.InputStream in = Economy.class.getResourceAsStream("/data/dominion/economy/economy.txt")) {
+            if (in != null) {
+                Economy e = parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                for (Biome b : e.biomes.values()) if (b.claimable()) out.put(b.id(), e.resourcesWithoutVeins(b.id()));
+            }
+        } catch (java.io.IOException ex) {
+            // No table: every biome alike.
+        }
+        richness = Map.copyOf(out);
+        return richness;
+    }
 
     /**
      * Land biomes of the mod's own table that are thin when no vein lands there (stony peaks: sheep and goats only).
@@ -207,14 +228,7 @@ public final class Economy {
         java.util.Set<String> t = thin;
         if (t != null) return t;
         java.util.Set<String> out = new java.util.TreeSet<>();
-        try (java.io.InputStream in = Economy.class.getResourceAsStream("/data/dominion/economy/economy.txt")) {
-            if (in != null) {
-                Economy e = parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
-                for (Biome b : e.biomes.values()) if (b.claimable() && e.resourcesWithoutVeins(b.id()) < THIN_BELOW) out.add(b.id());
-            }
-        } catch (java.io.IOException ex) {
-            // No table: no tiebreak.
-        }
+        richness().forEach((id, n) -> { if (n < THIN_BELOW) out.add(id); });
         thin = java.util.Set.copyOf(out);
         return thin;
     }

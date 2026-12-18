@@ -25,7 +25,7 @@ item minecraft:cocoa_beans minecraft:jungle minecraft:sparse_jungle minecraft:ba
 item minecraft:sugar_cane band:wet band:arid
 item minecraft:cactus band:arid
 item minecraft:sweet_berries band:boreal
-item minecraft:glow_berries band:wet
+item minecraft:glow_berries band:wet minecraft:lush_caves
 item minecraft:sea_pickle minecraft:warm_ocean
 item minecraft:sand band:arid band:wet
 item minecraft:red_sand minecraft:badlands minecraft:eroded_badlands minecraft:wooded_badlands
@@ -45,7 +45,7 @@ item minecraft:podzol minecraft:old_growth_pine_taiga minecraft:old_growth_spruc
 item minecraft:mycelium minecraft:mushroom_fields
 item minecraft:shelf_mushroom minecraft:dappled_forest
 item minecraft:prismarine_shard minecraft:warm_ocean minecraft:lukewarm_ocean
-item minecraft:tropical_fish band:wet band:arid minecraft:warm_ocean minecraft:lukewarm_ocean minecraft:deep_lukewarm_ocean
+item minecraft:tropical_fish band:wet band:arid minecraft:warm_ocean minecraft:lukewarm_ocean minecraft:deep_lukewarm_ocean minecraft:lush_caves
 item minecraft:calcite minecraft:stony_peaks band:arid band:frozen
 item minecraft:lily_pad minecraft:swamp minecraft:mangrove_swamp
 item minecraft:blue_orchid minecraft:swamp
@@ -53,7 +53,7 @@ item minecraft:sunflower minecraft:sunflower_plains
 item minecraft:pink_petals minecraft:cherry_grove
 item minecraft:dead_bush band:arid
 item minecraft:salmon band:frozen band:boreal minecraft:frozen_river minecraft:cold_ocean minecraft:deep_cold_ocean minecraft:frozen_ocean minecraft:deep_frozen_ocean
-item minecraft:moss_block band:wet
+item minecraft:moss_block band:wet minecraft:lush_caves
 item minecraft:snowball minecraft:snowy_plains minecraft:ice_spikes minecraft:snowy_taiga minecraft:grove minecraft:snowy_slopes minecraft:frozen_peaks minecraft:jagged_peaks
 item minecraft:ice band:frozen minecraft:frozen_river minecraft:frozen_ocean minecraft:deep_frozen_ocean
 item minecraft:pufferfish band:wet band:arid minecraft:warm_ocean minecraft:lukewarm_ocean minecraft:deep_lukewarm_ocean
@@ -84,7 +84,7 @@ crop minecraft:potato band:frozen band:boreal
 crop minecraft:beetroot band:frozen band:wet
 crop minecraft:melon band:wet
 crop minecraft:sweet_berries band:boreal
-crop minecraft:glow_berries band:wet
+crop minecraft:glow_berries band:wet minecraft:lush_caves
 animal minecraft:cow band:temperate band:boreal band:arid
 animal minecraft:sheep band:temperate band:boreal
 animal minecraft:pig band:frozen band:boreal band:wet

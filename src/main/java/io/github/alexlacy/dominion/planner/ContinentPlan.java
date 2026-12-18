@@ -294,6 +294,65 @@ public final class ContinentPlan {
         return out;
     }
 
+    /** Vein types with a vein reaching into the block box x0..x1, z0..z1 (within its radius of its centre chunk). */
+    public List<String> veinsWithin(double x0, double z0, double x1, double z1) {
+        List<String> out = new ArrayList<>();
+        for (VeinSpec v : config.veins()) {
+            Set<Long> chunks = veinChunks.get(v.name());
+            if (chunks == null) continue;
+            for (long c : chunks) {
+                double cx = unpackX(c) * 16 + 8, cz = unpackZ(c) * 16 + 8;
+                double dx = Math.max(0, Math.max(x0 - cx, cx - x1)), dz = Math.max(0, Math.max(z0 - cz, cz - z1));
+                if (dx * dx + dz * dz <= (double) v.radius() * v.radius()) {
+                    out.add(v.name());
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Blocks round the guaranteed ancient city's site that are deep dark below y -16, whatever the depth. */
+    public static final int CITY_DEEP_DARK_RADIUS = 112;
+
+    private volatile int[] ancientCity;
+
+    /**
+     * The guaranteed ancient city's site, {x, z} at the middle of its start chunk, or null with no mountains or
+     * peaks: under the thinnest mountain or peak region whose biome holds no ore vein in this world (the thinnest of
+     * all of them if every one does), so the city's echo shards lift poor land. Thinness is the biome's count of
+     * resources without veins (Economy.richness); ties go to the region listed first.
+     */
+    public int @org.jspecify.annotations.Nullable [] ancientCity() {
+        int[] c = ancientCity;
+        if (c != null) return c.length == 0 ? null : c;
+        Map<String, Integer> rich = io.github.alexlacy.dominion.core.Economy.richness();
+        Region best = null;
+        int bestKey = Integer.MAX_VALUE;
+        for (Region r : regions) {
+            if (r.terrain() != Terrain.MOUNTAINS && r.terrain() != Terrain.PEAKS) continue;
+            boolean vein = false;
+            for (VeinSpec v : config.veins()) {
+                for (String b : veinBiomes(v.name())) if ((b.contains(":") ? b : "minecraft:" + b).equals(r.biome())) vein = true;
+            }
+            int key = (vein ? 1000 : 0) + rich.getOrDefault(r.biome(), 99);
+            if (key < bestKey) {
+                bestKey = key;
+                best = r;
+            }
+        }
+        c = best == null ? new int[0]
+                : new int[] {Math.floorDiv((int) Math.round(best.x()), 16) * 16 + 8, Math.floorDiv((int) Math.round(best.z()), 16) * 16 + 8};
+        ancientCity = c;
+        return c.length == 0 ? null : c;
+    }
+
+    /** The guaranteed ancient city's region, or null. */
+    public @org.jspecify.annotations.Nullable Region ancientCityRegion() {
+        int[] c = ancientCity();
+        return c == null ? null : regionAt(c[0], c[1]);
+    }
+
     /** True if a vein of this type starts in the given chunk. */
     public boolean isVeinChunk(String vein, int chunkX, int chunkZ) {
         Set<Long> set = veinChunks.get(vein);

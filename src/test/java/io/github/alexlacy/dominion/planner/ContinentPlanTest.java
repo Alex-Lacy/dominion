@@ -59,4 +59,29 @@ class ContinentPlanTest {
         }
         assertTrue(new File(dir, "seed-1.png").length() > 0);
     }
+
+    /** Every world size gets one guaranteed ancient city, under a mountain or peak region with no ore vein when there is one. */
+    @Test
+    void everyWorldGetsAnAncientCitySite() {
+        int veinFree = 0, total = 0;
+        for (int players : new int[] {1, 2, 4, 8, 16}) {
+            for (double size : new double[] {0.5, 1}) {
+                for (long seed : new long[] {7, 42, 1234}) {
+                    ContinentPlan plan = ContinentPlan.create(seed, ClaimSurveyTest.world(players, size));
+                    int[] site = plan.ancientCity();
+                    String w = players + " players, size " + size + ", seed " + seed;
+                    assertTrue(site != null, w + ": no ancient city site");
+                    Region r = plan.ancientCityRegion();
+                    assertTrue(r.terrain() == Terrain.MOUNTAINS || r.terrain() == Terrain.PEAKS, w + ": city under " + r.biome());
+                    assertTrue(plan.landness(site[0], site[1]) > 0, w + ": city site at sea");
+                    boolean vein = false;
+                    for (VeinSpec v : plan.config().veins()) for (String b : plan.veinBiomes(v.name())) if ((b.contains(":") ? b : "minecraft:" + b).equals(r.biome())) vein = true;
+                    total++;
+                    if (!vein) veinFree++;
+                    if (seed == 7) System.out.printf("%s: ancient city under %s at %d, %d (vein there %b)%n", w, r.biome(), site[0], site[1], vein);
+                }
+            }
+        }
+        assertTrue(veinFree * 2 >= total, "only " + veinFree + " of " + total + " city sites are clear of ore veins");
+    }
 }

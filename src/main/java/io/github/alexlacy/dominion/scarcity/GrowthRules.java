@@ -63,7 +63,12 @@ public final class GrowthRules {
 
     public static boolean mayGrow(LevelAccessor level, BlockPos pos, BlockState state) {
         HomeLocator loc = locator(level);
-        return loc == null || loc.isHome(growHomes(state), pos.getX(), pos.getZ());
+        return loc == null || loc.isHome(growHomes(state), pos.getX(), pos.getZ(), biomeId(level, pos));
+    }
+
+    /** The biome id of the block at pos itself (a cave biome underground), or null. */
+    public static @Nullable String biomeId(net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return level.getBiome(pos).unwrapKey().map(k -> k.identifier().toString()).orElse(null);
     }
 
     /** Saplings and azaleas: the block at pos is still the sapling when the tree is about to grow. */
@@ -73,7 +78,7 @@ public final class GrowthRules {
 
     public static boolean mayBreed(LevelAccessor level, BlockPos pos, EntityType<?> type) {
         HomeLocator loc = locator(level);
-        return loc == null || loc.isHome(scarcity().breedHomes(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString()), pos.getX(), pos.getZ());
+        return loc == null || loc.isHome(scarcity().breedHomes(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString()), pos.getX(), pos.getZ(), biomeId(level, pos));
     }
 
     /**
@@ -145,21 +150,10 @@ public final class GrowthRules {
 
     /** Ores whose planned vein (centre and radius, from the world's plan) reaches into the box x0..x1, z0..z1. */
     public static List<String> veinsWithin(double x0, double z0, double x1, double z1) {
-        List<String> out = new java.util.ArrayList<>();
         var plan = io.github.alexlacy.dominion.worldgen.ActivePlan.get();
-        if (plan == null) return out;
-        for (var v : plan.config().veins()) {
-            var chunks = plan.veinChunks().get(v.name());
-            if (chunks == null) continue;
-            for (long c : chunks) {
-                double cx = io.github.alexlacy.dominion.planner.ContinentPlan.unpackX(c) * 16 + 8, cz = io.github.alexlacy.dominion.planner.ContinentPlan.unpackZ(c) * 16 + 8;
-                double dx = Math.max(0, Math.max(x0 - cx, cx - x1)), dz = Math.max(0, Math.max(z0 - cz, cz - z1));
-                if (dx * dx + dz * dz <= (double) v.radius() * v.radius()) {
-                    out.add(oreName(v.name()));
-                    break;
-                }
-            }
-        }
+        if (plan == null) return new java.util.ArrayList<>();
+        List<String> out = new java.util.ArrayList<>();
+        for (String v : plan.veinsWithin(x0, z0, x1, z1)) out.add(oreName(v));
         return out;
     }
 

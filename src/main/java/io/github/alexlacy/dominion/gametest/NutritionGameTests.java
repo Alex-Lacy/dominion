@@ -66,10 +66,13 @@ final class NutritionGameTests {
     /** The recipes load: 3 combos make 2 Feasts, and with no tin the lunch box takes iron. */
     static void recipesLoad(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        for (String id : new String[] {"beef_and_beet_stew", "honey_glazed_salmon", "fruit_loaf_from_melon", "fruit_loaf_from_glow_berries", "feast", "lunch_box_iron"}) {
+        for (String id : new String[] {"beef_and_beet_stew", "honey_glazed_salmon", "fruit_loaf_from_melon", "feast", "lunch_box_iron"}) {
             var r = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", id)));
             DominionGameTests.check(helper, r.isPresent(), "recipe dominion:" + id + " didn't load");
         }
+        // Glow berries share a band with wheat (temperate lush caves), so the loaf takes melon only.
+        DominionGameTests.check(helper, recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", "fruit_loaf_from_glow_berries"))).isEmpty(),
+                "the glow berry fruit loaf recipe is back");
         boolean tin = !net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.parse("c:ingots/tin"))).iterator().hasNext();
         var tinRecipe = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", "lunch_box_tin")));
         DominionGameTests.check(helper, tin != tinRecipe.isPresent(), "the tin lunch box recipe loaded " + tinRecipe.isPresent() + " with no tin " + tin);

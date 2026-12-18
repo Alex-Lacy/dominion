@@ -61,6 +61,18 @@ public final class Scarcity {
             Map.entry("minecraft:azalea", "minecraft:oak_log"),
             Map.entry("minecraft:flowering_azalea", "minecraft:oak_log"));
 
+    /**
+     * Extra homes a growing block has beyond the item it follows. Azalea grows where oak does and also in lush
+     * caves, wherever they form (that's where it grows naturally).
+     */
+    public static final Map<String, List<String>> GROWS_ALSO = Map.of(
+            "minecraft:azalea", List.of("minecraft:lush_caves"),
+            "minecraft:flowering_azalea", List.of("minecraft:lush_caves"));
+
+    /** The cave biomes, which can be named as homes: a block whose own biome is that cave is at home. */
+    public static final java.util.Set<String> CAVE_BIOMES = java.util.Set.of(
+            "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark", "minecraft:sulfur_caves");
+
     /** Animals whose breeding follows an item they produce. */
     public static final Map<String, String> BREEDS_AS = Map.of(
             "minecraft:bee", "minecraft:honeycomb",
@@ -162,7 +174,12 @@ public final class Scarcity {
         String item = GROWS_AS.get(block);
         if (item == null) return null;
         List<String> h = crops.get(item);
-        return h != null ? h : items.get(item);
+        if (h == null) h = items.get(item);
+        List<String> also = GROWS_ALSO.get(block);
+        if (h == null || also == null) return h;
+        List<String> out = new java.util.ArrayList<>(h);
+        for (String a : also) if (!out.contains(a)) out.add(a);
+        return out;
     }
 
     /** Homes of an animal for breeding; null if it may breed anywhere. */
@@ -189,6 +206,14 @@ public final class Scarcity {
     /** Non-staple animals with breeding homes. */
     public Map<String, List<String>> breeders() {
         return Collections.unmodifiableMap(breeders);
+    }
+
+    /**
+     * True if a block whose own biome is ownBiome is at home because that biome is a cave named in the homes (a
+     * lush cave is home to glow berries wherever it forms). False for null.
+     */
+    public static boolean caveHome(List<String> homes, @org.jspecify.annotations.Nullable String ownBiome) {
+        return homes != null && ownBiome != null && CAVE_BIOMES.contains(ownBiome) && homes.contains(ownBiome);
     }
 
     /** True if a place with this biome and band is one of the homes (null homes: open, so always true). */

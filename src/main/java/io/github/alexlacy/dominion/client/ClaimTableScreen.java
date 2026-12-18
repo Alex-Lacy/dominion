@@ -18,11 +18,11 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
  * Pay takes the price from your inventory. Built from plain widgets only.
  */
 public final class ClaimTableScreen extends Screen {
-    /** Frame colours for your land and the stronghold commons (other players' land is framed in their own colour). */
-    private static final int MINE_FRAME = 0xFF55FF55, STRONGHOLD_FRAME = 0xFFFF55FF;
+    /** Frame colour for your land (other players' land is framed in their own colour). */
+    private static final int MINE_FRAME = 0xFF55FF55;
     /** The same colours as section codes, for the text panel. */
     private static final String[] CODE = {"§a", "§e", "§7", "§c", "§d", "§9"};
-    private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Stronghold commons", "Sea"};
+    private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Sea"};
 
     private ClaimMapPayload map;
     /** The claim table screen while it is open, so a fresh map redraws it instead of opening a new one. */
@@ -297,8 +297,8 @@ public final class ClaimTableScreen extends Screen {
                 g.fill(x, y, x + size, y + size, 0xFF16161A);
                 g.fill(x, y, x + w, y + w, 0xFF000000 | biome);
                 // Land that's someone's gets a frame in their colour (yours in green), so territories read at any zoom.
-                if (owned || mine || cell.kind() == ClaimMapPayload.STRONGHOLD) {
-                    int frame = owned ? 0xFF000000 | (cell.rgb() & 0xFFFFFF) : mine ? MINE_FRAME : STRONGHOLD_FRAME;
+                if (owned || mine) {
+                    int frame = owned ? 0xFF000000 | (cell.rgb() & 0xFFFFFF) : MINE_FRAME;
                     g.outline(x, y, w, w, frame);
                     if (big) g.outline(x + 1, y + 1, w - 2, w - 2, frame);
                 } else if (cell.kind() == ClaimMapPayload.OPEN) {
@@ -314,12 +314,16 @@ public final class ClaimTableScreen extends Screen {
                 }
                 // An ore vein (start map only): a gem in the middle of the cell, dark-edged so it shows on any biome
                 // colour, and as big as the cell allows so it reads at every zoom.
-                if (cell.vein()) gem(g, x + w / 2, y + w / 2, Math.max(1, Math.min(4, (w - 3) / 4)));
+                int markR = Math.max(1, Math.min(4, (w - 3) / 4));
+                // The guaranteed ancient city (start map only): a sculk-dark ring with a glowing core, beside the
+                // gem if a vein runs there too.
+                if (cell.city()) city(g, x + (cell.vein() ? w / 4 : w / 2), y + (cell.vein() ? w / 4 : w / 2), markR);
+                if (cell.vein()) gem(g, x + w / 2 + (cell.city() ? w / 4 : 0), y + w / 2 + (cell.city() ? w / 4 : 0), markR);
                 if (big) {
                     // Someone else's land shows their initial, so neighbours are told apart by more than colour.
                     // An ore cell's gem takes the middle; its corner marks still say it's open.
                     String sym = here ? "@" : owned ? cell.owner().substring(0, 1).toUpperCase(java.util.Locale.ROOT)
-                            : cell.vein() ? "" : cell.kind() == ClaimMapPayload.OPEN ? "+" : cell.kind() == ClaimMapPayload.STRONGHOLD ? "\u25c6" : "";
+                            : cell.vein() || cell.city() ? "" : cell.kind() == ClaimMapPayload.OPEN ? "+" : "";
                     if (!sym.isEmpty()) g.text(font, sym, x + (w - font.width(sym)) / 2 + 1, y + (w - 8) / 2 + 1, light ? 0xFF202020 : 0xFFFFFFFF, !light);
                 } else if (here) {
                     g.fill(x + size / 2 - 1, y + size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1, light ? 0xFF202020 : 0xFFFFFFFF);
@@ -336,6 +340,15 @@ public final class ClaimTableScreen extends Screen {
         diamond(g, cx, cy, r + 1, 0xFF0A0A14);
         diamond(g, cx, cy, r, 0xFF40F0FF);
         if (r >= 2) g.fill(cx - 1, cy - r + 1, cx, cy - r + 2, 0xFFFFFFFF);
+    }
+
+    /** A square ring of half-width r centred on cx, cy: dark edge, sculk teal, and a glowing echo-shard core. */
+    private static void city(net.minecraft.client.gui.GuiGraphicsExtractor g, int cx, int cy, int r) {
+        g.fill(cx - r - 1, cy - r - 1, cx + r + 2, cy + r + 2, 0xFF0A0A14);
+        g.fill(cx - r, cy - r, cx + r + 1, cy + r + 1, 0xFF0F6B6B);
+        if (r >= 2) g.fill(cx - r + 1, cy - r + 1, cx + r, cy + r, 0xFF052A30);
+        g.fill(cx, cy, cx + 1, cy + 1, 0xFF7FFFF0);
+        if (r >= 3) g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFF29DFD0);
     }
 
     private static void diamond(net.minecraft.client.gui.GuiGraphicsExtractor g, int cx, int cy, int r, int colour) {
@@ -366,6 +379,7 @@ public final class ClaimTableScreen extends Screen {
         lines.add((owned ? cell.owner() + "'s land" : kindName(cell.kind())) + (here ? " (you are here)" : ""));
         lines.add(cell.biome());
         if (cell.vein()) lines.add("\u25c6 an ore vein runs here");
+        if (cell.city()) lines.add("\u25a3 an ancient city lies deep below");
         int w = 0;
         for (String l : lines) w = Math.max(w, font.width(l));
         int bx = mouseX + 10, by = mouseY - 4, bh = lines.size() * 10 + 4;

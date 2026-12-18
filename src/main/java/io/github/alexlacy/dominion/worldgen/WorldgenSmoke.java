@@ -121,7 +121,7 @@ public final class WorldgenSmoke {
                 int x = -half + px * step, z = -half + pz * step;
                 if (plan.landness(x, z) <= 0) continue;
                 int top = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
-                for (int y : new int[] {top - 2, 0, -40}) {
+                for (int y : new int[] {top - 2, 0, -20, -40}) {
                     String b = resolver.getNoiseBiome(x >> 2, y >> 2, z >> 2).getRegisteredName();
                     if (b.contains("river") || b.contains("beach") || b.contains("shore") || b.contains("caves") || b.contains("deep_dark")) {
                         special.merge(b, 1, Integer::sum);
@@ -130,7 +130,7 @@ public final class WorldgenSmoke {
             }
         }
         out.append("rivers, beaches and caves sampled: ").append(special).append('\n');
-        for (String need : new String[] {"minecraft:river", "minecraft:beach", "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark"}) {
+        for (String need : new String[] {"minecraft:river", "minecraft:beach", "minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark", "minecraft:sulfur_caves"}) {
             if (!special.containsKey(need)) {
                 out.append("MISSING ").append(need).append('\n');
                 ok = false;
@@ -248,6 +248,7 @@ public final class WorldgenSmoke {
         ok &= checkPregen(level, plan, out);
         ok &= checkCrowding(level, out);
         ok &= io.github.alexlacy.dominion.border.GriefSmoke.run(level, out);
+        ok &= checkAncientCity(level, plan, out);
         // Reported, not required yet: the 1-player test world is small and may lack some structures.
         StringBuilder audit = new StringBuilder();
         boolean auditOk = AdvancementAudit.run(level, plan, audit);
@@ -255,6 +256,47 @@ public final class WorldgenSmoke {
         ok &= io.github.alexlacy.dominion.mobs.TokenMobSmoke.run(level, plan, out);
         ok &= checkPlaytestLog(out);
         return ok;
+    }
+
+    /**
+     * The guaranteed ancient city: generated at the plan's site, under deep dark, with its chests counted and opened
+     * so the echo shard supply per city is known (vanilla rolls them; the spec guessed about 12).
+     */
+    private static boolean checkAncientCity(ServerLevel level, ContinentPlan plan, StringBuilder out) {
+        int[] site = plan.ancientCity();
+        if (site == null) {
+            out.append("ancient city: the plan has no mountain or peak region for one\n");
+            return false;
+        }
+        var region = plan.ancientCityRegion();
+        var structure = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.ANCIENT_CITY).value();
+        var start = level.getChunk(site[0] >> 4, site[1] >> 4).getStartForStructure(structure);
+        boolean valid = start != null && start.isValid();
+        String below = level.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource src
+                ? src.createUncachedResolver(level.getChunkSource().randomState()).getNoiseBiome(site[0] >> 2, -27 >> 2, site[1] >> 2).getRegisteredName() : "?";
+        int chests = 0, shards = 0;
+        if (valid) {
+            var box = start.getBoundingBox();
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                    var chunk = level.getChunk(cx, cz);
+                    for (var e : chunk.getBlockEntities().entrySet()) {
+                        if (!box.isInside(e.getKey()) || !(e.getValue() instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c)) continue;
+                        if (c.getLootTable() == null) continue;
+                        chests++;
+                        c.unpackLootTable(null);
+                        for (int i = 0; i < c.getContainerSize(); i++) {
+                            var st = c.getItem(i);
+                            if (st.is(net.minecraft.world.item.Items.ECHO_SHARD)) shards += st.getCount();
+                        }
+                    }
+                }
+            }
+        }
+        out.append(String.format("ancient city: guaranteed under %s at %d, %d (deep dark below: %s): generated %b, %d loot chests, %d echo shards%n",
+                region == null ? "?" : region.biome(), site[0], site[1], below, valid, chests, shards));
+        return valid && below.equals("minecraft:deep_dark") && chests > 0;
     }
 
     /**
@@ -1146,13 +1188,13 @@ public final class WorldgenSmoke {
     /**
      * A brand-new survival player who hasn't founded yet tries to mine natural ground around the world spawn the
      * way the game does it (ServerPlayerGameMode.destroyBlock, which fires the break event): nothing may break,
-     * except over a stronghold, which is reported.
+     * not even over a stronghold (unclaimed, it's ordinary wilderness).
      */
     private static boolean checkNewcomerAtSpawn(ServerLevel level, StringBuilder out) {
         var c = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("dominion-smoke-newcomer".getBytes()), "smoke_newcomer"));
         c.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        int tried = 0, broke = 0, overStronghold = 0;
+        int tried = 0, broke = 0;
         StringBuilder where = new StringBuilder();
         // Out to 160 blocks: with the wider founding gap, test founders in a small world can cover most of spawn.
         for (int dx = -160; dx <= 160; dx += 16) {
@@ -1162,10 +1204,6 @@ public final class WorldgenSmoke {
                 BlockPos pos = new BlockPos(dx, y, dz);
                 var before = level.getBlockState(pos);
                 if (before.isAir() || !before.getFluidState().isEmpty() || io.github.alexlacy.dominion.Territory.isClaimed(pos)) continue;
-                if (io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(level, pos)) {
-                    overStronghold++;
-                    continue;
-                }
                 tried++;
                 c.setPos(dx + 0.5, y + 1, dz + 1.5);
                 boolean destroyed = c.gameMode.destroyBlock(pos);
@@ -1179,10 +1217,8 @@ public final class WorldgenSmoke {
         double nearest = Double.MAX_VALUE;
         for (var site : io.github.alexlacy.dominion.worldgen.StrongholdSites.sites(level)) nearest = Math.min(nearest, Math.hypot(site.x(), site.z()));
         out.append("newcomer at spawn (not founded, survival, real break path): broke ").append(broke).append(" of ").append(tried)
-                .append(" natural blocks").append(broke > 0 ? ":" + where : "").append("; skipped ").append(overStronghold)
-                .append(" in a stronghold shaft; nearest stronghold ").append(Math.round(nearest)).append(" blocks from 0,0\n");
-        // The free-dig shaft is small: at most a fifth of this sample, even when a stronghold sits at spawn.
-        return tried >= 5 && broke == 0 && overStronghold * 5 <= tried + overStronghold;
+                .append(" natural blocks").append(broke > 0 ? ":" + where : "").append("; nearest stronghold ").append(Math.round(nearest)).append(" blocks from 0,0\n");
+        return tried >= 5 && broke == 0;
     }
 
     /**

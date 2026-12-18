@@ -55,7 +55,7 @@ public final class HomeOnlyLoot extends LootModifier {
         Vec3 origin = context.getOptional(LootContextParams.ORIGIN);
         HomeLocator loc = GrowthRules.locator(context.getLevel());
         if (origin == null || loc == null) return loot;
-        filter(loot, loc, origin.x, origin.z);
+        filter(loot, loc, origin.x, origin.z, GrowthRules.biomeId(context.getLevel(), net.minecraft.core.BlockPos.containing(origin)));
         // A mob killed at home drops its homed goods at a reduced rate, so owners can't flood their own resource.
         if (context.hasParameter(LootContextParams.DAMAGE_SOURCE)) thinMobDrops(loot, context.getRandom());
         return loot;
@@ -89,11 +89,16 @@ public final class HomeOnlyLoot extends LootModifier {
 
     /** Removes homed items that aren't at home here. Returns how many stacks went. */
     public static int filter(List<ItemStack> loot, HomeLocator loc, double x, double z) {
+        return filter(loot, loc, x, z, null);
+    }
+
+    /** As filter, where ownBiome is the biome of the block the loot comes from (a cave counts as its own home). */
+    public static int filter(List<ItemStack> loot, HomeLocator loc, double x, double z, @org.jspecify.annotations.Nullable String ownBiome) {
         int before = loot.size();
         loot.removeIf(stack -> {
             // Ore items follow this world's placed veins, not every biome on the ore's list.
             List<String> homes = loc.homesHere(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), GrowthRules.scarcity());
-            return homes != null && !loc.isHome(homes, x, z);
+            return homes != null && !loc.isHome(homes, x, z, ownBiome);
         });
         return before - loot.size();
     }

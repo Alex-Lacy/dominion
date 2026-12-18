@@ -5,7 +5,6 @@ import io.github.alexlacy.dominion.planner.Strongholds;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -19,10 +18,9 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Dominion's strongholds in the running game: their positions (for the structure placement patch) and
- * the dig rule. In the wilderness only placed blocks can normally be broken, which would seal a
- * stronghold underground; inside a planned stronghold's footprint, from its lowest room up to the sky,
- * anyone may dig.
+ * Dominion's strongholds in the running game: their positions (for the structure placement patch), footprints
+ * and portal rooms. Their land follows the normal rules: unclaimed it's wilderness (natural blocks stay), and
+ * whoever claims it may dig down to the End.
  */
 public final class StrongholdSites {
     private StrongholdSites() {}
@@ -44,23 +42,6 @@ public final class StrongholdSites {
         if (plan == null || level.dimension() != Level.OVERWORLD
                 || !(level.getChunkSource().getGenerator().getBiomeSource() instanceof DominionBiomeSource dominion)) return List.of();
         return Strongholds.sites(plan, dominion.players());
-    }
-
-    /**
-     * May anyone break the natural block at pos because it's in the shaft down to a stronghold's End portal
-     * room: the column over the room (and 8 blocks around it), from the room's floor up. The rest of the
-     * stronghold's footprint follows the normal wilderness rules.
-     */
-    public static boolean mayDig(ServerLevel level, BlockPos pos) {
-        for (Strongholds.Site s : sites(level)) {
-            if (Math.abs(pos.getX() - s.x()) > 160 || Math.abs(pos.getZ() - s.z()) > 160) continue;
-            BoundingBox room = portalRoom(level, s);
-            if (room != NONE && pos.getX() >= room.minX() && pos.getX() <= room.maxX()
-                    && pos.getZ() >= room.minZ() && pos.getZ() <= room.maxZ() && pos.getY() >= room.minY()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The stronghold's footprint (loads its start chunk once, then cached). */

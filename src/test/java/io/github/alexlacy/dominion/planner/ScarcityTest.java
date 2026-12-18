@@ -40,6 +40,36 @@ class ScarcityTest {
         }
     }
 
+    /** The plants that grow wild in each cave biome, which must be able to grow (and be picked) in that cave. */
+    static final Map<String, String[]> CAVE_PLANTS = Map.of(
+            "minecraft:lush_caves", new String[] {"minecraft:cave_vines", "minecraft:cave_vines_plant", "minecraft:azalea", "minecraft:flowering_azalea"});
+
+    /** Cave-only goods that drop or are caught in the cave, which must not be filtered there. */
+    static final Map<String, String[]> CAVE_GOODS = Map.of(
+            "minecraft:lush_caves", new String[] {"minecraft:glow_berries", "minecraft:tropical_fish", "minecraft:moss_block"});
+
+    @Test
+    void cavePlantsAreHomedInTheirCave() throws Exception {
+        Scarcity s = scarcity();
+        for (var e : CAVE_PLANTS.entrySet()) {
+            assertTrue(Scarcity.CAVE_BIOMES.contains(e.getKey()), e.getKey() + " isn't a cave biome");
+            for (String plant : e.getValue()) {
+                var homes = s.growHomes(plant);
+                assertTrue(homes == null || Scarcity.caveHome(homes, e.getKey()), plant + " can't grow in " + e.getKey() + ": " + homes);
+            }
+        }
+        for (var e : CAVE_GOODS.entrySet()) {
+            for (String item : e.getValue()) {
+                var homes = s.itemHomes(item);
+                assertTrue(homes == null || Scarcity.caveHome(homes, e.getKey()), item + " is filtered in " + e.getKey() + ": " + homes);
+            }
+        }
+        // Azalea keeps oak's homes on the surface as well.
+        assertTrue(s.growHomes("minecraft:azalea").containsAll(s.itemHomes("minecraft:oak_log")), "azalea lost oak's homes");
+        // A cave home is only for blocks in the cave: the land above isn't a glow berry home for it.
+        assertFalse(Scarcity.caveHome(s.growHomes("minecraft:cave_vines"), "minecraft:plains"));
+    }
+
     @Test
     void everyRegionCanFeedItselfAndLacksSomething() throws Exception {
         Scarcity s = scarcity();

@@ -96,6 +96,19 @@ public final class ClaimTable {
     /** Whether an ore vein runs under each cell, worked out once per cell (the start map asks for hundreds at a time). */
     private static final Map<CellPos, Boolean> VEINS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Cells this close to the guaranteed ancient city's site (its middle) carry the start map's city mark. */
+    static final int CITY_MARK_RADIUS = 48;
+
+    /** Whether the guaranteed ancient city's middle lies in or near a cell. Natural cities aren't marked. */
+    static boolean hasCity(CellPos c, int cb) {
+        var plan = io.github.alexlacy.dominion.worldgen.ActivePlan.get();
+        int[] site = plan == null ? null : plan.ancientCity();
+        if (site == null) return false;
+        double x0 = (double) c.x() * cb, z0 = (double) c.z() * cb, x1 = (c.x() + 1.0) * cb - 1, z1 = (c.z() + 1.0) * cb - 1;
+        double dx = Math.max(0, Math.max(x0 - site[0], site[0] - x1)), dz = Math.max(0, Math.max(z0 - site[1], site[1] - z1));
+        return dx * dx + dz * dz <= (double) CITY_MARK_RADIUS * CITY_MARK_RADIUS;
+    }
+
     static boolean hasVein(CellPos c, int cb) {
         return VEINS.computeIfAbsent(c, k -> !io.github.alexlacy.dominion.scarcity.GrowthRules.veinsWithin((double) k.x() * cb, (double) k.z() * cb,
                 (k.x() + 1.0) * cb - 1, (k.z() + 1.0) * cb - 1).isEmpty());
@@ -256,7 +269,7 @@ public final class ClaimTable {
                 UUID owner = map.owner(c).orElse(null);
                 byte kind;
                 String detail;
-                boolean vein = false;
+                boolean vein = false, city = false;
                 if (owner != null) {
                     kind = ClaimMapPayload.OTHER;
                     detail = "§7" + Claims.nameOf(owner) + "'s land. You can't start here.";
@@ -283,14 +296,16 @@ public final class ClaimTable {
                     }
                     vein = showVeins && hasVein(c, cb);
                     if (vein) detail += "\n§bAn ore vein runs under this cell.";
+                    city = showVeins && hasCity(c, cb);
+                    if (city) detail += "\n§3An ancient city lies deep below (echo shards, for Outpost Stones).";
                 }
                 String ownerName = owner == null ? "" : Claims.nameOf(owner);
                 int rgb = owner == null ? 0 : io.github.alexlacy.dominion.core.PlayerColours.rgb(s.state().colour(owner));
-                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, vein, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome()), "", ""));
+                cells.add(new ClaimMapPayload.Cell(kind, biome, detail, ownerName, rgb, vein, io.github.alexlacy.dominion.core.BiomeColours.rgb(info.mainBiome()), "", "", city));
             }
         }
         return new ClaimMapPayload(centre.x(), centre.z(), radius, here.x(), here.z(), selected.x(), selected.z(),
-                false, showVeins ? "Pick where to start: you'll drop in from the sky with Slow Falling. Yellow + cells are far enough from others to found; \u25c6 marks an ore vein."
+                false, showVeins ? "Pick where to start: you'll drop in from the sky with Slow Falling. Yellow + cells are far enough from others to found; \u25c6 marks an ore vein, \u25a3 the ancient city."
                         : "You haven't founded yet, so you can pick a cell and drop in again. Yellow + cells are far enough from others to found.", List.copyOf(cells), true);
     }
 

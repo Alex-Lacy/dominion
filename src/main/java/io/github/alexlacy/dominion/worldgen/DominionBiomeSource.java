@@ -51,7 +51,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     public record Settings(Optional<Integer> players, Optional<Double> worldSize, Optional<Double> landFraction,
                            Optional<Double> oreAmount, Optional<Double> veinSize, Optional<Integer> regionSize,
                            Optional<List<String>> regions, Optional<List<String>> veins, Optional<Double> veinCount,
-                           Optional<Double> veinShape, Optional<String> oreHomes) {
+                           Optional<Double> veinShape, Optional<String> oreHomes, Optional<Boolean> seededCaves) {
         public static final MapCodec<Settings> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.INT.optionalFieldOf("players").forGetter(Settings::players),
                 Codec.DOUBLE.optionalFieldOf("world_size").forGetter(Settings::worldSize),
@@ -63,12 +63,13 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 Codec.STRING.listOf().optionalFieldOf("veins").forGetter(Settings::veins),
                 Codec.DOUBLE.optionalFieldOf("vein_count").forGetter(Settings::veinCount),
                 Codec.DOUBLE.optionalFieldOf("vein_shape").forGetter(Settings::veinShape),
-                Codec.STRING.optionalFieldOf("ore_homes").forGetter(Settings::oreHomes)
+                Codec.STRING.optionalFieldOf("ore_homes").forGetter(Settings::oreHomes),
+                Codec.BOOL.optionalFieldOf("seeded_caves").forGetter(Settings::seededCaves)
         ).apply(i, Settings::new));
 
         public static Settings empty() {
             return new Settings(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
         }
 
         /** Settings for the Create World screen: everything the screen sets, the rest from the config. */
@@ -76,7 +77,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                                   double veinCount, double veinShape, OreHomes oreHomes) {
             return new Settings(Optional.of(players), Optional.of(worldSize), Optional.of(landFraction), Optional.of(oreAmount),
                     Optional.of(veinSize), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(veinCount), Optional.of(veinShape),
-                    Optional.of(oreHomes.id()));
+                    Optional.of(oreHomes.id()), Optional.empty());
         }
 
         /** Fills gaps from the config and works out the planner settings. Returns the full, saved form too. */
@@ -95,9 +96,12 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, vc, vsh, fixed, regionList, in.baseVeins(), mode).toPlanner();
                 PlannerConfig config = new PlannerConfig(regionSize.orElse(derived.regionSizeBlocks()), lf, regionList,
                         veins.map(PresetText::parseVeins).orElse(derived.veins()), mode);
+                // Cave patches move with the seed, except in worlds saved before that (they have veins but no flag).
+                boolean seeded = seededCaves.orElse(veins.isEmpty());
                 Settings full = new Settings(Optional.of(p), Optional.of(ws), Optional.of(lf), Optional.of(oa), Optional.of(vs),
                         Optional.of(config.regionSizeBlocks()), Optional.of(PresetText.formatRegions(config.regions())),
-                        Optional.of(PresetText.formatVeins(config.veins())), Optional.of(vc), Optional.of(vsh), Optional.of(mode.id()));
+                        Optional.of(PresetText.formatVeins(config.veins())), Optional.of(vc), Optional.of(vsh), Optional.of(mode.id()),
+                        Optional.of(seeded));
                 return new Resolved(full, config);
             } catch (RuntimeException e) {
                 Dominion.LOGGER.error("Dominion world settings are invalid ({}); using defaults", e.getMessage());
@@ -105,7 +109,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 return new Resolved(new Settings(Optional.of(PlannerConfig.BASE_PLAYERS), Optional.of(1.0), Optional.of(0.55),
                         Optional.of(1.0), Optional.of(1.0), Optional.of(config.regionSizeBlocks()),
                         Optional.of(PresetText.formatRegions(config.regions())), Optional.of(PresetText.formatVeins(config.veins())),
-                        Optional.of(1.0), Optional.of(1.0), Optional.of(config.oreHomes().id())), config);
+                        Optional.of(1.0), Optional.of(1.0), Optional.of(config.oreHomes().id()), Optional.of(true)), config);
             }
         }
     }
@@ -207,11 +211,29 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
         if (plan == null) {
             return biomes.get().fallback();
         }
-        String id = biomeId(plan, sampler.sample(qx, qy, qz), qx, qy, qz);
+        String id = biomeId(plan, sampler.sample(qx, qy, qz), qx, qy, qz, settings.seededCaves().orElse(true));
         return holder(id);
     }
 
-    static String biomeId(ContinentPlan plan, Climate.TargetPoint p, int qx, int qy, int qz) {
+    /**
+     * The 0..1 cave patch value at a point. With a seed the pattern is shifted by an offset from it, so lush and
+     * dripstone pockets sit in different places in each world; without one (worlds saved before seeded caves) it
+     * is the old fixed pattern.
+     */
+    public static double cavePatch(double x, int y, double z, @org.jspecify.annotations.Nullable Long seed) {
+        if (seed != null) {
+            long h = seed * 0x9E3779B97F4A7C15L;
+            h ^= h >>> 31;
+            h *= 0xBF58476D1CE4E5B9L;
+            h ^= h >>> 29;
+            // Whole periods of nothing in particular: anywhere in a 100,000-block square.
+            x += Math.floorMod(h, 100_000L);
+            z += Math.floorMod(h >>> 20, 100_000L);
+        }
+        return 0.5 + 0.5 * Math.sin(x * 0.011 + Math.sin(z * 0.017) * 2.1) * Math.cos(z * 0.013 + y * 0.05);
+    }
+
+    static String biomeId(ContinentPlan plan, Climate.TargetPoint p, int qx, int qy, int qz, boolean seededCaves) {
         double x = (qx << 2) + 2, z = (qz << 2) + 2;
         String surface = plan.biomeAt(x, z);
         if (plan.landness(x, z) <= 0) {
@@ -220,7 +242,13 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
         Region region = plan.regionAt(x, z);
         double depth = Climate.unquantizeCoord(p.depth());
         int y = qy << 2;
-        double patch = 0.5 + 0.5 * Math.sin(x * 0.011 + Math.sin(z * 0.017) * 2.1) * Math.cos(z * 0.013 + y * 0.05);
+        // Under the guaranteed ancient city: deep dark, so the city's biome check passes whatever the depth.
+        int[] city = plan.ancientCity();
+        if (city != null && y < -16) {
+            double cx = x - city[0], cz = z - city[1];
+            if (cx * cx + cz * cz <= (double) ContinentPlan.CITY_DEEP_DARK_RADIUS * ContinentPlan.CITY_DEEP_DARK_RADIUS) return "minecraft:deep_dark";
+        }
+        double patch = cavePatch(x, y, z, seededCaves ? plan.seed() : null);
         String cave = ContinentPlan.caveBiome(region, y, depth, patch);
         if (cave != null) {
             return cave;

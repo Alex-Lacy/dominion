@@ -35,6 +35,24 @@ public final class StructureSpacing {
      */
     public static final int OUTPOST_VILLAGE_GAP = 4;
 
+    /** The ancient cities' structure set (26.3 data: random spread, spacing 24, separation 8). */
+    public static final int ANCIENT_CITY_SALT = 20083232;
+
+    /**
+     * The guaranteed ancient city: if (chunkX, chunkZ) falls in the spread cell (spacing chunks a side) that holds
+     * the plan's city site, that cell's attempt goes to the site's chunk, where the plan makes deep dark. Null for
+     * other sets, other cells, and outside a Dominion world. Natural cities elsewhere are untouched.
+     */
+    public static net.minecraft.world.level.@org.jspecify.annotations.Nullable ChunkPos cityChunk(int salt, int chunkX, int chunkZ, int spacing) {
+        if (salt != ANCIENT_CITY_SALT || spacing <= 0) return null;
+        var plan = ActivePlan.get();
+        int[] site = plan == null ? null : plan.ancientCity();
+        if (site == null) return null;
+        int sx = Math.floorDiv(site[0], 16), sz = Math.floorDiv(site[1], 16);
+        if (Math.floorDiv(chunkX, spacing) != Math.floorDiv(sx, spacing) || Math.floorDiv(chunkZ, spacing) != Math.floorDiv(sz, spacing)) return null;
+        return new net.minecraft.world.level.ChunkPos(sx, sz);
+    }
+
     /** Frequency to use for a set (salt, vanilla frequency), or the vanilla one. Buried treasure is salt 0 at 0.01. */
     public static float frequency(int salt, float vanilla) {
         if (ActivePlan.get() == null) return vanilla;

@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * In a Dominion world, some structure sets use denser spacing (see StructureSpacing). Generation, /locate
  * and explorer maps all go through spacing(), separation() and getPotentialStructureChunk, so all three
- * are answered from the same numbers; the placement maths is vanilla's.
+ * are answered from the same numbers; the placement maths is vanilla's. The guaranteed ancient city takes its
+ * spread cell's attempt the same way (StructureSpacing.cityChunk).
  */
 @Mixin(RandomSpreadStructurePlacement.class)
 abstract class RandomSpreadStructurePlacementMixin extends AbstractSpreadingStructurePlacement {
@@ -42,6 +43,11 @@ abstract class RandomSpreadStructurePlacementMixin extends AbstractSpreadingStru
     @Inject(method = "getPotentialStructureChunk", at = @At("HEAD"), cancellable = true)
     private void dominion$potential(long seed, int chunkX, int chunkZ, CallbackInfoReturnable<ChunkPos> cir) {
         int[] d = StructureSpacing.forSalt(this.salt());
+        ChunkPos city = StructureSpacing.cityChunk(this.salt(), chunkX, chunkZ, d != null ? d[0] : ((RandomSpreadStructurePlacement) (Object) this).spacing());
+        if (city != null) {
+            cir.setReturnValue(city);
+            return;
+        }
         if (d == null) return;
         int spacing = d[0], separation = d[1];
         int cx = Math.floorDiv(chunkX, spacing), cz = Math.floorDiv(chunkZ, spacing);

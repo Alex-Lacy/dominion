@@ -38,7 +38,7 @@ public final class EndAccessSmoke {
                     p.getX(), p.getZ(), Math.sqrt(p.distSqr(centre))));
         }
         // Strongholds: where the planner put them, on land, generated with a portal room, found by an eye of ender,
-        // unclaimable, and dug down to from the surface even though it's wilderness.
+        // and claimable: unclaimed it's ordinary wilderness (nobody may dig to it), and whoever claims it digs the shaft.
         var sites = StrongholdSites.sites(overworld);
         var set = overworld.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(BuiltinStructureSets.STRONGHOLDS).value();
         java.util.List<net.minecraft.world.level.ChunkPos> rings = set.placement() instanceof ConcentricRingsStructurePlacement p
@@ -55,8 +55,8 @@ public final class EndAccessSmoke {
             boolean valid = start != null && start.isValid();
             boolean portalRoom = valid && start.getPieces().stream().anyMatch(pc -> pc.getClass().getSimpleName().contains("PortalRoom"));
             var box = StrongholdSites.box(overworld, s);
-            // Under the wilderness, the shaft over the portal room is open to everyone; once someone claims it,
-            // it's theirs like any other land (they can guard or charge for the End). The land can be claimed.
+            // Unclaimed, the land over the portal room is ordinary wilderness: no one may dig down. Whoever claims it may,
+            // like any other land of theirs (they can guard or charge for the End).
             var shaft = StrongholdSites.portalRoom(overworld, s);
             boolean hasShaft = !StrongholdSites.isNone(shaft);
             int rx = hasShaft ? (shaft.minX() + shaft.maxX()) / 2 : s.x(), rz = hasShaft ? (shaft.minZ() + shaft.maxZ()) / 2 : s.z();
@@ -75,7 +75,16 @@ public final class EndAccessSmoke {
             var test = new io.github.alexlacy.dominion.core.ClaimMap();
             test.forceClaim(owner, grid.cellOfBlock(rx, rz));
             test.forceClaim(owner, grid.cellOfBlock(ox, rz));
-            boolean digSurface, digDeep, digAway, useInShaft, wildSurface, wildDeep, wildUse;
+            boolean digSurface, digDeep, digAway, useInShaft, wildSurface, wildDeep, wildUse, ownSurface, ownDeep;
+            var mine = new io.github.alexlacy.dominion.core.ClaimMap();
+            mine.forceClaim(stranger.getUUID(), grid.cellOfBlock(rx, rz));
+            io.github.alexlacy.dominion.Territory.bind(mine, grid);
+            try {
+                ownSurface = io.github.alexlacy.dominion.Territory.canBreak(overworld, surface, stranger);
+                ownDeep = io.github.alexlacy.dominion.Territory.canBreak(overworld, deep, stranger);
+            } finally {
+                io.github.alexlacy.dominion.Territory.bind(realMap, grid);
+            }
             var wild = new io.github.alexlacy.dominion.core.ClaimMap();
             io.github.alexlacy.dominion.Territory.bind(wild, grid);
             try {
@@ -100,10 +109,11 @@ public final class EndAccessSmoke {
                     HolderSet.direct(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), new BlockPos(s.x() + 300, 64, s.z() + 300), 100, false);
             boolean eyeFinds = eye != null && Math.abs(eye.getFirst().getX() - s.x()) < 64 && Math.abs(eye.getFirst().getZ() - s.z()) < 64;
             out.append(String.format("end access: stronghold at %d, %d: on land %b, generated %b, portal room %b, footprint %s, its land claimable %b; "
-                    + "unclaimed, a stranger may dig the shaft from the surface (y %d) %b, at its floor %b, open doors in it %b; "
+                    + "unclaimed (wilderness), a stranger may dig the shaft from the surface (y %d) %b, at its floor %b, open doors in it %b; "
+                    + "claimed by them: surface %b, floor %b; "
                     + "claimed by someone else (the owner controls the End): surface %b, floor %b, doors %b, 16 blocks off %b; located from 400 blocks away %b%n",
-                    s.x(), s.z(), land, valid, portalRoom, box, claimable, surface.getY(), wildSurface, wildDeep, wildUse, digSurface, digDeep, useInShaft, digAway, eyeFinds));
-            if (!land || !valid || !portalRoom || !claimable || !wildSurface || !wildDeep || !wildUse
+                    s.x(), s.z(), land, valid, portalRoom, box, claimable, surface.getY(), wildSurface, wildDeep, wildUse, ownSurface, ownDeep, digSurface, digDeep, useInShaft, digAway, eyeFinds));
+            if (!land || !valid || !portalRoom || !claimable || wildSurface || wildDeep || !ownSurface || !ownDeep
                     || digSurface || digDeep || useInShaft || digAway || !eyeFinds) ok = false;
         }
         return ok;

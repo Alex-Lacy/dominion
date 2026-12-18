@@ -44,6 +44,6 @@ public final class TradeRules {
         List<String> homes = loc.homesHere(BuiltInRegistries.ITEM.getKey(item).toString(), GrowthRules.scarcity());
         if (homes == null) return true;
         if (wandering) return false;
-        return loc.isHome(homes, merchant.getX(), merchant.getZ());
+        return loc.isHome(homes, merchant.getX(), merchant.getZ(), GrowthRules.biomeId(merchant.level(), merchant.blockPosition()));
     }
 }

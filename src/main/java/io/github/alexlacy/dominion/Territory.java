@@ -88,10 +88,6 @@ public final class Territory {
         }
         // Anyone may break a siege camp: that's the defence against it.
         if (here.is(io.github.alexlacy.dominion.claims.ClaimEvents.SIEGE_CAMP.get())) return true;
-        // Under the wilderness, the shaft down to a stronghold's End portal room is open to everyone. Once
-        // someone claims the land, the portal room is theirs to guard (or charge for).
-        if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
-                && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true;
         Optional<UUID> owner = ownerAt(pos);
         if (owner.isPresent()) {
             if (allowed(owner.get(), actor, io.github.alexlacy.dominion.core.Treaty.Tier.ALLIANCE)) return true;
@@ -132,8 +128,6 @@ public final class Territory {
     /** May the actor open, press or use the block at pos (chests, doors, buttons, beds)? Owner only, in a claim. */
     public static boolean canUse(net.minecraft.world.level.LevelAccessor level, BlockPos pos, @Nullable Entity actor) {
         if (!rulesApply(level) || bypass(actor)) return true;
-        if (!isClaimed(pos) && level instanceof net.minecraft.server.level.ServerLevel shaftLevel
-                && io.github.alexlacy.dominion.worldgen.StrongholdSites.mayDig(shaftLevel, pos)) return true; // doors on the way to the End
         Optional<UUID> owner = ownerAt(pos);
         return owner.isEmpty() || allowed(owner.get(), actor, needed(level, pos));
     }

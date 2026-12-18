@@ -11,19 +11,24 @@ import net.minecraft.resources.Identifier;
 /**
  * Server to client: the cells around a claim table, row by row from the north-west corner.
  * canPay is true when the player stands at a table and may pay for any open cell shown. picker: a new player's
- * start map (pick a cell to drop into; cells with ore veins marked, not named).
+ * start map (pick a cell to drop into; cells with ore veins marked, not named, and the guaranteed ancient city).
  */
 public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, int hereZ, int selX, int selZ,
                               boolean canPay, String note, List<Cell> cells, boolean picker) implements CustomPacketPayload {
     /** Cell kinds, in the order the screen's legend lists them. */
-    public static final byte MINE = 0, OPEN = 1, WILD = 2, OTHER = 3, STRONGHOLD = 4, SEA = 5;
+    public static final byte MINE = 0, OPEN = 1, WILD = 2, OTHER = 3, SEA = 4;
 
     /**
      * biomeRgb colours the cell by its main biome. owner is the owner's name ("" if none) and rgb their territory colour,
      * so the map can tell players apart. price (OPEN cells, else "") is what the cell costs this player, and need what of
      * that they still lack ("" when they can pay): kept apart from detail so the screen can pin them by the Pay button.
      */
-    public record Cell(byte kind, String biome, String detail, String owner, int rgb, boolean vein, int biomeRgb, String price, String need) {}
+    public record Cell(byte kind, String biome, String detail, String owner, int rgb, boolean vein, int biomeRgb, String price, String need, boolean city) {
+        /** A cell with no ancient city mark (every map but the start map). */
+        public Cell(byte kind, String biome, String detail, String owner, int rgb, boolean vein, int biomeRgb, String price, String need) {
+            this(kind, biome, detail, owner, rgb, vein, biomeRgb, price, need, false);
+        }
+    }
 
     public static final Type<ClaimMapPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Dominion.MODID, "claim_map"));
     public static final StreamCodec<FriendlyByteBuf, ClaimMapPayload> CODEC = StreamCodec.of(ClaimMapPayload::write, ClaimMapPayload::read);
@@ -64,6 +69,7 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
             buf.writeInt(c.biomeRgb);
             buf.writeVarInt(index.get(c.price));
             buf.writeVarInt(index.get(c.need));
+            buf.writeBoolean(c.city);
         }
         buf.writeBoolean(p.picker);
     }
@@ -88,7 +94,8 @@ public record ClaimMapPayload(int centreX, int centreZ, int radius, int hereX, i
             int rgb = buf.readInt();
             boolean vein = buf.readBoolean();
             int biomeRgb = buf.readInt();
-            cells.add(new Cell(kind, biome, detail, owner, rgb, vein, biomeRgb, text[buf.readVarInt()], text[buf.readVarInt()]));
+            String price = text[buf.readVarInt()], need = text[buf.readVarInt()];
+            cells.add(new Cell(kind, biome, detail, owner, rgb, vein, biomeRgb, price, need, buf.readBoolean()));
         }
         return new ClaimMapPayload(cx, cz, r, hx, hz, sx, sz, canPay, note, List.copyOf(cells), buf.readBoolean());
     }
