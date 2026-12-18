@@ -1,13 +1,11 @@
-grep:net/minecraft/world/effect/MobEffect:protected|addAttributeModifier|public .*MobEffect
-net/minecraft/world/item/component/ItemContainerContents$Mutable
-grep:net/minecraft/world/item/ItemStackTemplate:public
-grep:net/minecraft/world/entity/player/Player:causeFoodExhaustion|getFoodData
-net/minecraft/world/item/component/Consumable$Builder
-clinit:net/neoforged/neoforge/common/conditions/TagEmptyCondition:String
-clinit:net/neoforged/neoforge/common/conditions/NotCondition:String
-grep:net/minecraft/world/item/Item:appendHoverText|TooltipDisplay
-grep:net/minecraft/world/InteractionResult:public static
-grep:net/minecraft/sounds/SoundEvents:GENERIC_EAT|PLAYER_BURP|BUNDLE_INSERT\b|BUNDLE_REMOVE_ONE
-grep:net/minecraft/world/item/ItemStack:public .*(consume|shrink|split|copyWithCount|isSameItemSameComponents|getUseDuration)\b
-grep:net/neoforged/neoforge/event/entity/living/LivingDamageEvent$Post:public
-grep:net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation:public static final
+data:data/minecraft/loot_table/entities/guardian.json
+grep:net/minecraft/world/damagesource/DamageSource:getWeaponItem|getDirectEntity
+find:ThrownTrident
+grep:net/minecraft/world/item/enchantment/EnchantmentHelper:public static int getItemEnchantmentLevel|getEnchantmentLevel
+grep:net/minecraft/world/level/block/ChestBlock:public static|TYPE|WATERLOGGED|FACING
+grep:net/minecraft/world/entity/Entity:isEyeInFluid|isUnderWater|getEyeInFluidHeight
+grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:getDestroySpeed|getExplosionResistance
+grep:net/minecraft/world/level/block/Block:getExplosionResistance
+grep:net/neoforged/neoforge/event/entity/living/LivingDropsEvent:public
+grep:net/minecraft/tags/DamageTypeTags:IS_PROJECTILE
+grep:net/minecraft/world/entity/LivingEntity:lerpTo|yBodyRotO|lerpYRot|getMaxHeadYRot|getHeadRotSpeed|bodyRotation|tickHeadTurn
