@@ -42,9 +42,21 @@ public final class ContinentPlan {
     /** With vein spacing: the biome each vein ended up in, per ore (for the checks and /dominion vein). */
     private final Map<String, List<String>> veinBiomesPlaced = new LinkedHashMap<>();
     private final int attempts;
+    /** The city site the veins were placed round, or null if the city was fitted round the veins. */
+    private final int @org.jspecify.annotations.Nullable [] cityFirst;
 
     private ContinentPlan(long seed, PlannerConfig config, int attempt) {
+        this(seed, config, attempt, null);
+    }
+
+    /**
+     * cityFirst: the guaranteed ancient city's site, fixed before the veins are placed so they keep clear of it
+     * (see create); null to place veins first and fit the city round them.
+     */
+    private ContinentPlan(long seed, PlannerConfig config, int attempt, int @org.jspecify.annotations.Nullable [] cityFirst) {
         this.seed = seed;
+        this.cityFirst = cityFirst;
+        if (cityFirst != null) this.ancientCity = cityFirst;
         this.config = config;
         long s = seed * 31 + attempt;
         this.shapeNoise = new ValueNoise(s ^ 0x51ED);
@@ -72,6 +84,13 @@ public final class ContinentPlan {
         for (int attempt = 0; attempt < 20; attempt++) {
             plan = new ContinentPlan(seed, config, attempt);
             if (!plan.problems().isEmpty()) continue;
+            // Small worlds: if the guaranteed city has nowhere to go without carving a vein's stone, place the veins
+            // again round the city's site instead, and keep that if it's as sound (no worse on spacing).
+            int[] city = plan.ancientCity();
+            if (city != null && plan.cityRoom(city[0], city[1]) < 0) {
+                ContinentPlan round = new ContinentPlan(seed, config, attempt, city);
+                if (round.problems().isEmpty() && round.spacingGivenUp <= plan.spacingGivenUp) plan = round;
+            }
             if (plan.spacingGivenUp == 0) return plan;
             // Every check passes but a few veins couldn't keep three cells apart: only very small worlds, where it
             // matters least. Keep looking a while for a fully spaced one, else take the first sound plan.
@@ -326,8 +345,8 @@ public final class ContinentPlan {
      * from each other; if no spot in any such region keeps that, the spot furthest from the veins.
      */
     public int @org.jspecify.annotations.Nullable [] ancientCity() {
-        int[] c = ancientCity;
-        if (c != null) return c.length == 0 ? null : c;
+        int[] cached = ancientCity;
+        if (cached != null) return cached.length == 0 ? null : cached;
         Map<String, Integer> rich = io.github.alexlacy.dominion.core.Economy.richness();
         List<Region> high = new ArrayList<>();
         Map<Region, Integer> key = new HashMap<>();
@@ -341,41 +360,83 @@ public final class ContinentPlan {
             key.put(r, (vein ? 1000 : 0) + rich.getOrDefault(r.biome(), 99));
         }
         high.sort(java.util.Comparator.comparingInt(key::get)); // stable: ties keep the listed order
-        int[] fallback = null;
-        double fallbackNear = -1;
+        // Best spot per tier, over the regions in that order: 2 = clear of every vein's stone and spaced three
+        // cells from every vein centre, 1 = clear of their stone only, 0 = whatever leaves the most room.
+        int[][] tier = new int[3][];
+        double fallbackRoom = Double.NEGATIVE_INFINITY;
         for (Region r : high) {
-            int[] spaced = null;
-            double spacedFromCentre = Double.MAX_VALUE;
             double reach = 0.6 * config.regionSizeBlocks();
+            int[] spaced = null, clear = null;
+            double spacedOwn = Double.MAX_VALUE, clearOwn = Double.MAX_VALUE;
             for (int x = (int) Math.floor((r.x() - reach) / 16); x <= (int) Math.floor((r.x() + reach) / 16); x++) {
                 for (int z = (int) Math.floor((r.z() - reach) / 16); z <= (int) Math.floor((r.z() + reach) / 16); z++) {
                     int bx = x * 16 + 8, bz = z * 16 + 8;
                     if (!regionAt(bx, bz).equals(r) || landness(bx, bz) <= 0 || nearRegionCentre(bx, bz)) continue;
                     double own = Math.hypot(bx - r.x(), bz - r.z());
-                    if (spacedFromVeins(bx, bz)) {
-                        // Of the spaced spots, the one nearest the middle of its region (deepest under it).
-                        if (own < spacedFromCentre) {
-                            spacedFromCentre = own;
-                            spaced = new int[] {bx, bz};
-                        }
-                    } else if (fallback == null || veinCellGap(bx, bz) > fallbackNear) {
-                        fallbackNear = veinCellGap(bx, bz);
-                        fallback = new int[] {bx, bz};
+                    double room = cityRoom(bx, bz);
+                    // Of the good spots, the one nearest the middle of its region (deepest under it).
+                    if (room >= 0 && spacedFromVeins(bx, bz) && own < spacedOwn) {
+                        spacedOwn = own;
+                        spaced = new int[] {bx, bz};
+                    }
+                    if (room >= 0 && own < clearOwn) {
+                        clearOwn = own;
+                        clear = new int[] {bx, bz};
+                    }
+                    // No clear spot: cut as little stone as possible, and from the commonest ores (a lone diamond vein
+                    // matters far more than one of several coal veins).
+                    double cost = -cityCost(bx, bz);
+                    if (cost > fallbackRoom) {
+                        fallbackRoom = cost;
+                        tier[0] = new int[] {bx, bz};
                     }
                 }
             }
-            if (spaced != null) {
-                c = spaced;
-                break;
-            }
+            if (spaced != null && tier[2] == null) tier[2] = spaced;
+            if (clear != null && tier[1] == null) tier[1] = clear;
         }
-        if (c == null) c = fallback;
+        int[] c = tier[2] != null ? tier[2] : tier[1] != null ? tier[1] : tier[0];
         if (c == null && !high.isEmpty()) {
             Region r = high.get(0); // nothing far enough from a region centre: its own middle, as before
             c = new int[] {Math.floorDiv((int) Math.round(r.x()), 16) * 16 + 8, Math.floorDiv((int) Math.round(r.z()), 16) * 16 + 8};
         }
         ancientCity = c == null ? new int[0] : c;
         return c;
+    }
+
+    /** Blocks an ancient city carves round its middle (as nearHollowStructure counts it). */
+    static final int CITY_KEEP_OUT = 112;
+
+    /**
+     * Room between a city here and the nearest vein's stone: distance to each vein centre less that vein's radius,
+     * the city's keep-out and the solver's margin; negative if the city would carve a vein.
+     */
+    double cityRoom(double x, double z) {
+        double room = Double.MAX_VALUE;
+        for (VeinSpec v : config.veins()) {
+            Set<Long> set = veinChunks.get(v.name());
+            if (set == null) continue;
+            for (long c : set) {
+                double d = Math.hypot(unpackX(c) * 16 + 8 - x, unpackZ(c) * 16 + 8 - z);
+                room = Math.min(room, d - v.radius() - CITY_KEEP_OUT - SPREAD_HOLLOW_MARGIN);
+            }
+        }
+        return room;
+    }
+
+    /** How much vein stone a city here would cut: each vein's overlap in blocks, divided by its ore's vein count. */
+    double cityCost(double x, double z) {
+        double cost = 0;
+        for (VeinSpec v : config.veins()) {
+            Set<Long> set = veinChunks.get(v.name());
+            if (set == null) continue;
+            for (long c : set) {
+                double d = Math.hypot(unpackX(c) * 16 + 8 - x, unpackZ(c) * 16 + 8 - z);
+                double overlap = v.radius() + CITY_KEEP_OUT + SPREAD_HOLLOW_MARGIN - d;
+                if (overlap > 0) cost += overlap / Math.max(1, set.size());
+            }
+        }
+        return cost;
     }
 
     /** How far guaranteed structures (the ancient city, strongholds) keep from region centres: 64 blocks or half a region. */
@@ -677,6 +738,7 @@ public final class ContinentPlan {
      * random-spread maths as vanilla (WorldgenRandom.setLargeFeatureWithSalt is java.util.Random seeded this way).
      */
     public boolean nearHollowStructure(double x, double z, int radius) {
+        if (cityFirst != null && Math.hypot(cityFirst[0] - x, cityFirst[1] - z) <= radius + CITY_KEEP_OUT + SPREAD_HOLLOW_MARGIN) return true;
         int cx = (int) Math.floor(x / 16), cz = (int) Math.floor(z / 16);
         for (int[] st : HOLLOW_STRUCTURES) {
             int spacing = st[0], spread = st[0] - st[1];
