@@ -84,16 +84,16 @@ public final class ContinentPlan {
         for (int attempt = 0; attempt < 20; attempt++) {
             plan = new ContinentPlan(seed, config, attempt);
             if (!plan.problems().isEmpty()) continue;
-            // Small worlds: if the guaranteed city has nowhere to go clear of the deep veins, place the veins again
-            // round the city's site instead, and take whichever of the two is sounder.
-            if (plan.cityOverDeepVein()) {
+            // Small worlds: if the guaranteed city has nowhere to go clear of the veins, place the veins again round
+            // the city's site instead, and take whichever of the two is sounder.
+            if (plan.cityOverVein()) {
                 ContinentPlan round = new ContinentPlan(seed, config, attempt, plan.ancientCity());
                 if (round.problems().isEmpty() && round.sounder(plan)) plan = round;
             }
-            if (plan.spacingGivenUp == 0 && !plan.cityOverDeepVein()) return plan;
-            // Every check passes, but a few veins couldn't keep three cells apart or the city is over a deep vein
-            // (which worldgen then lifts above it): only very small worlds. Keep looking a while for a clean plan,
-            // else take the soundest one found.
+            if (plan.spacingGivenUp == 0 && !plan.cityOverVein()) return plan;
+            // Every check passes, but a few veins couldn't keep three cells apart or the city is over a vein (which
+            // worldgen then lifts above it): only very small worlds. Keep looking a while for a clean plan, else take
+            // the soundest one found.
             if (best == null || plan.sounder(best)) best = plan;
             if (attempt >= 9 && best.spacingGivenUp == 0) return best;
         }
@@ -106,17 +106,29 @@ public final class ContinentPlan {
         return city != null && city.length == 2 && cityRoom(city[0], city[1]) < 0;
     }
 
+    /** True if the guaranteed ancient city is in reach of any vein. */
+    private boolean cityOverVein() {
+        int[] city = ancientCity();
+        return cityOverDeepVein() || (city != null && city.length == 2 && cityShallowCost(city[0], city[1]) > 0);
+    }
+
     /**
-     * Better than other: fewer veins short of three cells apart, then a city clear of the deep veins (else they're
-     * lifted far above their depth to keep their ore), then the city with the least such lifting.
+     * Better than other: a city clear of the deep veins (else they're lifted far above their depth to keep their
+     * ore), then fewer veins short of three cells apart, then the least lifting of deep veins, then the least
+     * shallow vein stone in the city's reach (lifted a little, which can cost a lone vein its ore where caves riddle
+     * the stone).
      */
     private boolean sounder(ContinentPlan other) {
-        if (spacingGivenUp != other.spacingGivenUp) return spacingGivenUp < other.spacingGivenUp;
         boolean deep = cityOverDeepVein(), otherDeep = other.cityOverDeepVein();
         if (deep != otherDeep) return !deep;
-        if (!deep) return false;
+        if (spacingGivenUp != other.spacingGivenUp) return spacingGivenUp < other.spacingGivenUp;
         int[] c = ancientCity(), o = other.ancientCity();
-        return cityCost(c[0], c[1]) < other.cityCost(o[0], o[1]);
+        if (c == null || o == null || c.length != 2 || o.length != 2) return false;
+        if (deep) {
+            double a = cityCost(c[0], c[1]), b = other.cityCost(o[0], o[1]);
+            if (a != b) return a < b;
+        }
+        return cityShallowCost(c[0], c[1]) < other.cityShallowCost(o[0], o[1]);
     }
 
     // ------------------------------------------------------------------ queries
@@ -379,11 +391,12 @@ public final class ContinentPlan {
             key.put(r, (vein ? 1000 : 0) + rich.getOrDefault(r.biome(), 99));
         }
         high.sort(java.util.Comparator.comparingInt(key::get)); // stable: ties keep the listed order
-        // Best spot per tier, over the regions in that order: 2 = clear of every deep vein's stone and spaced three
-        // cells from every vein centre, 1 = clear of deep veins' stone only, 0 = the least lifting of deep veins.
-        // (Shallow veins in a city's reach are lifted a little, above its roof: see OreVeinStructure.)
+        // Best spot per tier, over the regions in that order: 2 = clear of every vein's stone and spaced three
+        // cells from every vein centre, 1 = clear of deep veins' stone, and of as many shallow veins as can be,
+        // 0 = the least lifting of deep veins. (Veins in a city's reach are lifted above its roof, which shallow ones
+        // barely notice unless the ground over them is low: see OreVeinStructure.)
         int[][] tier = new int[3][];
-        double fallbackRoom = Double.NEGATIVE_INFINITY;
+        double fallbackRoom = Double.NEGATIVE_INFINITY, shallowBest = Double.MAX_VALUE;
         for (Region r : high) {
             double reach = 0.6 * config.regionSizeBlocks();
             int[] spaced = null, clear = null;
@@ -393,15 +406,20 @@ public final class ContinentPlan {
                     int bx = x * 16 + 8, bz = z * 16 + 8;
                     if (!regionAt(bx, bz).equals(r) || landness(bx, bz) <= 0 || nearRegionCentre(bx, bz)) continue;
                     double own = Math.hypot(bx - r.x(), bz - r.z());
-                    double room = cityRoom(bx, bz);
+                    double room = cityRoom(bx, bz), shallow = room >= 0 ? cityShallowCost(bx, bz) : 0;
                     // Of the good spots, the one nearest the middle of its region (deepest under it).
-                    if (room >= 0 && spacedFromVeins(bx, bz) && own < spacedOwn) {
+                    if (room >= 0 && shallow == 0 && spacedFromVeins(bx, bz) && own < spacedOwn) {
                         spacedOwn = own;
                         spaced = new int[] {bx, bz};
                     }
-                    if (room >= 0 && own < clearOwn) {
+                    if (room >= 0 && shallow == 0 && own < clearOwn) {
                         clearOwn = own;
                         clear = new int[] {bx, bz};
+                    }
+                    // Clear of deep veins but over a shallow one (small worlds): the one over the least of them.
+                    if (room >= 0 && shallow > 0 && shallow < shallowBest) {
+                        shallowBest = shallow;
+                        if (tier[1] == null || cityShallowCost(tier[1][0], tier[1][1]) > 0) tier[1] = new int[] {bx, bz};
                     }
                     // No clear spot: lift deep veins as little as possible, and from the commonest ores (a lone diamond
                     // vein matters far more than one of several gold veins).
@@ -413,7 +431,7 @@ public final class ContinentPlan {
                 }
             }
             if (spaced != null && tier[2] == null) tier[2] = spaced;
-            if (clear != null && tier[1] == null) tier[1] = clear;
+            if (clear != null && (tier[1] == null || cityShallowCost(tier[1][0], tier[1][1]) > 0)) tier[1] = clear;
         }
         int[] c = tier[2] != null ? tier[2] : tier[1] != null ? tier[1] : tier[0];
         if (c == null && !high.isEmpty()) {
@@ -432,6 +450,25 @@ public final class ContinentPlan {
      * the terrain it shapes round its pieces. A vein whose bottom is above this is safe over a city.
      */
     public static final int CITY_ROOF = -12;
+
+    /**
+     * How much shallow vein stone (coal, copper, iron, lapis) a city here has in reach: each vein's overlap in
+     * blocks, divided by its ore's vein count. Those veins are lifted over the city, which can cost them stone where
+     * the ground over them is low.
+     */
+    double cityShallowCost(double x, double z) {
+        double cost = 0;
+        for (VeinSpec v : config.veins()) {
+            Set<Long> set = veinChunks.get(v.name());
+            if (set == null || cityLift(v) > CITY_LIFT_OK) continue;
+            for (long c : set) {
+                double d = Math.hypot(unpackX(c) * 16 + 8 - x, unpackZ(c) * 16 + 8 - z);
+                double overlap = v.radius() + CITY_KEEP_OUT + SPREAD_HOLLOW_MARGIN - d;
+                if (overlap > 0) cost += overlap / Math.max(1, set.size());
+            }
+        }
+        return cost;
+    }
 
     /** Veins that need to rise at most this far to clear a city's roof (coal, copper, iron, lapis) simply do. */
     static final int CITY_LIFT_OK = 16;
