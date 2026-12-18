@@ -133,7 +133,7 @@ public final class LunchBox {
         Item left = one.is(ComboFoods.BEEF_AND_BEET_STEW.get()) ? Items.BOWL : LEAVES.get(one.getItem());
         if (left != null) {
             ItemStack rest = new ItemStack(left);
-            if (!p.getInventory().add(rest)) p.drop(rest, false);
+            if (!p.getInventory().add(rest) && !rest.isEmpty()) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), rest));
         }
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EAT.value(), SoundSource.PLAYERS, 0.6f, 1.0f);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.5f, 1.0f);
