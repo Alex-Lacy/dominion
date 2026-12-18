@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.alexlacy.dominion.planner.ContinentPlan;
+import io.github.alexlacy.dominion.planner.OreEconomy;
 import io.github.alexlacy.dominion.planner.VeinSpec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -44,16 +45,27 @@ public final class OreVeinStructure extends Structure {
                                     net.minecraft.world.level.levelgen.RandomState random, ContinentPlan plan, String vein, VeinSpec spec, int mx, int mz) {
         int lowest = lowestGround(generator, height, random, mx, mz, spec.radius());
         OreVeinPiece.Shape s = OreVeinPiece.Shape.of(vein, spec, mx, mz, plan.seed(), lowest);
-        int hh = s.halfHeight();
-        int lo = OreVeinPiece.Shape.FLOOR + hh, hi = lowest - OreVeinPiece.Shape.COVER - hh;
         // In reach of the guaranteed ancient city, the vein's bottom stays above the city's roof, or the city would
         // carve its stone away (a few blocks up for shallow ores; deep ones only in tiny worlds with no other room).
+        // Under low ground it's squashed to fit between the roof and its cover, and made richer to keep its ore.
         boolean overCity = plan.overAncientCity(s.x(), s.z(), s.radius());
-        if (overCity) lo = Math.max(lo, ContinentPlan.CITY_ROOF + hh);
-        if (hi < lo) return s;
-        if (overCity && s.y() < lo) {
-            s = new OreVeinPiece.Shape(s.vein(), s.x(), lo, s.z(), s.radius(), hh, s.width(), s.angle(), s.salt(), s.peak());
+        int roof = ContinentPlan.CITY_ROOF;
+        if (overCity) {
+            int room = lowest - OreVeinPiece.Shape.COVER - roof;
+            int hh = s.halfHeight();
+            double peak = s.peak();
+            if (2 * hh > room && room >= 6) {
+                hh = room / 2;
+                peak = Math.min(OreEconomy.MAX_CORE_DENSITY, OreEconomy.density(spec.oreBlocks(), spec.radius(), hh, spec.width()));
+            }
+            if (s.y() - hh < roof || hh != s.halfHeight()) {
+                s = new OreVeinPiece.Shape(s.vein(), s.x(), Math.max(s.y(), roof + hh), s.z(), s.radius(), hh, s.width(), s.angle(), s.salt(), peak);
+            }
         }
+        int hh = s.halfHeight();
+        int lo = OreVeinPiece.Shape.FLOOR + hh, hi = lowest - OreVeinPiece.Shape.COVER - hh;
+        if (overCity) lo = Math.max(lo, roof + hh);
+        if (hi < lo) return s;
         // Columns along and across the vein's footprint, as the noise stage leaves them (caves and aquifers included).
         java.util.List<net.minecraft.world.level.NoiseColumn> columns = new java.util.ArrayList<>();
         double c = Math.cos(s.angle()), n = Math.sin(s.angle());
