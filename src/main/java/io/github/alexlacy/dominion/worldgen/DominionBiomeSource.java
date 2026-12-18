@@ -235,19 +235,20 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
 
     static String biomeId(ContinentPlan plan, Climate.TargetPoint p, int qx, int qy, int qz, boolean seededCaves) {
         double x = (qx << 2) + 2, z = (qz << 2) + 2;
+        int y = qy << 2;
+        // Under the guaranteed ancient city: deep dark, so the city's biome check passes whatever the depth, even
+        // where its edge reaches under the coast.
+        int[] city = plan.ancientCity();
+        if (city != null && y < -16) {
+            double cx = x - city[0], cz = z - city[1];
+            if (cx * cx + cz * cz <= (double) ContinentPlan.CITY_DEEP_DARK_RADIUS * ContinentPlan.CITY_DEEP_DARK_RADIUS) return "minecraft:deep_dark";
+        }
         String surface = plan.biomeAt(x, z);
         if (plan.landness(x, z) <= 0) {
             return surface;
         }
         Region region = plan.regionAt(x, z);
         double depth = Climate.unquantizeCoord(p.depth());
-        int y = qy << 2;
-        // Under the guaranteed ancient city: deep dark, so the city's biome check passes whatever the depth.
-        int[] city = plan.ancientCity();
-        if (city != null && y < -16) {
-            double cx = x - city[0], cz = z - city[1];
-            if (cx * cx + cz * cz <= (double) ContinentPlan.CITY_DEEP_DARK_RADIUS * ContinentPlan.CITY_DEEP_DARK_RADIUS) return "minecraft:deep_dark";
-        }
         double patch = cavePatch(x, y, z, seededCaves ? plan.seed() : null);
         String cave = ContinentPlan.caveBiome(region, y, depth, patch);
         if (cave != null) {
