@@ -42,6 +42,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -169,6 +174,11 @@ public class KeeperOfTheSea extends Monster {
         setAction(action);
     }
 
+    /** For game tests: put it straight into a phase. */
+    public void forcePhase(int phase) {
+        entityData.set(DATA_PHASE, phase);
+    }
+
     @Override
     public boolean isMultipartEntity() {
         return true;
@@ -186,13 +196,24 @@ public class KeeperOfTheSea extends Monster {
         for (int i = 0; i < parts.length; i++) parts[i].setId(i + packet.getId() + 1);
     }
 
-    /** Keeps each part where the model draws it: ahead of or behind the middle along the whale's heading. */
+    /** Height above its feet the model pitches about (the renderer's 7/16 of the model's size), at scale 1. */
+    static final float PITCH_PIVOT = 7.0f / 16.0f * 4.6f;
+
+    /**
+     * Keeps each part where the model draws it: ahead of or behind the middle along the whale's heading, swung up
+     * or down with its pitch about the same point the model pitches about.
+     */
     private void placeParts() {
-        float yaw = yBodyRot * Mth.DEG_TO_RAD, scale = getScale();
+        float yaw = yBodyRot * Mth.DEG_TO_RAD, pitch = getXRot() * Mth.DEG_TO_RAD, scale = getScale();
         double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
+        double cp = Mth.cos(pitch), sp = Mth.sin(pitch);
+        double pivot = PITCH_PIVOT * scale;
         for (KeeperPart part : parts) {
             double ox = part.getX(), oy = part.getY(), oz = part.getZ();
-            part.setPos(getX() + fx * part.along * scale, getY() + part.up * scale, getZ() + fz * part.along * scale);
+            // The part's middle, relative to the pivot: along the heading and up from it, then pitched.
+            double along = part.along * scale, half = part.getBbHeight() * 0.5, up = part.up * scale + half - pivot;
+            double flat = along * cp + up * sp, rise = -along * sp + up * cp;
+            part.setPos(getX() + fx * flat, getY() + pivot + rise - half, getZ() + fz * flat);
             part.xo = ox;
             part.yo = oy;
             part.zo = oz;
@@ -352,6 +373,7 @@ public class KeeperOfTheSea extends Monster {
         }
         if (action() == TRANSITION) return false;
         if (by instanceof ServerPlayer p && !p.isCreative()) noteFighter(p.getUUID());
+        amount = amount * takenFrom(source) + impaling(level, source);
         float raw = Math.min(amount, maxHit());
         if (swallowed != null && by == swallowed && source.getDirectEntity() == swallowed) {
             raw *= SWALLOWED_HITS;
@@ -364,6 +386,31 @@ public class KeeperOfTheSea extends Monster {
             level.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + getBbHeight(), getZ(), 12, 2, 1, 2, 0.05);
         }
         return super.hurtServer(level, source, raw * toll());
+    }
+
+    /** Projectiles (not thrown tridents) hurt less: x0.75 in the Hunt, x0.6 after. */
+    static final float RANGED_HUNT = 0.75f, RANGED_LATE = 0.6f;
+    /** Melee from a player whose head is underwater hurts more. */
+    static final float DIVER_MELEE = 1.15f;
+    /** Impaling's bonus per level against it: half the usual 2.5. */
+    static final float IMPALING_PER_LEVEL = 1.25f;
+
+    /** Multiplier on a blow for how it was dealt: from range, or by a diver. */
+    public float takenFrom(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        if (direct instanceof ThrownTrident || source.is(DamageTypes.TRIDENT)) return 1.0f;
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) return phase() == HUNT ? RANGED_HUNT : RANGED_LATE;
+        if (direct instanceof Player p && source.getEntity() == p && p.isUnderWater()) return DIVER_MELEE;
+        return 1.0f;
+    }
+
+    /** Impaling's bonus (thrown or in hand), at half strength: Impaling V adds 6.25. */
+    public static float impaling(ServerLevel level, DamageSource source) {
+        ItemStack weapon = source.getWeaponItem();
+        if (weapon == null || weapon.isEmpty()) return 0;
+        int lvl = EnchantmentHelper.getItemEnchantmentLevel(
+                level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.IMPALING), weapon);
+        return lvl * IMPALING_PER_LEVEL;
     }
 
     /** The Elder's Brood Guard: while two or more of its brood are about, it takes half damage. */
@@ -405,6 +452,12 @@ public class KeeperOfTheSea extends Monster {
         super.tick();
         this.noPhysics = true;
         this.setNoGravity(true);
+        if (level().isClientSide()) {
+            // The model turns with the yaw the server sends, not with vanilla's body-turn guesswork, which let
+            // it snap between headings.
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        }
         placeParts();
         // For the model: what it is doing, what it was doing before, and since when (client clock).
         if (level().isClientSide() && action() != shownAction) {
@@ -490,10 +543,12 @@ public class KeeperOfTheSea extends Monster {
             default -> desired = leave(level);
         }
         Vec3 v = getDeltaMovement().add(desired.subtract(getDeltaMovement()).scale(turn));
+        v = steady(v);
         // Not into the bedrock floor.
         if (getY() + v.y < level.getMinY() + 6) v = new Vec3(v.x, Math.max(0, v.y), v.z);
         setDeltaMovement(v);
         face(v);
+        smash(level);
         if (prey != null) releaseBrood(level, prey);
         if (action() == LEAVE && actionTicks >= 200) discard();
     }
@@ -584,13 +639,7 @@ public class KeeperOfTheSea extends Monster {
     private void retitle() {
         Component name = strength > 1 ? Component.translatable("entity.dominion.keeper_of_the_sea.strong", strength)
                 : Component.translatable("entity.dominion.keeper_of_the_sea");
-        String key = switch (phase()) {
-            case SONG_PHASE -> "song";
-            case SOUNDING -> "sounding";
-            default -> "hunt";
-        };
-        name = Component.translatable("entity.dominion.keeper_of_the_sea." + key, name);
-        if (enraged()) name = Component.translatable("entity.dominion.keeper_of_the_sea.enraged", name);
+        // Just the name: the bar's colour tells the phase, and red tells it has enraged.
         bossEvent.setName(name);
         bossEvent.setColor(enraged() ? BossEvent.BossBarColor.RED : switch (phase()) {
             case SONG_PHASE -> BossEvent.BossBarColor.BLUE;
@@ -607,7 +656,9 @@ public class KeeperOfTheSea extends Monster {
         double dist = to.length();
         if (dist > 70) {
             // Far behind (it fled, or it just rose): close in fast before circling.
-            return toward(new Vec3(prey.getX(), cruiseY(prey), prey.getZ()), CHARGE * 0.85);
+            // Straight at them, nose up or down as needed, but not out of the water after a swimmer.
+            double y = airborne(prey, sea()) ? prey.getY() : Math.min(prey.getY() + prey.getBbHeight() * 0.5, surfaceY());
+            return toward(new Vec3(prey.getX(), y, prey.getZ()), CHARGE * 0.85);
         }
         if (actionTicks > 20) choose(level, prey, dist);
         Vec3 radial = dist < 1e-3 ? new Vec3(1, 0, 0) : to.scale(1 / dist);
@@ -689,7 +740,7 @@ public class KeeperOfTheSea extends Monster {
         Vec3 toAim = chargeAim.subtract(position());
         if (prey != null && toAim.dot(chargeDir) > 12) {
             Vec3 fresh = prey.position().add(0, prey.getBbHeight() * 0.5, 0).subtract(position()).normalize();
-            chargeDir = chargeDir.add(fresh.subtract(chargeDir).scale(0.08)).normalize();
+            chargeDir = turnToward(chargeDir, fresh, RAM_TURN);
         }
         KeeperBlocks.clear(level, this, 0.5);
         ramHits(level);
@@ -1153,7 +1204,7 @@ public class KeeperOfTheSea extends Monster {
                     pos.set(Mth.floor(c.x) + dx, Mth.floor(c.y) + dy, Mth.floor(c.z) + dz);
                     if (!level.isLoaded(pos)) continue;
                     var state = level.getBlockState(pos);
-                    if (!KeeperBlocks.breakable(level, pos, state)) continue;
+                    if (!KeeperBlocks.seaBreakable(level, pos, state)) continue;
                     level.removeBlock(pos, false);
                     if (++broken >= 256) return;
                 }
@@ -1176,10 +1227,54 @@ public class KeeperOfTheSea extends Monster {
         if (h < 0.05 && (action() == WALLOW || action() == SONG || action() == FLUKE)) return; // lying still: keep its heading
         float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0f;
         float pitch = (float) -(Mth.atan2(v.y, h) * Mth.RAD_TO_DEG);
+        float step = maxTurn();
+        yaw = Mth.approachDegrees(getYRot(), yaw, step);
         setYRot(yaw);
-        setXRot(Mth.clamp(pitch, -60, 60));
+        setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -60, 60), step));
         yBodyRot = yaw;
         yHeadRot = yaw;
+    }
+
+    /** Most it turns in a tick, on yaw and on pitch: 6 degrees, 2 while ramming so a ram commits. */
+    static final float TURN_RATE = 6.0f, RAM_TURN = 2.0f;
+
+    private float maxTurn() {
+        return action() == RAM ? RAM_TURN : TURN_RATE;
+    }
+
+    /** Swimming actions whose heading is held to its turn rate (the rest are set pieces with their own motion). */
+    private boolean steadyAction() {
+        int a = action();
+        return a == CIRCLE || a == RAM || a == TURN || a == LEAVE;
+    }
+
+    /** Keeps its course within its turn rate of where it faces, so it swims in arcs rather than snapping round. */
+    private Vec3 steady(Vec3 v) {
+        double speed = v.length();
+        if (!steadyAction() || speed < 0.05) return v;
+        return turnToward(Vec3.directionFromRotation(getXRot(), getYRot()), v.scale(1 / speed), maxTurn()).scale(speed);
+    }
+
+    /** Turns a unit vector towards another by at most maxDeg degrees (in 3D). */
+    public static Vec3 turnToward(Vec3 from, Vec3 to, double maxDeg) {
+        double dot = Mth.clamp(from.dot(to), -1, 1);
+        double angle = Math.acos(dot);
+        double max = maxDeg * Mth.DEG_TO_RAD;
+        if (angle <= max) return to;
+        // Slerp; for an exact about-face pick any perpendicular to turn through.
+        Vec3 perp = to.subtract(from.scale(dot));
+        if (perp.lengthSqr() < 1e-8) perp = Math.abs(from.y) < 0.9 ? from.cross(new Vec3(0, 1, 0)) : from.cross(new Vec3(1, 0, 0));
+        perp = perp.normalize();
+        return from.scale(Math.cos(max)).add(perp.scale(Math.sin(max))).normalize();
+    }
+
+    /** Its body breaks whatever it swims through, whatever it is doing (but not obsidian; see KeeperBlocks). */
+    private void smash(ServerLevel level) {
+        if (action() == LEAVE && actionTicks > 40) return; // sinking away out of the fight
+        List<AABB> boxes = new ArrayList<>(parts.length + 1);
+        boxes.add(getBoundingBox());
+        for (KeeperPart part : parts) boxes.add(part.getBoundingBox());
+        KeeperBlocks.clearAll(level, this, boxes);
     }
 
     // ------------------------------------------------------------------ brood

@@ -5,15 +5,28 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** Keepers pass through the world: every block they touch goes, except bedrock and other unbreakable blocks. */
+/**
+ * Keepers pass through the world: every block they touch goes, except bedrock and other unbreakable blocks. The
+ * Keeper of the Sea also stops at obsidian and anything as blast-proof (resistance 1200 or more).
+ */
 public final class KeeperBlocks {
     private KeeperBlocks() {}
 
     /** Most blocks cleared in one tick, so a keeper ploughing through a mountain can't stall the server. */
     private static final int MAX_PER_TICK = 256;
+
+    /** Blast resistance at which a keeper stops: obsidian's. */
+    static final float PROOF = 1200.0f;
+
+    /** Whether the Keeper of the Sea may break this block: as breakable, but never obsidian or anything as blast-proof. */
+    public static boolean seaBreakable(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) || state.getBlock().getExplosionResistance() >= PROOF) return false;
+        return breakable(level, pos, state);
+    }
 
     /** Whether a keeper may break this block: anything a player could break in survival. */
     public static boolean breakable(ServerLevel level, BlockPos pos, BlockState state) {
@@ -27,7 +40,21 @@ public final class KeeperBlocks {
      * water. One crunch per tick at most, no particles. Returns how many went.
      */
     public static int clear(ServerLevel level, Entity keeper, double grow) {
-        AABB box = keeper.getBoundingBox().inflate(grow);
+        return finish(level, keeper, clear(level, keeper.getBoundingBox().inflate(grow), MAX_PER_TICK, keeper instanceof KeeperOfTheSea));
+    }
+
+    /** Clears the blocks in every box (its body, then each part), MAX_PER_TICK in all. Returns how many went. */
+    public static int clearAll(ServerLevel level, Entity keeper, Iterable<AABB> boxes) {
+        int broken = 0;
+        for (AABB box : boxes) {
+            broken += clear(level, box, MAX_PER_TICK - broken, keeper instanceof KeeperOfTheSea);
+            if (broken >= MAX_PER_TICK) break;
+        }
+        return finish(level, keeper, broken);
+    }
+
+    private static int clear(ServerLevel level, AABB box, int cap, boolean sea) {
+        if (cap <= 0) return 0;
         int minY = Math.max(level.getMinY(), (int) Math.floor(box.minY));
         int maxY = Math.min(level.getMaxY(), (int) Math.floor(box.maxY));
         int broken = 0;
@@ -38,13 +65,13 @@ public final class KeeperBlocks {
                     pos.set(x, y, z);
                     if (!level.isLoaded(pos)) continue;
                     BlockState state = level.getBlockState(pos);
-                    if (!breakable(level, pos, state)) continue;
+                    if (!(sea ? seaBreakable(level, pos, state) : breakable(level, pos, state))) continue;
                     level.removeBlock(pos, false);
-                    if (++broken >= MAX_PER_TICK) return finish(level, keeper, broken);
+                    if (++broken >= cap) return broken;
                 }
             }
         }
-        return finish(level, keeper, broken);
+        return broken;
     }
 
     private static int finish(ServerLevel level, Entity keeper, int broken) {

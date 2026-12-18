@@ -26,11 +26,18 @@ import org.jspecify.annotations.Nullable;
  * loses its keeper some other way). Not saved with the world.
  */
 public class KeeperBrood extends Monster {
-    static final double DART = 1.1, TURN = 0.2;
+    static final double DART = 1.0, TURN = 0.2, ARC_TURN = 0.12, PASS_RUN = 8.0;
+    /** Ticks between bites from one brood, and between brood bites on one player from all brood. */
+    static final int BITE_GAP = 30, PLAYER_GAP = 20;
+    /** Game time of the last brood bite on each player, shared by every brood. */
+    private static final java.util.Map<java.util.UUID, Long> LAST_BITTEN = new java.util.HashMap<>();
 
     private @Nullable KeeperOfTheSea parent;
-    private int passTicks;
-    private long lastBite;
+    /** Where the current pass began: it runs on straight until PASS_RUN blocks from here. */
+    private @Nullable Vec3 passFrom;
+    /** Swinging round after a pass; no bite until it has lined up again. */
+    private boolean turning;
+    private long lastBite = -BITE_GAP;
 
     public KeeperBrood(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -81,21 +88,32 @@ public class KeeperBrood extends Monster {
         if (getTarget() != prey) setTarget(prey);
         Vec3 aim = prey.position().add(0, prey.getBbHeight() * 0.5, 0).add(prey.getDeltaMovement().scale(2));
         Vec3 to = aim.subtract(position());
-        Vec3 desired;
-        if (passTicks > 0) {
-            // Just bit or overshot: carry on and swing round.
-            passTicks--;
-            desired = getDeltaMovement().normalize().scale(DART).add(to.normalize().scale(0.6));
-        } else {
-            desired = to.normalize().scale(DART);
-            if (to.lengthSqr() < 4) passTicks = 12;
+        Vec3 heading = getDeltaMovement().lengthSqr() > 1e-4 ? getDeltaMovement().normalize() : to.normalize();
+        if (passFrom != null) {
+            // Just bit or overshot: run on straight through and past the prey, then swing round.
+            steer(heading.scale(DART), TURN);
+            if (position().distanceToSqr(passFrom) >= PASS_RUN * PASS_RUN) {
+                passFrom = null;
+                turning = true;
+            }
+            return;
         }
-        steer(desired);
-        bite(level, prey);
+        if (turning) {
+            // A wide arc back; lined up once it's heading within about 30 degrees of the prey.
+            steer(to.normalize().scale(DART), ARC_TURN);
+            if (heading.dot(to.normalize()) > 0.87) turning = false;
+            return;
+        }
+        steer(to.normalize().scale(DART), TURN);
+        if (bite(level, prey) || to.lengthSqr() < 4) passFrom = position();
     }
 
     private void steer(Vec3 desired) {
-        Vec3 v = getDeltaMovement().add(desired.subtract(getDeltaMovement()).scale(TURN));
+        steer(desired, TURN);
+    }
+
+    private void steer(Vec3 desired, double turn) {
+        Vec3 v = getDeltaMovement().add(desired.subtract(getDeltaMovement()).scale(turn));
         if (v.length() > DART) v = v.normalize().scale(DART);
         if (getY() + v.y < level().getMinY() + 6) v = new Vec3(v.x, Math.max(0, v.y), v.z);
         setDeltaMovement(v);
@@ -108,13 +126,20 @@ public class KeeperBrood extends Monster {
         yHeadRot = yaw;
     }
 
-    /** One bite per second at most, swept over this tick's move so a dart can't slip past. */
-    private void bite(ServerLevel level, LivingEntity prey) {
+    /**
+     * One bite per pass, at most one every 1.5 seconds from this brood and one a second on any one player from
+     * all brood together. Swept over this tick's move so a dart can't slip past. True if it bit.
+     */
+    private boolean bite(ServerLevel level, LivingEntity prey) {
         long now = level.getGameTime();
-        if (now - lastBite < 20) return;
-        if (prey instanceof Player p && (p.isCreative() || p.isSpectator())) return;
-        if (!getBoundingBox().expandTowards(getDeltaMovement().scale(-1)).inflate(0.4).intersects(prey.getBoundingBox())) return;
+        if (now - lastBite < BITE_GAP) return false;
+        if (prey instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        Long last = LAST_BITTEN.get(prey.getUUID());
+        if (last != null && now >= last && now - last < PLAYER_GAP) return false;
+        if (!getBoundingBox().expandTowards(getDeltaMovement().scale(-1)).inflate(0.4).intersects(prey.getBoundingBox())) return false;
         lastBite = now;
+        if (LAST_BITTEN.size() > 256) LAST_BITTEN.clear();
+        LAST_BITTEN.put(prey.getUUID(), now);
         float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
         if (prey.hurtServer(level, KeeperOfTheSea.keeperDamage(level, this), dmg)) {
             Vec3 v = getDeltaMovement();
@@ -123,7 +148,7 @@ public class KeeperBrood extends Monster {
             prey.push(flat.x, 0.2, flat.z);
             prey.needsSync = true;
         }
-        passTicks = 12;
+        return true;
     }
 
     @Override
