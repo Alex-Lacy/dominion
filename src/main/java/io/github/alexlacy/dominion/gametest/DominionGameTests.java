@@ -93,6 +93,9 @@ public final class DominionGameTests {
         add(event, env, "frozen_goats_drop_mutton", FrozenStartGameTests::goatsDropMutton);
         add(event, env, "frozen_goats_eat_carrots", FrozenStartGameTests::goatsEatCarrots);
         add(event, env, "coal_outburns_charcoal", FuelGameTests::coalOutburnsCharcoal);
+        add(event, env, "nutrition_combos_give_buffs", NutritionGameTests::combosGiveBuffs);
+        add(event, env, "nutrition_lunch_box_feeds", NutritionGameTests::lunchBoxFeeds);
+        add(event, env, "nutrition_recipes_load", NutritionGameTests::recipesLoad);
         add(event, env, "charcoal_makes_two_torches", FuelGameTests::charcoalMakesTwoTorches);
     }
 

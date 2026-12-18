@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cooked_beef",
+    "minecraft:beetroot",
+    "minecraft:beetroot",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "dominion:beef_and_beet_stew"
+  }
+}

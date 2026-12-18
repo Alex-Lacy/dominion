@@ -69,3 +69,9 @@ minecraft:poisonous_potato none
 #c:foods/cooked_meat meat
 #c:foods/raw_fish fish
 #c:foods/cooked_fish fish
+
+# Dominion's combo foods: two groups from two bands each, and the Feast with all six.
+dominion:beef_and_beet_stew meat vegetable
+dominion:honey_glazed_salmon fish sweet
+dominion:fruit_loaf grain fruit
+dominion:feast grain vegetable fruit meat fish sweet

@@ -16,7 +16,8 @@
     "RandomSpreadStructurePlacementMixin",
     "AbstractSpreadingStructurePlacementMixin",
     "CreeperAccessor",
-    "BlockStateBaseMixin"
+    "BlockStateBaseMixin",
+    "PlayerExhaustionMixin"
   ],
   "client": [
     "client.DrownedOuterLayerMixin",

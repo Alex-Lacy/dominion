@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cooked_salmon",
+    "minecraft:honey_bottle"
+  ],
+  "result": {
+    "id": "dominion:honey_glazed_salmon"
+  }
+}

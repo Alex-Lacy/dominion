@@ -158,5 +158,13 @@
   "entity.dominion.keeper_of_the_sea.enraged": "%s (enraged)",
   "message.dominion.keeper_grounds": "The Keeper's song drags you out of the sky.",
   "message.dominion.keeper_swallowed": "Swallowed! Strike from inside to be spat out.",
-  "block.dominion.unstuck_block": "Unstuck Block"
+  "block.dominion.unstuck_block": "Unstuck Block",
+  "item.dominion.beef_and_beet_stew": "Beef and Beet Stew",
+  "item.dominion.honey_glazed_salmon": "Honey-Glazed Salmon",
+  "item.dominion.fruit_loaf": "Fruit Loaf",
+  "item.dominion.feast": "Feast",
+  "item.dominion.lunch_box": "Lunch Box",
+  "effect.dominion.hearty": "Hearty",
+  "effect.dominion.brisk": "Brisk",
+  "effect.dominion.sustained": "Sustained"
 }

@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:tag_empty",
+      "tag": "c:ingots/tin"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "lunch_box",
+  "key": {
+    "L": "minecraft:leather",
+    "M": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    " L ",
+    "M M",
+    "MMM"
+  ],
+  "result": {
+    "id": "dominion:lunch_box"
+  }
+}

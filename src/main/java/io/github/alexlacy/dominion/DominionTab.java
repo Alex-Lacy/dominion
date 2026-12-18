@@ -32,6 +32,7 @@ public final class DominionTab {
         List<Item> all = new ArrayList<>();
         ClaimEvents.ITEMS.getEntries().forEach(h -> all.add(h.get()));
         io.github.alexlacy.dominion.mobs.keepers.SoundingBoots.ITEMS.getEntries().forEach(h -> all.add(h.get()));
+        io.github.alexlacy.dominion.diet.ComboFoods.ITEMS.getEntries().forEach(h -> all.add(h.get()));
         TokenMobRegistry.EGGS.getEntries().forEach(h -> all.add(h.get()));
         return all;
     }

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "dominion:beef_and_beet_stew",
+    "dominion:honey_glazed_salmon",
+    "dominion:fruit_loaf"
+  ],
+  "result": {
+    "id": "dominion:feast",
+    "count": 2
+  }
+}
