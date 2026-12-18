@@ -17,13 +17,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-/** The "Customize" screen for the Dominion world type: players, world size, land, ore amount, vein size, ore homes. */
+/** The "Customize" screen for the Dominion world type: players, world size, land, ore amount, vein size, ore homes, ores. */
 public final class DominionWorldScreen extends Screen {
     private final CreateWorldScreen parent;
     private final DominionBiomeSource source;
     private int players;
     private double worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape;
     private OreHomes oreHomes;
+    /** Ores switched off on the "Ores..." screen. */
+    private final java.util.Set<String> oresOff = new java.util.LinkedHashSet<>();
+    private final boolean tin = io.github.alexlacy.dominion.worldgen.TinOre.present();
     private StringWidget summary;
 
     public DominionWorldScreen(CreateWorldScreen parent, WorldCreationContext context) {
@@ -41,6 +44,7 @@ public final class DominionWorldScreen extends Screen {
         veinCount = st.veinCount().orElse(in.veinCount());
         veinShape = st.veinShape().orElse(in.veinShape());
         oreHomes = st.oreHomes().map(OreHomes::parse).orElse(in.oreHomes());
+        oresOff.addAll(st.oresOff().orElse(java.util.List.of()));
     }
 
     @Override
@@ -69,7 +73,9 @@ public final class DominionWorldScreen extends Screen {
         addRenderableWidget(Button.builder(oreHomesLabel(), b -> {
             oreHomes = oreHomes.next();
             b.setMessage(oreHomesLabel());
-        }).bounds(x, y, w, 20).build());
+        }).bounds(x, y, w - 90, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Ores..."), b -> minecraft.gui.setScreen(new OresScreen(this, oresOff, tin)))
+                .bounds(x + w - 86, y, 86, 20).build());
         y = Math.min(y + step + 6, by - 14);
         summary = addRenderableWidget(new StringWidget(x, y, w, 12, Component.empty(), font));
         updateSummary();
@@ -95,13 +101,15 @@ public final class DominionWorldScreen extends Screen {
 
     private void updateSummary() {
         if (summary == null) return;
+        var ores = io.github.alexlacy.dominion.planner.OreChoice.select(WorldgenConfig.inputs().baseVeins(), tin, oresOff);
         PlannerConfig c = new WorldgenConfig.Inputs(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, 0,
-                WorldgenConfig.inputs().regions(), WorldgenConfig.inputs().baseVeins(), oreHomes).toPlanner();
+                WorldgenConfig.inputs().regions(), ores, oreHomes).toPlanner();
         long land = c.regions().stream().filter(r -> r.kind() == RegionSpec.Kind.LAND).count();
         long across = Math.round(2 * Math.sqrt(land * (double) c.regionSizeBlocks() * c.regionSizeBlocks() / Math.PI));
         int veins = c.veins().stream().mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
         int diamonds = c.veins().stream().filter(v -> v.name().equals("diamond")).mapToInt(io.github.alexlacy.dominion.planner.VeinSpec::count).sum();
-        summary.setMessage(Component.literal("Land about " + across + " blocks across, " + veins + " ore veins (" + diamonds + " diamond)"));
+        summary.setMessage(Component.literal("Land about " + across + " blocks across, " + veins + " ore veins ("
+                + (oresOff.contains("diamond") ? "no diamond" : diamonds + " diamond") + (oresOff.isEmpty() ? "" : ", " + oresOff.size() + " ores off") + ")"));
     }
 
     /** A slider that snaps to whole steps of the setting, so the handle only rests on values it can take. */
@@ -129,7 +137,8 @@ public final class DominionWorldScreen extends Screen {
     }
 
     private void apply() {
-        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, oreHomes);
+        DominionBiomeSource.Settings settings = DominionBiomeSource.Settings.of(players, worldSize, landFraction, oreAmount, veinSize, veinCount, veinShape, oreHomes,
+                java.util.List.copyOf(oresOff));
         parent.getUiState().updateDimensions((access, dims) -> {
             if (dims.overworld() instanceof NoiseBasedChunkGenerator noise && noise.getBiomeSource() instanceof DominionBiomeSource src) {
                 return dims.replaceOverworldGenerator(access, new NoiseBasedChunkGenerator(src.withSettings(settings), noise.generatorSettings()));

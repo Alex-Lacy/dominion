@@ -62,6 +62,8 @@ jobs:
             rm -rf run-smoke && mkdir -p run-smoke/config
             echo "players = $players" > run-smoke/config/dominion-worldgen.toml
             if [ "$run" = "1s" ]; then printf 'worldSize = 0.5\nregionSize = 768\n' >> run-smoke/config/dominion-worldgen.toml; fi
+            # 4 players: a stand-in tin mod (sponge ore, until Dominion Helper exists), so the world gets a tin vein.
+            if [ "$run" = "4" ]; then touch run-smoke/dominion-dev-tin; fi
             # An old config file, as builds before 40 wrote it: protection must still come on.
             echo "enforceProtection = false" > run-smoke/config/dominion-synced.toml
             echo 'eula=true' > run-smoke/eula.txt

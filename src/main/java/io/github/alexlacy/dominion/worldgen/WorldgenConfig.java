@@ -76,7 +76,8 @@ public final class WorldgenConfig {
                     "Total ore = players x ore blocks per player x oreAmount, split evenly over the veins.",
                     "(Replaces the old 'oreVeins' list, which counted veins per home and is ignored.)",
                     "Default ore per player is 2.5x what a player needs in a 16-week season (see OreEconomy in the source).",
-                    "Ores: coal, iron, copper, gold, redstone, lapis, diamond. Ore appears nowhere else.")
+                    "Ores: coal, iron, copper, gold, redstone, lapis, diamond, tin. Ore appears nowhere else.",
+                    "Tin is added to new worlds by itself when a tin mod is installed (unless switched off when making the world).")
             .defineList("veins", PresetText.formatVeinTypes(DefaultPreset.VEINS), () -> "coal 1 1000 minecraft:plains",
                     o -> o instanceof String s && validVein(s));
 

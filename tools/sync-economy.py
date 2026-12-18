@@ -24,6 +24,12 @@ for k, v in items.items():
 for k, v in biomes.items():
     trib = ",".join("minecraft:" + t for t in v.get("tribute", [])) or "-"
     out.append(f"biome minecraft:{k} {v['band']} {v['kind']} {v.get('weight', 1.0)} {trib}")
+# Tin comes from another mod (Dominion Helper's ids; another tin mod's goods are matched by tag in game), so it
+# isn't in the audit's vanilla data. Values and homes from Dominion: Balance (Dec 18), tin-balance-numbers.md.
+TIN_ITEMS = {"raw_tin": 0.25, "tin_ingot": 0.30, "tin_block": 2.7, "tin_nugget": 0.033}
+TIN_HOMES = ["jungle", "bamboo_jungle", "savanna_plateau", "wooded_badlands", "old_growth_pine_taiga", "taiga"]
+for k, v in TIN_ITEMS.items():
+    out.append(f"item dominionhelper:{k} {v}")
 dst = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/data/dominion/economy/economy.txt")
 open(dst, "w").write("\n".join(out) + "\n")
 print(f"wrote {len(out)} lines to {os.path.normpath(dst)}")
@@ -46,6 +52,8 @@ for ore, v in preset["ore_veins"].items():
         continue
     for it in v["items"]:
         sc.append(f"ore minecraft:{it} vein:{ore} " + " ".join(ns(h) for h in v["homes"]))
+for it in TIN_ITEMS:
+    sc.append(f"ore dominionhelper:{it} vein:tin " + " ".join(ns(h) for h in TIN_HOMES))
 for k, v in preset["food"]["crops"].items():
     sc.append(f"crop minecraft:{k} " + " ".join(ns(h) for h in v))
 for k, v in preset["food"]["animals"].items():

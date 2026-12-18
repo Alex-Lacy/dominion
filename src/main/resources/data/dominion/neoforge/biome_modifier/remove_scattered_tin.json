@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:mod_loaded", "modid": "dominionhelper"}
+  ],
+  "type": "dominion:in_dominion_worlds",
+  "modifier": {
+    "type": "neoforge:remove_features",
+    "biomes": "#minecraft:is_overworld",
+    "features": ["dominionhelper:ore_tin"],
+    "steps": "underground_ores"
+  }
+}

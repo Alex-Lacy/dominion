@@ -24,12 +24,13 @@ import java.util.Map;
  * <li>emerald 100: trading with villagers and claim prices; mined from the heart of the redstone vein
  * <li>lapis 400: enchanting (up to 3 per enchant) and claim prices
  * <li>diamond 100: one full set of tools and armour (35), enchanting table, jukeboxes, trades and claim prices
+ * <li>tin 200 (only with a tin mod): tin chests, golems, a retrieval block and range cards, a lunch box, bronze
  * </ul>
  */
 public final class OreEconomy {
     /** Each ore's preferred depth: a vein's middle sits within 8 blocks of it, unless moved (see OreVeinStructure). */
     public static final Map<String, Integer> VEIN_DEPTH = Map.of(
-            "coal", 48, "copper", 32, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
+            "coal", 48, "copper", 32, "tin", 24, "iron", 16, "lapis", 0, "gold", -16, "redstone", -32, "diamond", -48);
 
     /** Supply as a multiple of need. */
     public static final double SUPPLY_FACTOR = 2.5;
@@ -61,6 +62,8 @@ public final class OreEconomy {
         NEEDS.put("emerald", new Need(100, 1.0));
         NEEDS.put("lapis", new Need(400, 6.5));
         NEEDS.put("diamond", new Need(100, 1.0));
+        // Raw tin drops 1, like raw iron: 500 blocks a player.
+        NEEDS.put("tin", new Need(200, 1.0));
     }
 
     private OreEconomy() {}

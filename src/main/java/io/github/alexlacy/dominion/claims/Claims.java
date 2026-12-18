@@ -61,11 +61,20 @@ public final class Claims {
         return economy;
     }
 
-    /** The economy for this world: ore tributes only from biomes that hold a placed vein of that ore. */
+    /**
+     * The economy for this world: ore tributes only from biomes that hold a placed vein of that ore. An ore this world
+     * has no veins of (switched off when it was made, or tin without a tin mod) leaves every tribute.
+     */
     public static Economy worldEconomy(ContinentPlan plan) {
         java.util.Map<String, java.util.List<String>> veins = new java.util.LinkedHashMap<>();
         for (io.github.alexlacy.dominion.planner.VeinSpec v : plan.config().veins()) veins.put(v.name(), plan.veinBiomes(v.name()));
-        return economy().withOreTributes(veins, io.github.alexlacy.dominion.scarcity.GrowthRules.scarcity().veinGoods());
+        var dataGoods = io.github.alexlacy.dominion.scarcity.GrowthRules.scarcity().veinGoods();
+        // Tin goods under another tin mod's ids; and no tribute asks for an item that isn't in the game.
+        var aliases = io.github.alexlacy.dominion.worldgen.TinItems.aliases();
+        java.util.Map<String, java.util.List<String>> goods = new java.util.LinkedHashMap<>();
+        dataGoods.forEach((ore, items) -> goods.put(ore, items.stream().map(i -> aliases.getOrDefault(i, i))
+                .filter(i -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(i))).toList()));
+        return economy().withAliases(aliases).forWorld(veins, goods);
     }
 
     /**

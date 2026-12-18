@@ -98,7 +98,7 @@ public final class GrowthRules {
     }
 
     private static final String[][] ORES = {{"coal", "coal"}, {"iron", "iron"}, {"copper", "copper"},
-            {"gold", "gold"}, {"redstone", "redstone"}, {"lapis", "lapis"}, {"diamond", "diamonds"}};
+            {"gold", "gold"}, {"redstone", "redstone"}, {"lapis", "lapis"}, {"diamond", "diamonds"}, {"tin", "tin"}};
 
     /**
      * What's at home at x, z, for scouting: biome and band, the staple crops that grow and animals that breed

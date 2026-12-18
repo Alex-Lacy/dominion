@@ -51,7 +51,8 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
     public record Settings(Optional<Integer> players, Optional<Double> worldSize, Optional<Double> landFraction,
                            Optional<Double> oreAmount, Optional<Double> veinSize, Optional<Integer> regionSize,
                            Optional<List<String>> regions, Optional<List<String>> veins, Optional<Double> veinCount,
-                           Optional<Double> veinShape, Optional<String> oreHomes, Optional<Boolean> seededCaves) {
+                           Optional<Double> veinShape, Optional<String> oreHomes, Optional<Boolean> seededCaves,
+                           Optional<List<String>> oresOff) {
         public static final MapCodec<Settings> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.INT.optionalFieldOf("players").forGetter(Settings::players),
                 Codec.DOUBLE.optionalFieldOf("world_size").forGetter(Settings::worldSize),
@@ -64,20 +65,22 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 Codec.DOUBLE.optionalFieldOf("vein_count").forGetter(Settings::veinCount),
                 Codec.DOUBLE.optionalFieldOf("vein_shape").forGetter(Settings::veinShape),
                 Codec.STRING.optionalFieldOf("ore_homes").forGetter(Settings::oreHomes),
-                Codec.BOOL.optionalFieldOf("seeded_caves").forGetter(Settings::seededCaves)
+                Codec.BOOL.optionalFieldOf("seeded_caves").forGetter(Settings::seededCaves),
+                Codec.STRING.listOf().optionalFieldOf("ores_off").forGetter(Settings::oresOff)
         ).apply(i, Settings::new));
 
         public static Settings empty() {
             return new Settings(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                    Optional.empty());
         }
 
         /** Settings for the Create World screen: everything the screen sets, the rest from the config. */
         public static Settings of(int players, double worldSize, double landFraction, double oreAmount, double veinSize,
-                                  double veinCount, double veinShape, OreHomes oreHomes) {
+                                  double veinCount, double veinShape, OreHomes oreHomes, List<String> oresOff) {
             return new Settings(Optional.of(players), Optional.of(worldSize), Optional.of(landFraction), Optional.of(oreAmount),
                     Optional.of(veinSize), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(veinCount), Optional.of(veinShape),
-                    Optional.of(oreHomes.id()), Optional.empty());
+                    Optional.of(oreHomes.id()), Optional.empty(), Optional.of(List.copyOf(oresOff)));
         }
 
         /** Fills gaps from the config and works out the planner settings. Returns the full, saved form too. */
@@ -93,7 +96,11 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 int fixed = players.isPresent() || worldSize.isPresent() ? 0 : in.regionSize();
                 // A world saved with its veins but no ore-homes mode predates the setting: it keeps the ordered placement.
                 OreHomes mode = oreHomes.map(OreHomes::parse).orElse(veins.isPresent() ? OreHomes.FIXED : in.oreHomes());
-                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, vc, vsh, fixed, regionList, in.baseVeins(), mode).toPlanner();
+                // A new world's ores: the config's, plus tin with a tin mod, less any switched off. A saved world keeps
+                // its vein list (worlds from before tin have none).
+                List<String> off = oresOff.orElse(List.of());
+                var baseVeins = io.github.alexlacy.dominion.planner.OreChoice.select(in.baseVeins(), TinOre.present(), off);
+                PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, vc, vsh, fixed, regionList, baseVeins, mode).toPlanner();
                 PlannerConfig config = new PlannerConfig(regionSize.orElse(derived.regionSizeBlocks()), lf, regionList,
                         veins.map(PresetText::parseVeins).orElse(derived.veins()), mode);
                 // Cave patches move with the seed, except in worlds saved before that (they have veins but no flag).
@@ -101,7 +108,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 Settings full = new Settings(Optional.of(p), Optional.of(ws), Optional.of(lf), Optional.of(oa), Optional.of(vs),
                         Optional.of(config.regionSizeBlocks()), Optional.of(PresetText.formatRegions(config.regions())),
                         Optional.of(PresetText.formatVeins(config.veins())), Optional.of(vc), Optional.of(vsh), Optional.of(mode.id()),
-                        Optional.of(seeded));
+                        Optional.of(seeded), Optional.of(List.copyOf(off)));
                 return new Resolved(full, config);
             } catch (RuntimeException e) {
                 Dominion.LOGGER.error("Dominion world settings are invalid ({}); using defaults", e.getMessage());
@@ -109,7 +116,7 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 return new Resolved(new Settings(Optional.of(PlannerConfig.BASE_PLAYERS), Optional.of(1.0), Optional.of(0.55),
                         Optional.of(1.0), Optional.of(1.0), Optional.of(config.regionSizeBlocks()),
                         Optional.of(PresetText.formatRegions(config.regions())), Optional.of(PresetText.formatVeins(config.veins())),
-                        Optional.of(1.0), Optional.of(1.0), Optional.of(config.oreHomes().id()), Optional.of(true)), config);
+                        Optional.of(1.0), Optional.of(1.0), Optional.of(config.oreHomes().id()), Optional.of(true), Optional.of(List.of())), config);
             }
         }
     }

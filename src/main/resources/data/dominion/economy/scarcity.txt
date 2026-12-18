@@ -78,6 +78,10 @@ ore minecraft:lapis_lazuli vein:lapis minecraft:snowy_slopes minecraft:jungle mi
 ore minecraft:lapis_block vein:lapis minecraft:snowy_slopes minecraft:jungle minecraft:grove minecraft:sparse_jungle
 ore minecraft:diamond vein:diamond minecraft:snowy_plains minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga minecraft:ice_spikes
 ore minecraft:diamond_block vein:diamond minecraft:snowy_plains minecraft:bamboo_jungle minecraft:old_growth_spruce_taiga minecraft:ice_spikes
+ore dominionhelper:raw_tin vein:tin minecraft:jungle minecraft:bamboo_jungle minecraft:savanna_plateau minecraft:wooded_badlands minecraft:old_growth_pine_taiga minecraft:taiga
+ore dominionhelper:tin_ingot vein:tin minecraft:jungle minecraft:bamboo_jungle minecraft:savanna_plateau minecraft:wooded_badlands minecraft:old_growth_pine_taiga minecraft:taiga
+ore dominionhelper:tin_block vein:tin minecraft:jungle minecraft:bamboo_jungle minecraft:savanna_plateau minecraft:wooded_badlands minecraft:old_growth_pine_taiga minecraft:taiga
+ore dominionhelper:tin_nugget vein:tin minecraft:jungle minecraft:bamboo_jungle minecraft:savanna_plateau minecraft:wooded_badlands minecraft:old_growth_pine_taiga minecraft:taiga
 crop minecraft:wheat band:temperate band:boreal band:arid
 crop minecraft:carrot band:temperate band:frozen band:arid
 crop minecraft:potato band:frozen band:boreal

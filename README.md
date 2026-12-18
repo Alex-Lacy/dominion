@@ -9,7 +9,7 @@ Design: *Scarcity & Territory: Minecraft World Design* (Claude doc). Build order
 
 Milestone 1 (worldgen) is done; milestones 2 (claims) and 3 (scarcity) are playable.
 
-Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount, vein size, how many veins and their shape. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore growing in step. Ore follows an economy model (`docs/ORE_ECONOMY.md`): each player's season need times 2.5, the same per player for any group size.
+Create a world, set **World Type** to **Dominion**, and press **Customize** to set players, world size, land, ore amount, vein size, how many veins and their shape. The world is sized for the group: 4 players get a continent about 1,300 blocks across, 16 players about 2,600, with land and ore growing in step. Ore follows an economy model (`docs/ORE_ECONOMY.md`): each player's season need times 2.5, the same per player for any group size. **Ores...** has a checkbox for each ore: one that's off gets no veins and leaves every tribute (all on by default). With a tin mod installed (Dominion Helper, or any mod with blocks tagged `c:ores/tin`), new worlds also get tin veins, an eighth ore homed in jungles, savanna plateaus, wooded badlands and taigas; existing worlds stay as they were.
 
 ### Claiming land
 

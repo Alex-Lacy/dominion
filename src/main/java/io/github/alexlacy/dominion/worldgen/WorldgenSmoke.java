@@ -238,6 +238,11 @@ public final class WorldgenSmoke {
                     ore, e.getValue().size(), OreVeinStructure.spec(plan, ore).radius(), target, measured, 100 * share, each));
             if (measured == 0 || share < 0.6 || share > 1.4 || weakest < 0.25 * target) ok = false;
         }
+        // Tin (the dev stand-in here): a new world with a tin mod gets a tin vein; without one, none.
+        boolean tinVein = !plan.veinChunks().getOrDefault("tin", java.util.Set.of()).isEmpty();
+        out.append("tin: mod present ").append(TinOre.present()).append(", dev stand-in ").append(TinOre.devStandIn())
+                .append(", tin veins ").append(plan.veinChunks().getOrDefault("tin", java.util.Set.of()).size()).append('\n');
+        if (tinVein != TinOre.present()) ok = false;
         ok &= checkClaims(level, plan, out);
         ok &= checkScarcity(level, plan, out);
         ok &= checkWildHomes(level, plan, out);
@@ -1538,6 +1543,8 @@ public final class WorldgenSmoke {
         var box = shape.box();
         int total = 0, nearSurface = 0, second = 0;
         String carried = OreVeinPiece.MIXED.get(ore);
+        // Tin's blocks come from the tin mod (or the dev stand-in), whatever they're called.
+        net.minecraft.world.level.block.Block[] tin = ore.equals("tin") ? TinOre.blocks() : null;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
@@ -1547,10 +1554,11 @@ public final class WorldgenSmoke {
                         int ground = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
                         for (int y = box.minY(); y <= box.maxY(); y++) {
                             BlockState s = chunk.getBlockState(pos.set(x, y, z));
-                            if (isOre(s)) {
+                            boolean isTin = tin != null && (s.is(tin[0]) || s.is(tin[1]));
+                            if (isOre(s) || isTin) {
                                 if (y > ground - 4) nearSurface++;
                                 String id = s.getBlock().getDescriptionId();
-                                if (id.contains(ore + "_ore")) total++;
+                                if (isTin || id.contains(ore + "_ore")) total++;
                                 if (carried != null && id.contains(carried + "_ore")) {
                                     total++;
                                     second++;

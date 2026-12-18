@@ -119,9 +119,12 @@ public final class OreVeinPiece extends StructurePiece {
 
     private final Shape shape;
 
-    /** A vein type a config may name (emerald has no veins of its own: it comes in the redstone vein). */
+    /**
+     * A vein type a config may name (emerald has no veins of its own: it comes in the redstone vein). Tin too: its
+     * blocks come from whichever tin mod is installed (see {@link TinOre}).
+     */
     public static boolean knownOre(String vein) {
-        return ORES.containsKey(vein) && !OreEconomy.CARRIED_BY.containsKey(vein);
+        return (ORES.containsKey(vein) || vein.equals("tin")) && !OreEconomy.CARRIED_BY.containsKey(vein);
     }
 
     public OreVeinPiece(Shape shape) {
@@ -159,13 +162,16 @@ public final class OreVeinPiece extends StructurePiece {
                 || state.is(Blocks.DIORITE) || state.is(Blocks.ANDESITE);
     }
 
-    public static BlockState oreFor(String vein, BlockState replaced) {
-        Block[] pair = ORES.get(vein);
-        return (replaced.is(Blocks.DEEPSLATE) || replaced.is(Blocks.TUFF) ? pair[1] : pair[0]).defaultBlockState();
+    /** The ore block replacing this stone, or null if there's none (tin with its mod since removed: stone stays). */
+    public static @org.jspecify.annotations.Nullable BlockState oreFor(String vein, BlockState replaced) {
+        boolean deep = replaced.is(Blocks.DEEPSLATE) || replaced.is(Blocks.TUFF);
+        Block[] pair = vein.equals("tin") ? TinOre.blocks() : ORES.get(vein);
+        if (pair == null) return null;
+        return (deep ? pair[1] : pair[0]).defaultBlockState();
     }
 
     /** The ore block for one ore block of a vein; the mixed vein also takes the deepslate kind anywhere below y 0. */
-    public static BlockState oreFor(String vein, String ore, BlockState replaced, int y) {
+    public static @org.jspecify.annotations.Nullable BlockState oreFor(String vein, String ore, BlockState replaced, int y) {
         if (MIXED.containsKey(vein) && y < 0) return ORES.get(ore)[1].defaultBlockState();
         return oreFor(ore, replaced);
     }
@@ -185,7 +191,8 @@ public final class OreVeinPiece extends StructurePiece {
                     pos.set(x, y, z);
                     BlockState here = level.getBlockState(pos);
                     if (replaceable(here)) {
-                        level.setBlock(pos, oreFor(shape.vein(), shape.oreAt(x, y, z), here, y), 2);
+                        BlockState ore = oreFor(shape.vein(), shape.oreAt(x, y, z), here, y);
+                        if (ore != null) level.setBlock(pos, ore, 2);
                     }
                 }
             }

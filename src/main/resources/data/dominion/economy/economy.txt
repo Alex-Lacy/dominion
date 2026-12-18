@@ -135,3 +135,7 @@ biome minecraft:lukewarm_ocean wet sea 0.5 minecraft:tropical_fish,minecraft:kel
 biome minecraft:ocean temperate sea 0.4 minecraft:kelp,minecraft:ink_sac,minecraft:cod
 biome minecraft:cold_ocean boreal sea 0.4 minecraft:kelp,minecraft:salmon,minecraft:ink_sac
 biome minecraft:frozen_ocean frozen sea 0.4 minecraft:salmon,minecraft:ink_sac,minecraft:snow_block
+item dominionhelper:raw_tin 0.25
+item dominionhelper:tin_ingot 0.3
+item dominionhelper:tin_block 2.7
+item dominionhelper:tin_nugget 0.033

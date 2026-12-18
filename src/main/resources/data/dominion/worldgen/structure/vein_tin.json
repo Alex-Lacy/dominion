@@ -1,0 +1,8 @@
+{
+  "type": "dominion:ore_vein",
+  "vein": "tin",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "underground_ores",
+  "terrain_adaptation": "none"
+}

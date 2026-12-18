@@ -30,8 +30,8 @@ public final class Economy {
     /** A biome with fewer distinct resources than this is thin: it carries only part of its share of a price. */
     public static final int THIN_BELOW = 3;
 
-    /** The vein types of the default preset, for telling ore goods apart in the static table. */
-    private static final List<String> ORES = List.of("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond");
+    /** The vein types a world can have, for telling ore goods apart in the static table (tin only with a tin mod). */
+    public static final List<String> ORES = List.of("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "tin");
 
     /**
      * Items that come from the same source as another, so a biome asking for both still has one resource: snow,
@@ -123,6 +123,37 @@ public final class Economy {
      *
      * @param veinBiomes ore name (coal, iron...) to the biomes holding its veins in this world, in order
      */
+    /**
+     * This table with some items renamed (each key becomes its value), for goods another mod provides under its own
+     * ids: tin from a tin mod other than Dominion Helper. Values, tribute lists and vein goods all follow.
+     */
+    public Economy withAliases(Map<String, String> aliases) {
+        if (aliases.isEmpty()) return this;
+        java.util.function.UnaryOperator<String> to = id -> aliases.getOrDefault(id, id);
+        Economy e = new Economy();
+        e.slots = slots;
+        vp.forEach((k, v) -> e.vp.put(to.apply(k), v));
+        finite.forEach((k, v) -> e.finite.put(to.apply(k), v));
+        for (Biome b : biomes.values()) {
+            e.biomes.put(b.id(), new Biome(b.id(), b.band(), b.kind(), b.weight(), b.tribute().stream().map(to).toList()));
+        }
+        veinGoods.forEach((k, v) -> e.veinGoods.put(k, v.stream().map(to).toList()));
+        return e;
+    }
+
+    /**
+     * The table for one world: as {@link #withOreTributes(Map, Map)}, with every ore the world has no veins of (switched
+     * off when it was made, or tin without a tin mod) counted as placed nowhere, so its goods leave every tribute.
+     *
+     * @param placed ore name to the biomes holding its veins, for the ores this world has
+     */
+    public Economy forWorld(Map<String, List<String>> placed, Map<String, List<String>> dataGoods) {
+        Map<String, List<String>> veins = new LinkedHashMap<>(placed);
+        for (String ore : ORES) veins.putIfAbsent(ore, List.of());
+        for (String ore : dataGoods.keySet()) veins.putIfAbsent(ore, List.of());
+        return withOreTributes(veins, dataGoods);
+    }
+
     public Economy withOreTributes(Map<String, List<String>> veinBiomes) {
         return withOreTributes(veinBiomes, Map.of());
     }

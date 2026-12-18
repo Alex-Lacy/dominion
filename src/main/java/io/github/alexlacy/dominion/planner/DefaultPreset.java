@@ -65,6 +65,15 @@ public final class DefaultPreset {
             vein("lapis", 2, "minecraft:snowy_slopes", "minecraft:jungle", "minecraft:grove", "minecraft:sparse_jungle"),
             vein("diamond", 2, "minecraft:snowy_plains", "minecraft:bamboo_jungle", "minecraft:old_growth_spruce_taiga", "minecraft:ice_spikes"));
 
+    /**
+     * Tin: an eighth vein type, only in worlds made with a tin mod installed (see {@link OreChoice}). Its homes are a
+     * fixed list (Balance, Dec 18) following the real tin belts: tropical placer tin (jungle), high plateau tin
+     * (savanna plateau, wooded badlands) and cool-climate lode tin (taiga). At 4 players it lands in the boreal band
+     * in most worlds, wet and arid in over half, and never in temperate, already the richest band.
+     */
+    public static final OreVeinType TIN = listVein("tin", 2, "minecraft:jungle", "minecraft:bamboo_jungle", "minecraft:savanna_plateau",
+            "minecraft:wooded_badlands", "minecraft:old_growth_pine_taiga", "minecraft:taiga");
+
     private static OreVeinType vein(String name, int veinsFor4, String... homes) {
         return new OreVeinType(name, List.of(homes), veinsFor4, OreEconomy.blocksPerPlayer(name));
     }
