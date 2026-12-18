@@ -41,6 +41,9 @@ public class KeeperBrood extends Monster {
 
     public KeeperBrood(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        // Vanilla's look control levels a mob's pitch every tick, which threw away the nose-up and nose-down it
+        // steers by: the model never pitched and its parts stayed level. It steers its own heading.
+        this.lookControl = KeeperPitch.keepPitch(this);
         this.noPhysics = true;
         this.setNoGravity(true);
         this.xpReward = 0;

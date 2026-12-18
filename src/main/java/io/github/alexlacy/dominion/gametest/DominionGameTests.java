@@ -76,6 +76,7 @@ public final class DominionGameTests {
         add(event, env, "sea_keeper_damage_taken", SeaKeeperFixGameTests::damageTaken);
         add(event, env, "sea_keeper_turning_and_blocks", SeaKeeperFixGameTests::turningAndBlocks);
         add(event, env, "sea_keeper_loot_chest", SeaKeeperFixGameTests::lootChest);
+        add(event, env, "sea_keeper_keeps_pitch", SeaKeeperFixGameTests::keepsPitch);
         add(event, env, "sea_keeper_blow_cap", SeaKeeperGameTests::blowCap);
         add(event, env, "sea_keeper_breach_spares_crash", SeaKeeperGameTests::breachSparesCrash);
         add(event, env, "sounding_boots_fall_through_bedrock", SoundingBootsGameTests::fallThroughBedrock);

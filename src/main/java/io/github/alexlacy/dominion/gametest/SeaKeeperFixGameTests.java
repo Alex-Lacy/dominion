@@ -92,6 +92,19 @@ final class SeaKeeperFixGameTests {
         });
     }
 
+    /** Its pitch survives its look control (vanilla's levels it every tick), so the model can nose up and down. */
+    static void keepsPitch(GameTestHelper helper) {
+        KeeperOfTheSea k = helper.spawn(KeeperRegistry.KEEPER_OF_THE_SEA.get(), new BlockPos(1, 1, 1));
+        try {
+            k.setXRot(30);
+            k.getLookControl().tick();
+            DominionGameTests.check(helper, k.getXRot() == 30, "its look control levelled its pitch to " + k.getXRot());
+        } finally {
+            k.discard();
+        }
+        helper.succeed();
+    }
+
     /** Its drops go in a chest at sea level, waterlogged, doubled when needed, and the wilderness doesn't take it. */
     static void lootChest(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
