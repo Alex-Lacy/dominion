@@ -319,32 +319,100 @@ public final class ContinentPlan {
 
     /**
      * The guaranteed ancient city's site, {x, z} at the middle of its start chunk, or null with no mountains or
-     * peaks: under the thinnest mountain or peak region whose biome holds no ore vein in this world (the thinnest of
-     * all of them if every one does), so the city's echo shards lift poor land. Thinness is the biome's count of
-     * resources without veins (Economy.richness); ties go to the region listed first.
+     * peaks. Like a stronghold: never within {@link #FOUNDING_CLEAR} of a region centre (where players found).
+     * Then under the thinnest mountain or peak region whose biome holds no ore vein in this world (the thinnest
+     * of all of them if every one does; thinness is the biome's count of resources without veins,
+     * Economy.richness, ties to the region listed first), and three claim cells from every vein centre, like veins
+     * from each other; if no spot in any such region keeps that, the spot furthest from the veins.
      */
     public int @org.jspecify.annotations.Nullable [] ancientCity() {
         int[] c = ancientCity;
         if (c != null) return c.length == 0 ? null : c;
         Map<String, Integer> rich = io.github.alexlacy.dominion.core.Economy.richness();
-        Region best = null;
-        int bestKey = Integer.MAX_VALUE;
+        List<Region> high = new ArrayList<>();
+        Map<Region, Integer> key = new HashMap<>();
         for (Region r : regions) {
             if (r.terrain() != Terrain.MOUNTAINS && r.terrain() != Terrain.PEAKS) continue;
             boolean vein = false;
             for (VeinSpec v : config.veins()) {
                 for (String b : veinBiomes(v.name())) if ((b.contains(":") ? b : "minecraft:" + b).equals(r.biome())) vein = true;
             }
-            int key = (vein ? 1000 : 0) + rich.getOrDefault(r.biome(), 99);
-            if (key < bestKey) {
-                bestKey = key;
-                best = r;
+            high.add(r);
+            key.put(r, (vein ? 1000 : 0) + rich.getOrDefault(r.biome(), 99));
+        }
+        high.sort(java.util.Comparator.comparingInt(key::get)); // stable: ties keep the listed order
+        int[] fallback = null;
+        double fallbackNear = -1;
+        for (Region r : high) {
+            int[] spaced = null;
+            double spacedFromCentre = Double.MAX_VALUE;
+            double reach = 0.6 * config.regionSizeBlocks();
+            for (int x = (int) Math.floor((r.x() - reach) / 16); x <= (int) Math.floor((r.x() + reach) / 16); x++) {
+                for (int z = (int) Math.floor((r.z() - reach) / 16); z <= (int) Math.floor((r.z() + reach) / 16); z++) {
+                    int bx = x * 16 + 8, bz = z * 16 + 8;
+                    if (!regionAt(bx, bz).equals(r) || landness(bx, bz) <= 0 || nearRegionCentre(bx, bz)) continue;
+                    double own = Math.hypot(bx - r.x(), bz - r.z());
+                    if (spacedFromVeins(bx, bz)) {
+                        // Of the spaced spots, the one nearest the middle of its region (deepest under it).
+                        if (own < spacedFromCentre) {
+                            spacedFromCentre = own;
+                            spaced = new int[] {bx, bz};
+                        }
+                    } else if (fallback == null || veinCellGap(bx, bz) > fallbackNear) {
+                        fallbackNear = veinCellGap(bx, bz);
+                        fallback = new int[] {bx, bz};
+                    }
+                }
+            }
+            if (spaced != null) {
+                c = spaced;
+                break;
             }
         }
-        c = best == null ? new int[0]
-                : new int[] {Math.floorDiv((int) Math.round(best.x()), 16) * 16 + 8, Math.floorDiv((int) Math.round(best.z()), 16) * 16 + 8};
-        ancientCity = c;
-        return c.length == 0 ? null : c;
+        if (c == null) c = fallback;
+        if (c == null && !high.isEmpty()) {
+            Region r = high.get(0); // nothing far enough from a region centre: its own middle, as before
+            c = new int[] {Math.floorDiv((int) Math.round(r.x()), 16) * 16 + 8, Math.floorDiv((int) Math.round(r.z()), 16) * 16 + 8};
+        }
+        ancientCity = c == null ? new int[0] : c;
+        return c;
+    }
+
+    /** How far guaranteed structures (the ancient city, strongholds) keep from region centres: 64 blocks or half a region. */
+    public double foundingClear() {
+        return Math.min(FOUNDING_CLEAR, 0.5 * config.regionSizeBlocks());
+    }
+
+    public static final int FOUNDING_CLEAR = 64;
+
+    /** Is a point within foundingClear() of any region centre? */
+    public boolean nearRegionCentre(double x, double z) {
+        double d = foundingClear();
+        for (Region g : regions) if (Math.hypot(x - g.x(), z - g.z()) < d) return true;
+        return false;
+    }
+
+    /** Claim cell size the vein spacing is counted in (spacing / 3 blocks), or 0 with no spaced veins. */
+    public int veinCell() {
+        int sp = 0;
+        for (VeinSpec v : config.veins()) sp = Math.max(sp, v.spacing());
+        return sp / 3;
+    }
+
+    /** Fewest claim cells (Chebyshev) from a point to any vein centre; a large number with no spaced veins. */
+    public int veinCellGap(double x, double z) {
+        int cell = veinCell();
+        if (cell <= 0) return 1000;
+        int best = 1000;
+        for (Set<Long> set : veinChunks.values()) {
+            for (long c : set) best = Math.min(best, cellGap(unpackX(c) * 16 + 8, unpackZ(c) * 16 + 8, x, z, cell));
+        }
+        return best;
+    }
+
+    /** Three claim cells or more from every vein centre, the vein spacing rule. */
+    public boolean spacedFromVeins(double x, double z) {
+        return veinCellGap(x, z) >= 3;
     }
 
     /** The guaranteed ancient city's region, or null. */
@@ -760,7 +828,7 @@ public final class ContinentPlan {
     }
 
     /** Cells between two points' claim cells, along whichever of x and z is further (Chebyshev). */
-    static int cellGap(double ax, double az, double bx, double bz, int cell) {
+    public static int cellGap(double ax, double az, double bx, double bz, int cell) {
         int c = Math.max(1, cell);
         return Math.max(Math.abs(Math.floorDiv((int) Math.floor(ax), c) - Math.floorDiv((int) Math.floor(bx), c)),
                 Math.abs(Math.floorDiv((int) Math.floor(az), c) - Math.floorDiv((int) Math.floor(bz), c)));

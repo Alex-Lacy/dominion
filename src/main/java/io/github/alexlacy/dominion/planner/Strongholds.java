@@ -48,7 +48,7 @@ public final class Strongholds {
         List<Site> chosen = new ArrayList<>();
         for (int k = 0; k < n; k++) {
             Site best = null;
-            for (int strict = 2; strict >= 0 && best == null; strict--) {
+            for (int strict = 3; strict >= 0 && best == null; strict--) {
                 best = pick(plan, chosen, span, r, strict);
             }
             if (best == null) break;
@@ -63,10 +63,13 @@ public final class Strongholds {
             for (int x = -span; x <= span; x += STEP) {
                 for (int z = -span; z <= span; z += STEP) {
                     if (Math.hypot(x, z) > 0.75 * r || !solidGround(plan, x, z, strict)) continue; // the mainland, not islands
+                    // strict 3: also kept apart like veins, three claim cells from every vein, the ancient city and
+                    // the other strongholds. Without room for that, the lower levels score veins as a penalty instead.
+                    if (strict >= 3 && !spaced(plan, chosen, x, z)) continue;
                     double fromCentres = Double.MAX_VALUE;
                     for (Region g : plan.regions()) fromCentres = Math.min(fromCentres, Math.hypot(x - g.x(), z - g.z()));
                     // Never on top of a founding spot, whatever the preferences below.
-                    if (strict >= 1 && fromCentres < Math.min(GROUND_RADIUS, 0.5 * plan.config().regionSizeBlocks())) continue;
+                    if (strict >= 1 && plan.nearRegionCentre(x, z)) continue;
                     double fromOthers = Double.MAX_VALUE;
                     for (Site s : chosen) fromOthers = Math.min(fromOthers, s.distance(x, z));
                     // Far from founding spots; spread out; and fairly central so it's a shared place. Then, after those,
@@ -82,6 +85,17 @@ public final class Strongholds {
                 }
             }
         return best;
+    }
+
+    /** Three claim cells or more from every vein centre, the guaranteed ancient city and the sites chosen so far. */
+    static boolean spaced(ContinentPlan plan, List<Site> chosen, int x, int z) {
+        int cell = plan.veinCell();
+        if (cell <= 0) return true;
+        if (!plan.spacedFromVeins(x, z)) return false;
+        int[] city = plan.ancientCity();
+        if (city != null && ContinentPlan.cellGap(city[0], city[1], x, z, cell) < 3) return false;
+        for (Site s : chosen) if (ContinentPlan.cellGap(s.x(), s.z(), x, z, cell) < 3) return false;
+        return true;
     }
 
     /** strict 2: land all round (no sea, river or beach within GROUND_RADIUS) and not under mountains or peaks; 1: land all round; 0: land at the site. */

@@ -74,6 +74,7 @@ class ContinentPlanTest {
                     Region r = plan.ancientCityRegion();
                     assertTrue(r.terrain() == Terrain.MOUNTAINS || r.terrain() == Terrain.PEAKS, w + ": city under " + r.biome());
                     assertTrue(plan.landness(site[0], site[1]) > 0, w + ": city site at sea");
+                    assertTrue(!plan.nearRegionCentre(site[0], site[1]), w + ": city site on a founding spot");
                     boolean vein = false;
                     for (VeinSpec v : plan.config().veins()) for (String b : plan.veinBiomes(v.name())) if ((b.contains(":") ? b : "minecraft:" + b).equals(r.biome())) vein = true;
                     total++;
