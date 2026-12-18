@@ -146,7 +146,7 @@ Each world writes `dominion-logs/claims.csv` (every founding and paid claim with
 
 ### For other mods
 
-Dark Torch and Wrought ask Dominion about land through one class, `io.github.alexlacy.dominion.api.DominionApi`:
+Dark Torch and Wrought ask Dominion about land through one class, `dominion.api.DominionApi`:
 who owns a spot, whether something acting for a player may break a block there, whether fire or darkness may
 spread from one spot to another, and whether two players are allied. Its methods don't change within an API
 `VERSION` (a unit test pins them). The entity tag `dominion:token_mobs` lists every biome token mob.

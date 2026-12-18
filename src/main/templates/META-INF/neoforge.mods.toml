@@ -28,6 +28,6 @@ Claim land, trade between biomes and race for victory points on a planned superc
     ordering="NONE"
     side="BOTH"
 
-# Dominion's few code patches (all in io.github.alexlacy.dominion.mixin; the rules are in border.BorderRules).
+# Dominion's few code patches (all in dominion.mixin; the rules are in border.BorderRules).
 [[mixins]]
 config="${mod_id}.mixins.json"
