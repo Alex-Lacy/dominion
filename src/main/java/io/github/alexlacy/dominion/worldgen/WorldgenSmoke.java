@@ -887,7 +887,8 @@ public final class WorldgenSmoke {
     /**
      * Treaties at a treaty table in A's land: B can't touch A's land; signing needs both at the table and paper;
      * a change to the draft takes signatures back; signed Passage lets B open A's wooden trapdoor but not a
-     * chest or button, Trust adds those, Alliance adds breaking; it's one-way (A gets nothing in B's land); each
+     * chest, button or other container (a furnace here, standing in for modded ones such as Tin Golems' retrieval
+     * block), Trust adds those, Alliance adds breaking; it's one-way (A gets nothing in B's land); each
      * gets a copy; destroying B's copy voids it.
      */
     private static boolean checkTreaty(ServerLevel level, net.minecraft.server.level.ServerPlayer a, net.minecraft.server.level.ServerPlayer b, StringBuilder out) {
@@ -897,17 +898,19 @@ public final class WorldgenSmoke {
         int x = cell.x() * cb + 3, z = cell.z() * cb + 3;
         level.getChunk(x >> 4, z >> 4);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 2;
-        BlockPos trap = new BlockPos(x, y, z), chest = trap.east(), button = trap.east(2), dirt = trap.east(3), tablePos = trap.east(5);
+        BlockPos trap = new BlockPos(x, y, z), chest = trap.east(), button = trap.east(2), dirt = trap.east(3), furnace = trap.east(4), tablePos = trap.east(5);
         level.setBlockAndUpdate(trap, net.minecraft.world.level.block.Blocks.OAK_TRAPDOOR.defaultBlockState());
         level.setBlockAndUpdate(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
         level.setBlockAndUpdate(button, net.minecraft.world.level.block.Blocks.STONE_BUTTON.defaultBlockState());
         level.setBlockAndUpdate(dirt, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(furnace, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState());
         level.setBlockAndUpdate(tablePos, io.github.alexlacy.dominion.claims.ClaimEvents.TREATY_TABLE.get().defaultBlockState());
         var table = (io.github.alexlacy.dominion.claims.TreatyTableBlockEntity) level.getBlockEntity(tablePos);
         boolean guestMayOpen = io.github.alexlacy.dominion.Territory.canUse(level, tablePos, b);
         java.util.function.Supplier<String> probe = () -> (io.github.alexlacy.dominion.Territory.canUse(level, trap, b) ? "T" : "t")
                 + (io.github.alexlacy.dominion.Territory.canUse(level, chest, b) ? "C" : "c")
                 + (io.github.alexlacy.dominion.Territory.canUse(level, button, b) ? "B" : "b")
+                + (io.github.alexlacy.dominion.Territory.canUse(level, furnace, b) ? "F" : "f")
                 + (io.github.alexlacy.dominion.Territory.canBreak(level, dirt, b) ? "D" : "d");
         String none = probe.get();
         String joinA = table.join(a, true), joinB = table.join(b, false);
@@ -960,11 +963,11 @@ public final class WorldgenSmoke {
         boolean closed = !table.open();
         b.getInventory().clearContent();
         a.getInventory().clearContent();
-        for (BlockPos p : java.util.List.of(trap, chest, button, dirt, tablePos)) level.removeBlock(p, false);
+        for (BlockPos p : java.util.List.of(trap, chest, button, dirt, furnace, tablePos)) level.removeBlock(p, false);
         boolean ok = guestMayOpen && joinA == null && joinB == null && guestCantPaper && noPaper != null && problems.isEmpty()
-                && none.equals("tcbd") && passage.equals("Tcbd") && trust.equals("TCBd") && alliance.equals("TCBD") && oneWay
-                && copiesA[0] == 3 && copiesB[0] == 3 && live == 1 && burnt.equals("tcbd") && closed;
-        out.append("treaty table (door/chest/button/break for B in A's land): none ").append(none).append(", passage ").append(passage)
+                && none.equals("tcbfd") && passage.equals("Tcbfd") && trust.equals("TCBFd") && alliance.equals("TCBFD") && oneWay
+                && copiesA[0] == 3 && copiesB[0] == 3 && live == 1 && burnt.equals("tcbfd") && closed;
+        out.append("treaty table (door/chest/button/furnace/break for B in A's land): none ").append(none).append(", passage ").append(passage)
                 .append(", trust ").append(trust).append(", alliance ").append(alliance).append(", one-way ").append(oneWay)
                 .append(", copies ").append(copiesA[0]).append('/').append(copiesB[0]).append(", B's copy burnt: ").append(burnt).append(" (live copy found ").append(live).append(")")
                 .append(", guest may open ").append(guestMayOpen).append(", no paper: ").append(noPaper)
