@@ -1,5 +1,5 @@
-import io.github.alexlacy.dominion.core.*;
-import io.github.alexlacy.dominion.planner.*;
+import dominion.core.*;
+import dominion.planner.*;
 import java.nio.file.*;
 import java.util.*;
 
