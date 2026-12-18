@@ -1,21 +1,13 @@
-grep:net/minecraft/world/item/Item:finishUsingItem|getUseDuration|getUseAnimation|overrideStackedOnOther|overrideOtherStackedOnMe|InteractionResult use|appendHoverText|getTooltipImage
-grep:net/minecraft/world/item/Item$Properties:food|craftRemainder|usingConvertsTo|stacksTo|public .*component
-net/minecraft/world/food/FoodProperties$Builder
-grep:net/minecraft/world/food/FoodProperties:public
-grep:net/minecraft/world/item/component/ItemContainerContents:public
-grep:net/minecraft/world/effect/MobEffect:MobEffect\(|addAttributeModifier|applyEffectTick
-grep:net/minecraft/world/food/FoodData:public
-grep:net/minecraft/world/item/component/Consumables:public static
-grep:net/minecraft/world/item/component/Consumable:public
-grep:net/minecraft/world/entity/ai/attributes/Attributes:BLOCK_BREAK|ATTACK_SPEED|MOVEMENT_SPEED|MINING
-grep:net/minecraft/world/effect/MobEffects:HASTE|SPEED|DIG
-grep:net/minecraft/world/item/BundleItem:override|public static
-grep:net/minecraft/world/entity/LivingEntity:LastHurt|startUsingItem|getUseItem
-grep:net/minecraft/world/entity/player/Player:canEat
-find:TagEmptyCondition
-find:NotCondition
-data:data/minecraft/recipe/mushroom_stew.json
-grep:net/minecraft/world/item/ItemUseAnimation:EAT
-grep:net/minecraft/world/inventory/Slot:public .*(safeInsert|safeTake|mayPlace|getItem)\(
-find:ClickAction
-grep:net/minecraft/world/entity/SlotAccess:public
+grep:net/minecraft/world/effect/MobEffect:protected|addAttributeModifier|public .*MobEffect
+net/minecraft/world/item/component/ItemContainerContents$Mutable
+grep:net/minecraft/world/item/ItemStackTemplate:public
+grep:net/minecraft/world/entity/player/Player:causeFoodExhaustion|getFoodData
+net/minecraft/world/item/component/Consumable$Builder
+clinit:net/neoforged/neoforge/common/conditions/TagEmptyCondition:String
+clinit:net/neoforged/neoforge/common/conditions/NotCondition:String
+grep:net/minecraft/world/item/Item:appendHoverText|TooltipDisplay
+grep:net/minecraft/world/InteractionResult:public static
+grep:net/minecraft/sounds/SoundEvents:GENERIC_EAT|PLAYER_BURP|BUNDLE_INSERT\b|BUNDLE_REMOVE_ONE
+grep:net/minecraft/world/item/ItemStack:public .*(consume|shrink|split|copyWithCount|isSameItemSameComponents|getUseDuration)\b
+grep:net/neoforged/neoforge/event/entity/living/LivingDamageEvent$Post:public
+grep:net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation:public static final
