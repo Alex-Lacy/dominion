@@ -33,7 +33,9 @@ PAL = {
     "L": (214, 164, 98),    # crust, lit
     "T": (186, 132, 72),    # crust
     "m": (222, 64, 58),     # melon
-    "g": (255, 216, 74),    # glow berry
+    "g": (250, 176, 40),    # glow berry
+    "C": (244, 222, 170),   # crumb
+    "c": (214, 186, 132),   # crumb, shaded
     # platter
     "Y": (236, 196, 84),    # gold
     "G": (184, 138, 44),    # gold, shaded
@@ -45,7 +47,7 @@ PAL = {
     "y": (212, 168, 60),    # brass latch
     "l": (150, 96, 52),     # leather handle
 }
-PLAIN = set("oskyHg")
+PLAIN = set("oskyHgm")
 
 ITEMS = {
     "beef_and_beet_stew": [
@@ -88,17 +90,17 @@ ITEMS = {
         "................",
         "................",
         "................",
-        "....oooooooo....",
-        "..ooLLLLLLLLoo..",
-        ".oLLLmLLLgLLLLo.",
-        ".oLTTTTmTTTTgTo.",
-        "oLTTgTTTTTmTTTTo",
-        "oTTTTTTmTTTTTgTo",
-        "oTmTTTgTTTTmTTDo",
-        "oTTTTTTTTgTTTDDo",
-        "oDTTgTTmTTTTDDDo",
-        ".oDDDDDDDDDDDDo.",
-        "..oooooooooooo..",
+        "...oooooooo.....",
+        "..oLLLLLLLLoo...",
+        ".oLLDLLLDLLDCCo.",
+        ".oLDLLLDLLDCCCCo",
+        "oLTTTTTTTDCCmCCo",
+        "oTTTTTTTTDCgCCCo",
+        "oTTTTTTTTDCCCmCo",
+        "oDTTTTTTTDCmCgCo",
+        "oDDTTTTTTDcCCCco",
+        ".oDDDDDDDDDccco.",
+        "..ooooooooooooo.",
         "................",
         "................",
     ],
