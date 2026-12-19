@@ -76,7 +76,7 @@ final class NutritionGameTests {
         p.hurtServer(level, p.damageSources().magic(), 1);
         p.setInvulnerableTime(0);
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) > LunchBox.COMBAT_TICKS, "starving or poison counted as combat");
-        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
         p.hurtServer(level, p.damageSources().mobAttack(zombie), 1);
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) < 20, "a zombie's hit didn't count as combat");
         zombie.discard();

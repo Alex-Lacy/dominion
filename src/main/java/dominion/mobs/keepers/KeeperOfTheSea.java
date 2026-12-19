@@ -432,7 +432,7 @@ public class KeeperOfTheSea extends Monster {
     private static final java.util.Map<java.util.UUID, Swing> SWINGS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Notes the swing's charge before vanilla resets it (it's gone by the time the blow lands). */
-    static void onAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+    static void noteSwing(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
         Player p = event.getEntity();
         if (!(p.level() instanceof ServerLevel level)) return;
         Entity target = event.getTarget();
