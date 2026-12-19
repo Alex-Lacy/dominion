@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Pins DominionApi: Dark Torch (and later Wrought) call these methods by name, so changing one silently breaks them.
  * If this fails, either undo the change or bump DominionApi.VERSION, update the list, and update the other mods.
+ * Adding a method keeps the version: add it to the list.
  * (Read from the source: unit tests run without Minecraft on the classpath.)
  */
 class DominionApiTest {
@@ -22,6 +23,7 @@ class DominionApiTest {
             "boolean isClaimed(LevelAccessor level, BlockPos pos)",
             "boolean mayAffect(LevelReader level, BlockPos from, BlockPos to)",
             "boolean mayBreak(LevelAccessor level, BlockPos pos, @Nullable UUID player)",
+            "boolean mayUse(LevelAccessor level, BlockPos pos, Player player)",
             "Optional<UUID> ownerAt(LevelAccessor level, BlockPos pos)",
             "boolean rulesApply(LevelAccessor level)");
 

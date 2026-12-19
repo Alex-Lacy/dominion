@@ -2,12 +2,14 @@ package dominion.api;
 
 import dominion.Territory;
 import dominion.border.BorderRules;
+import dominion.claims.Claims;
 import dominion.claims.Treaties;
 import dominion.core.Treaty;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelReader;
 import org.jspecify.annotations.Nullable;
 
@@ -25,17 +27,21 @@ import org.jspecify.annotations.Nullable;
 public final class DominionApi {
     private DominionApi() {}
 
-    /** The API version. 1: rulesApply, ownerAt, isClaimed, mayBreak, mayAffect, allied. */
+    /** The API version. 1: rulesApply, ownerAt, isClaimed, mayBreak, mayAffect, allied; later in 1: mayUse. */
     public static final int VERSION = 1;
 
-    /** Whether claim rules apply in this level at all (the overworld of a world with protection on). */
+    /**
+     * Whether claim rules apply in this level at all: the overworld of a Dominion world with protection on. False in
+     * a world that isn't a Dominion world even with Dominion installed, so other mods' "no claims" behaviour holds
+     * there (before Dec 19 this was true in any overworld, and every caller saw wilderness everywhere).
+     */
     public static boolean rulesApply(LevelAccessor level) {
-        return Territory.rulesApply(level);
+        return Territory.rulesApply(level) && Claims.session() != null;
     }
 
     /** The player who owns the land at pos, or empty for unclaimed land or a level where claims don't apply. */
     public static Optional<UUID> ownerAt(LevelAccessor level, BlockPos pos) {
-        return Territory.rulesApply(level) ? Territory.ownerAt(pos) : Optional.empty();
+        return rulesApply(level) ? Territory.ownerAt(pos) : Optional.empty();
     }
 
     /** Whether the land at pos is someone's claim. */
@@ -50,7 +56,17 @@ public final class DominionApi {
      * claim rules don't apply.
      */
     public static boolean mayBreak(LevelAccessor level, BlockPos pos, @Nullable UUID player) {
-        return Territory.mayBreakFor(level, pos, player);
+        return !rulesApply(level) || Territory.mayBreakFor(level, pos, player);
+    }
+
+    /**
+     * May this player open or use the block at pos, by Dominion's own rule for it: a container or other menu block
+     * needs the owner or a Trust treaty, a wooden door Passage, a meeting place (trading post, treaty table, siege
+     * camp) anyone. The same bypasses as Dominion's own check (creative mode). Always true in the wilderness and
+     * where claim rules don't apply. Ask it again on each use of an open screen: land changes hands and treaties end.
+     */
+    public static boolean mayUse(LevelAccessor level, BlockPos pos, Player player) {
+        return !rulesApply(level) || Territory.canUse(level, pos, player);
     }
 
     /**
