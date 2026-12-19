@@ -21,7 +21,7 @@ public final class ClaimTableScreen extends Screen {
     /** Frame colour for your land (other players' land is framed in their own colour). */
     private static final int MINE_FRAME = 0xFF55FF55;
     /** The same colours as section codes, for the text panel. */
-    private static final String[] CODE = {"§a", "§e", "§7", "§c", "§d", "§9"};
+    private static final String[] CODE = {"§a", "§e", "§7", "§c", "§9"};
     private static final String[] KIND = {"Yours", "You can claim this now", "Wilderness", "Someone else's", "Sea"};
 
     private ClaimMapPayload map;

@@ -56,6 +56,7 @@ public final class Keepers {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         KeeperRegistry.register(modBus);
         KeeperChest.register(gameBus);
+        gameBus.addListener(KeeperOfTheSea::onAttack);
         gameBus.addListener(Keepers::onTick);
         gameBus.addListener(Keepers::onIncoming);
         gameBus.addListener(Keepers::onDamaged);

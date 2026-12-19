@@ -142,4 +142,55 @@ final class SeaKeeperFixGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * The loot chest is for carrying loot off: emptied, it disappears (back to water); broken open, it drops what's
+     * in it but not the chest. Over a deck at sea level it sits on the deck, not down where the Keeper died.
+     */
+    static void lootChestGoesWhenEmptied(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos col = helper.absolutePos(new BlockPos(1, 1, 1));
+        int surface = level.getSeaLevel() - 1;
+        BlockPos sea = new BlockPos(col.getX(), surface, col.getZ());
+        List<BlockPos> touched = List.of(sea, sea.above(), sea.above(2), sea.east(), sea.east().above());
+        for (BlockPos p : touched) level.setBlock(p, Blocks.WATER.defaultBlockState(), 3);
+        level.setBlock(sea.above(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(sea.above(2), Blocks.AIR.defaultBlockState(), 3);
+        try {
+            // Emptied: gone, and the water is back.
+            BlockPos at = KeeperChest.place(level, sea.below(8), List.of(new ItemStack(Items.NAUTILUS_SHELL, 3)));
+            DominionGameTests.check(helper, KeeperChest.isLootChest(level, at), "the chest isn't marked as loot");
+            ((ChestBlockEntity) level.getBlockEntity(at)).clearContent();
+            KeeperChest.sweep(level);
+            DominionGameTests.check(helper, level.getBlockState(at).is(Blocks.WATER), "the emptied chest is still there: " + level.getBlockState(at));
+            // Broken open: the shells drop, the chest doesn't.
+            at = KeeperChest.place(level, sea.below(8), List.of(new ItemStack(Items.NAUTILUS_SHELL, 3)));
+            level.destroyBlock(at, true);
+            var box = new net.minecraft.world.phys.AABB(at).inflate(3);
+            int shells = 0, chests = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                if (item.getItem().is(Items.NAUTILUS_SHELL)) shells += item.getItem().getCount();
+                if (item.getItem().is(Items.CHEST)) chests += item.getItem().getCount();
+                item.discard();
+            }
+            DominionGameTests.check(helper, shells == 3 && chests == 0, "breaking it dropped " + shells + " shells and " + chests + " chests");
+            // A deck at sea level: on top of it, not down where it died.
+            level.setBlock(sea, Blocks.OBSIDIAN.defaultBlockState(), 3);
+            at = KeeperChest.place(level, sea.below(8), List.of(new ItemStack(Items.NAUTILUS_SHELL, 3)));
+            DominionGameTests.check(helper, at.equals(sea.above()), "over a deck the chest went to " + at + ", not " + sea.above());
+            // Died in the air above the sea: at sea level, not in mid-air.
+            ((ChestBlockEntity) level.getBlockEntity(at)).clearContent();
+            KeeperChest.sweep(level);
+            level.setBlock(sea, Blocks.WATER.defaultBlockState(), 3);
+            at = KeeperChest.place(level, sea.above(12), List.of(new ItemStack(Items.NAUTILUS_SHELL, 3)));
+            DominionGameTests.check(helper, at.equals(sea), "dying in the air put the chest at " + at + ", not " + sea);
+        } finally {
+            for (BlockPos p : touched) {
+                if (level.getBlockEntity(p) instanceof ChestBlockEntity c) c.clearContent();
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            }
+            KeeperChest.sweep(level);
+        }
+        helper.succeed();
+    }
 }

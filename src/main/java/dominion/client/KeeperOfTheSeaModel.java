@@ -144,8 +144,9 @@ public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
             case KeeperOfTheSea.BREACH -> new float[] {0, 0, -0.1f, 0.35f, -0.3f, -0.25f, -0.35f, 0};
             // The wallow: rolled on its side, fins thrashing, tail limp.
             case KeeperOfTheSea.WALLOW -> new float[] {0, 1.35f, 0.08f, 0.2f, -0.15f, -0.2f, 0, 0.7f};
-            // The dive: nose down, flukes thrown high the way a whale sounds, fins tucked.
-            case KeeperOfTheSea.SOUND, KeeperOfTheSea.TRANSITION -> new float[] {0.6f, 0, 0.1f, 0, 0.35f, 0.5f, 0.8f, 0};
+            // The dive: flukes thrown high the way a whale sounds, fins tucked. Nose down comes from the server's
+            // pitch as it sinks (it reaches the model since beta.54), so the pose adds none of its own.
+            case KeeperOfTheSea.SOUND, KeeperOfTheSea.TRANSITION -> new float[] {0, 0, 0.1f, 0, 0.35f, 0.5f, 0.8f, 0};
             default -> REST;
         };
     }

@@ -369,7 +369,8 @@ public final class ContinentPlan {
 
     /**
      * The guaranteed ancient city's site, {x, z} at the middle of its start chunk, or null with no mountains or
-     * peaks. Like a stronghold: never within {@link #FOUNDING_CLEAR} of a region centre (where players found).
+     * peaks. Its middle keeps {@link #CITY_CENTRE_CLEAR} blocks from every region centre (where players found), and
+     * of the spots that do, the one furthest from them wins, as for strongholds (with none, the furthest spot).
      * Then under the thinnest mountain or peak region whose biome holds no ore vein in this world (the thinnest
      * of all of them if every one does; thinness is the biome's count of resources without veins,
      * Economy.richness, ties to the region listed first), and three claim cells from every vein centre, like veins
@@ -397,23 +398,32 @@ public final class ContinentPlan {
         // barely notice unless the ground over them is low: see OreVeinStructure.)
         int[][] tier = new int[3][];
         double fallbackRoom = Double.NEGATIVE_INFINITY, shallowBest = Double.MAX_VALUE;
+        // No spot clear of every region centre (small worlds): the furthest from them, keeping off vein stone if it can.
+        int[][] furthest = new int[3][];
+        double[] furthestGap = {-1, -1, -1};
         for (Region r : high) {
-            double reach = 0.6 * config.regionSizeBlocks();
+            double reach = Math.max(0.6 * config.regionSizeBlocks(), CITY_CENTRE_CLEAR + 32);
             int[] spaced = null, clear = null;
-            double spacedOwn = Double.MAX_VALUE, clearOwn = Double.MAX_VALUE;
+            double spacedGap = -1, clearGap = -1;
             for (int x = (int) Math.floor((r.x() - reach) / 16); x <= (int) Math.floor((r.x() + reach) / 16); x++) {
                 for (int z = (int) Math.floor((r.z() - reach) / 16); z <= (int) Math.floor((r.z() + reach) / 16); z++) {
                     int bx = x * 16 + 8, bz = z * 16 + 8;
                     if (!regionAt(bx, bz).equals(r) || landness(bx, bz) <= 0 || nearRegionCentre(bx, bz)) continue;
-                    double own = Math.hypot(bx - r.x(), bz - r.z());
+                    double gap = centreGap(bx, bz);
                     double room = cityRoom(bx, bz), shallow = room >= 0 ? cityShallowCost(bx, bz) : 0;
-                    // Of the good spots, the one nearest the middle of its region (deepest under it).
-                    if (room >= 0 && shallow == 0 && spacedFromVeins(bx, bz) && own < spacedOwn) {
-                        spacedOwn = own;
+                    int fit = room < 0 ? 0 : shallow > 0 ? 1 : 2;
+                    if (gap > furthestGap[fit]) {
+                        furthestGap[fit] = gap;
+                        furthest[fit] = new int[] {bx, bz};
+                    }
+                    if (gap < CITY_CENTRE_CLEAR) continue;
+                    // Of the good spots, the one furthest from every region centre (where players found), as strongholds.
+                    if (room >= 0 && shallow == 0 && spacedFromVeins(bx, bz) && gap > spacedGap) {
+                        spacedGap = gap;
                         spaced = new int[] {bx, bz};
                     }
-                    if (room >= 0 && shallow == 0 && own < clearOwn) {
-                        clearOwn = own;
+                    if (room >= 0 && shallow == 0 && gap > clearGap) {
+                        clearGap = gap;
                         clear = new int[] {bx, bz};
                     }
                     // Clear of deep veins but over a shallow one (small worlds): the one over the least of them.
@@ -433,13 +443,28 @@ public final class ContinentPlan {
             if (spaced != null && tier[2] == null) tier[2] = spaced;
             if (clear != null && (tier[1] == null || cityShallowCost(tier[1][0], tier[1][1]) > 0)) tier[1] = clear;
         }
-        int[] c = tier[2] != null ? tier[2] : tier[1] != null ? tier[1] : tier[0];
+        int[] c = tier[2] != null ? tier[2] : tier[1] != null ? tier[1] : tier[0] != null ? tier[0]
+                : furthest[2] != null ? furthest[2] : furthest[1] != null ? furthest[1] : furthest[0];
         if (c == null && !high.isEmpty()) {
-            Region r = high.get(0); // nothing far enough from a region centre: its own middle, as before
+            Region r = high.get(0); // no land at all in a mountain region: its own middle, as before
             c = new int[] {Math.floorDiv((int) Math.round(r.x()), 16) * 16 + 8, Math.floorDiv((int) Math.round(r.z()), 16) * 16 + 8};
         }
         ancientCity = c == null ? new int[0] : c;
         return c;
+    }
+
+    /**
+     * How far the guaranteed city's middle keeps from every region centre: the founding block's reach (96, a 3 by 3
+     * of 64-block cells round the centre's cell) plus the city's own spread (about 56). So founding at a region centre
+     * never takes in the city.
+     */
+    public static final int CITY_CENTRE_CLEAR = 152;
+
+    /** Distance from a point to the nearest region centre. */
+    double centreGap(double x, double z) {
+        double best = Double.MAX_VALUE;
+        for (Region g : regions) best = Math.min(best, Math.hypot(x - g.x(), z - g.z()));
+        return best;
     }
 
     /** Blocks an ancient city carves round its middle (as nearHollowStructure counts it). */

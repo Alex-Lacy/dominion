@@ -36,4 +36,18 @@ public final class TinItems {
         }
         return out;
     }
+
+    /**
+     * The economy's id for an item: its own registry id, except that another mod's tin goods (by their {@code c:}
+     * tags) answer as Dominion Helper's, which is how the scarcity rules list them. For home-only loot and trades.
+     */
+    public static String economyId(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
+        if (id.startsWith("dominionhelper:")) return id;
+        var holder = item.builtInRegistryHolder();
+        for (var e : TAGS.entrySet()) {
+            if (holder.is(TagKey.create(Registries.ITEM, Identifier.parse(e.getValue())))) return e.getKey();
+        }
+        return id;
+    }
 }

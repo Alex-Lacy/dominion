@@ -96,7 +96,8 @@ public final class Territory {
                     && dominion.siege.Sieges.defenderMayBreak(campLevel, pos, owner.get(), actor.getUUID());
         }
         if (!wildernessRules(level) || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return true;
-        return dominion.claims.Wilderness.of(sl).isPlaced(pos);
+        // A Keeper's loot chest may be broken open by anyone: it's for carrying loot off, not for storage.
+        return dominion.claims.Wilderness.of(sl).isPlaced(pos) || dominion.mobs.keepers.KeeperChest.isLootChest(sl, pos);
     }
 
     /**

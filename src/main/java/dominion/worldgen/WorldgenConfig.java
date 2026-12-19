@@ -81,6 +81,21 @@ public final class WorldgenConfig {
             .defineList("veins", PresetText.formatVeinTypes(DefaultPreset.VEINS), () -> "coal 1 1000 minecraft:plains",
                     o -> o instanceof String s && validVein(s));
 
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ORES_OFF = BUILDER
+            .comment("Ores a new world gets no veins of, and asks no tribute in: any of coal, iron, copper, gold, redstone, lapis, diamond, tin.",
+                    "For dedicated servers (the Create World screen's Ores... button does the same for one world). Read only when a world is created.",
+                    "With coal or iron off there is no natural source: players will depend on villagers and loot. With tin off no tin generates.")
+            .defineListAllowEmpty("oresOff", List.of(), () -> "tin", o -> o instanceof String s && dominion.planner.OreChoice.ORES.contains(s));
+
+    /** The config's ores to leave out of a new world; empty if the file isn't usable yet. */
+    public static List<String> oresOff() {
+        try {
+            return List.copyOf(ORES_OFF.get());
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
     public static final ModConfigSpec.BooleanValue DOMINION_ON_NEW_SERVERS = BUILDER
             .comment("Dedicated servers: make a new world a Dominion world (sets level-type in server.properties before the world",
                     "exists). The first start also stops once so you can edit this file. false = leave server.properties alone.")

@@ -8,7 +8,6 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -70,7 +69,7 @@ public final class HomeOnlyLoot extends LootModifier {
     public static void thinMobDrops(List<ItemStack> loot, net.minecraft.util.RandomSource random) {
         double rate = dominion.DominionConfig.HOMED_MOB_DROP_RATE.getAsDouble();
         loot.removeIf(stack -> {
-            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            String id = dominion.worldgen.TinItems.economyId(stack.getItem());
             if (GrowthRules.scarcity().itemHomes(id) == null || dominion.core.Scarcity.openLoot(id)) return false;
             if (id.equals("minecraft:gold_ingot") || id.equals("minecraft:gold_block")) return true;
             if (!finite(id)) return false;
@@ -97,7 +96,7 @@ public final class HomeOnlyLoot extends LootModifier {
         int before = loot.size();
         loot.removeIf(stack -> {
             // Ore items follow this world's placed veins, not every biome on the ore's list.
-            List<String> homes = loc.homesHere(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), GrowthRules.scarcity());
+            List<String> homes = loc.homesHere(dominion.worldgen.TinItems.economyId(stack.getItem()), GrowthRules.scarcity());
             return homes != null && !loc.isHome(homes, x, z, ownBiome);
         });
         return before - loot.size();
@@ -107,7 +106,7 @@ public final class HomeOnlyLoot extends LootModifier {
     public static int filterAll(List<ItemStack> loot) {
         int before = loot.size();
         loot.removeIf(stack -> {
-            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            String id = dominion.worldgen.TinItems.economyId(stack.getItem());
             return GrowthRules.scarcity().itemHomes(id) != null && !dominion.core.Scarcity.openLoot(id);
         });
         return before - loot.size();

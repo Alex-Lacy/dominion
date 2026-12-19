@@ -402,18 +402,43 @@ public class KeeperOfTheSea extends Monster {
     public float takenFrom(DamageSource source) {
         Entity direct = source.getDirectEntity();
         if (direct instanceof ThrownTrident || source.is(DamageTypes.TRIDENT)) return 1.0f;
-        if (source.is(DamageTypeTags.IS_PROJECTILE)) return phase() == HUNT ? RANGED_HUNT : RANGED_LATE;
+        // Crossbow fireworks count as ranged too (their blast isn't tagged as a projectile).
+        boolean crossbowRocket = direct instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity rocket && rocket.isShotAtAngle();
+        if (source.is(DamageTypeTags.IS_PROJECTILE) || crossbowRocket) return phase() == HUNT ? RANGED_HUNT : RANGED_LATE;
         if (direct instanceof Player p && source.getEntity() == p && p.isUnderWater()) return DIVER_MELEE;
         return 1.0f;
     }
 
-    /** Impaling's bonus (thrown or in hand), at half strength: Impaling V adds 6.25. */
+    /**
+     * Impaling's bonus (thrown or in hand), at half strength: Impaling V adds 6.25. In hand it scales with the
+     * swing's charge, as vanilla scales enchantment damage, so spam-clicking doesn't keep the full bonus.
+     */
     public static float impaling(ServerLevel level, DamageSource source) {
         ItemStack weapon = source.getWeaponItem();
         if (weapon == null || weapon.isEmpty()) return 0;
         int lvl = EnchantmentHelper.getItemEnchantmentLevel(
                 level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.IMPALING), weapon);
-        return lvl * IMPALING_PER_LEVEL;
+        float charge = 1;
+        if (source.getDirectEntity() instanceof Player p && source.getEntity() == p) {
+            Swing swing = SWINGS.get(p.getUUID());
+            if (swing != null && swing.time() == level.getGameTime()) charge = swing.charge();
+        }
+        return lvl * IMPALING_PER_LEVEL * charge;
+    }
+
+    /** A player's last melee swing: its charge (0 to 1) and game time. Read in the same tick, by impaling. */
+    record Swing(float charge, long time) {}
+
+    private static final java.util.Map<java.util.UUID, Swing> SWINGS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Notes the swing's charge before vanilla resets it (it's gone by the time the blow lands). */
+    static void onAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+        Player p = event.getEntity();
+        if (!(p.level() instanceof ServerLevel level)) return;
+        Entity target = event.getTarget();
+        if (!(target instanceof KeeperOfTheSea || target instanceof KeeperPart)) return;
+        if (SWINGS.size() > 256) SWINGS.clear();
+        SWINGS.put(p.getUUID(), new Swing(p.getAttackStrengthScale(0.5f), level.getGameTime()));
     }
 
     /** The Elder's Brood Guard: while two or more of its brood are about, it takes half damage. */
@@ -512,6 +537,14 @@ public class KeeperOfTheSea extends Monster {
             swallowCd -= cool;
             checkPhase(level);
         }
+        steer(level, prey);
+        smash(level);
+        if (prey != null) releaseBrood(level, prey);
+        if (action() == LEAVE && actionTicks >= 200) discard();
+    }
+
+    /** One tick of its course: what the current action wants, eased in, held to its turn rate, and faced. */
+    private void steer(ServerLevel level, @Nullable Player prey) {
         Vec3 desired;
         double turn = 0.12;
         switch (action()) {
@@ -551,9 +584,27 @@ public class KeeperOfTheSea extends Monster {
         if (getY() + v.y < level.getMinY() + 6) v = new Vec3(v.x, Math.max(0, v.y), v.z);
         setDeltaMovement(v);
         face(v);
-        smash(level);
-        if (prey != null) releaseBrood(level, prey);
-        if (action() == LEAVE && actionTicks >= 200) discard();
+    }
+
+    /**
+     * Test hook: a ram at a flier straight from the circle, facing along its orbit (90 degrees off the prey), run
+     * tick by tick with the real steering until the ram ends. Returns whether the prey was hit.
+     */
+    public boolean testAirRam(ServerLevel level, Player prey) {
+        Vec3 to = prey.position().subtract(position());
+        Vec3 along = new Vec3(-to.z, 0, to.x).normalize();
+        setYRot((float) (Mth.atan2(along.z, along.x) * Mth.RAD_TO_DEG) - 90.0f);
+        setXRot(0);
+        setDeltaMovement(along.scale(CRUISE));
+        float before = prey.getHealth();
+        startRam(prey, true);
+        for (int i = 0; i < 120 && action() == RAM; i++) {
+            actionTicks++;
+            steer(level, prey);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            if (prey.getHealth() < before) return true;
+        }
+        return prey.getHealth() < before;
     }
 
     private @Nullable Player choosePrey(ServerLevel level) {
@@ -697,7 +748,7 @@ public class KeeperOfTheSea extends Monster {
         } else if (ramCd <= 0 && dist < 55) {
             ramCd = p == SOUNDING ? 90 : 110;
             setAction(air ? RAM : SPOUT);
-            if (air) startRam(prey);
+            if (air) startRam(prey, true);
         }
     }
 
@@ -714,7 +765,7 @@ public class KeeperOfTheSea extends Monster {
             level.sendParticles(KeeperParticles.SEA_SPRAY.get(), blow.x, Math.max(blow.y, sea() + 1), blow.z, 20, 0.6, 3, 0.6, 0.3);
         }
         if (actionTicks > SPOUT_TICKS / 2) wake(level, prey);
-        if (actionTicks >= SPOUT_TICKS) startRam(prey);
+        if (actionTicks >= SPOUT_TICKS) startRam(prey, false);
         Vec3 to = new Vec3(prey.getX() - getX(), 0, prey.getZ() - getZ()).normalize();
         return new Vec3(to.x * 0.2, Mth.clamp((surfaceY() - getY()) * 0.2, -0.8, 0.8), to.z * 0.2);
     }
@@ -730,7 +781,12 @@ public class KeeperOfTheSea extends Monster {
         }
     }
 
-    private void startRam(Player prey) {
+    /**
+     * Starts a ram. From a spout it already faces the prey; at a flier it rams straight from the circle, side-on, so
+     * it turns at its cruising rate for the first AIR_RAM_TURN_IN ticks before the ram commits.
+     */
+    private void startRam(Player prey, boolean fromCircle) {
+        airRam = fromCircle;
         // Aim a little ahead of where they're going, and through them.
         chargeAim = prey.position().add(0, prey.getBbHeight() * 0.5, 0).add(prey.getDeltaMovement().scale(8));
         chargeDir = chargeAim.subtract(position()).normalize();
@@ -1228,21 +1284,28 @@ public class KeeperOfTheSea extends Monster {
         double h = Math.sqrt(v.x * v.x + v.z * v.z);
         if (h < 1e-4 && Math.abs(v.y) < 1e-4) return;
         if (h < 0.05 && (action() == WALLOW || action() == SONG || action() == FLUKE)) return; // lying still: keep its heading
-        float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0f;
         float pitch = (float) -(Mth.atan2(v.y, h) * Mth.RAD_TO_DEG);
         float step = maxTurn();
-        yaw = Mth.approachDegrees(getYRot(), yaw, step);
+        // Straight up or down (falling from a breach) has no heading of its own: keep the one it has.
+        float yaw = h < 0.05 ? getYRot() : Mth.approachDegrees(getYRot(), (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0f, step);
         setYRot(yaw);
         setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -60, 60), step));
         yBodyRot = yaw;
         yHeadRot = yaw;
     }
 
-    /** Most it turns in a tick, on yaw and on pitch: 6 degrees, 2 while ramming so a ram commits. */
+    /**
+     * Most it turns in a tick, on yaw and on pitch: 6 degrees, 2 while ramming so a ram commits (after its first
+     * AIR_RAM_TURN_IN ticks at a flier, which it starts side-on).
+     */
     static final float TURN_RATE = 6.0f, RAM_TURN = 2.0f;
+    static final int AIR_RAM_TURN_IN = 20;
+    /** Whether the current ram started from the circle at a flier (no spout to turn it first). */
+    private boolean airRam;
 
     private float maxTurn() {
-        return action() == RAM ? RAM_TURN : TURN_RATE;
+        if (action() != RAM) return TURN_RATE;
+        return airRam && actionTicks <= AIR_RAM_TURN_IN ? TURN_RATE : RAM_TURN;
     }
 
     /** Swimming actions whose heading is held to its turn rate (the rest are set pieces with their own motion). */

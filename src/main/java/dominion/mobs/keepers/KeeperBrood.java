@@ -26,7 +26,10 @@ import org.jspecify.annotations.Nullable;
  * loses its keeper some other way). Not saved with the world.
  */
 public class KeeperBrood extends Monster {
-    static final double DART = 1.0, TURN = 0.2, ARC_TURN = 0.12, PASS_RUN = 8.0;
+    static final double DART = 1.0, TURN = 0.2, PASS_RUN = 8.0;
+    /** Most its course turns a tick on the arc back after a pass, and most its facing turns a tick. */
+    static final double ARC_DEG = 9.0;
+    static final float FACE_DEG = 15.0f;
     /** Ticks between bites from one brood, and between brood bites on one player from all brood. */
     static final int BITE_GAP = 30, PLAYER_GAP = 20;
     /** Game time of the last brood bite on each player, shared by every brood. */
@@ -102,8 +105,9 @@ public class KeeperBrood extends Monster {
             return;
         }
         if (turning) {
-            // A wide arc back; lined up once it's heading within about 30 degrees of the prey.
-            steer(to.normalize().scale(DART), ARC_TURN);
+            // A wide arc back at full speed, its heading turning at most ARC_DEG a tick (no braking and reversing);
+            // lined up once it's heading within about 30 degrees of the prey.
+            steer(KeeperOfTheSea.turnToward(heading, to.normalize(), ARC_DEG).scale(DART), 1.0);
             if (heading.dot(to.normalize()) > 0.87) turning = false;
             return;
         }
@@ -122,7 +126,8 @@ public class KeeperBrood extends Monster {
         setDeltaMovement(v);
         double h = Math.sqrt(v.x * v.x + v.z * v.z);
         if (h < 1e-4 && Math.abs(v.y) < 1e-4) return;
-        float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0f;
+        // Facing follows its course smoothly rather than snapping (and keeps its heading going straight up or down).
+        float yaw = h < 0.05 ? getYRot() : Mth.approachDegrees(getYRot(), (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0f, FACE_DEG);
         setYRot(yaw);
         setXRot(Mth.clamp((float) -(Mth.atan2(v.y, h) * Mth.RAD_TO_DEG), -70, 70));
         yBodyRot = yaw;

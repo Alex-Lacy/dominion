@@ -76,9 +76,11 @@ public final class DominionGameTests {
         add(event, env, "sea_keeper_damage_taken", SeaKeeperFixGameTests::damageTaken);
         add(event, env, "sea_keeper_turning_and_blocks", SeaKeeperFixGameTests::turningAndBlocks);
         add(event, env, "sea_keeper_loot_chest", SeaKeeperFixGameTests::lootChest);
+        add(event, env, "sea_keeper_loot_chest_goes_when_emptied", SeaKeeperFixGameTests::lootChestGoesWhenEmptied);
         add(event, env, "sea_keeper_keeps_pitch", SeaKeeperFixGameTests::keepsPitch);
         add(event, env, "sea_keeper_blow_cap", SeaKeeperGameTests::blowCap);
         add(event, env, "sea_keeper_breach_spares_crash", SeaKeeperGameTests::breachSparesCrash);
+        add(event, env, "sea_keeper_ram_reaches_flier", SeaKeeperGameTests::ramReachesFlier);
         add(event, env, "sounding_boots_fall_through_bedrock", SoundingBootsGameTests::fallThroughBedrock);
         add(event, env, "sounding_boots_no_suffocation_in_bedrock", SoundingBootsGameTests::noSuffocationInBedrock);
         add(event, env, "sounding_boots_recipe", SoundingBootsGameTests::recipe);
@@ -99,6 +101,7 @@ public final class DominionGameTests {
         add(event, env, "coal_outburns_charcoal", FuelGameTests::coalOutburnsCharcoal);
         add(event, env, "nutrition_combos_give_buffs", NutritionGameTests::combosGiveBuffs);
         add(event, env, "nutrition_lunch_box_feeds", NutritionGameTests::lunchBoxFeeds);
+        add(event, env, "nutrition_lunch_box_eats_like_a_meal", NutritionGameTests::lunchBoxEatsLikeAMeal);
         add(event, env, "nutrition_recipes_load", NutritionGameTests::recipesLoad);
         add(event, env, "charcoal_makes_two_torches", FuelGameTests::charcoalMakesTwoTorches);
     }

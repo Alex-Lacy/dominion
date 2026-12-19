@@ -2,7 +2,6 @@ package dominion.scarcity;
 
 import dominion.planner.HomeLocator;
 import java.util.List;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.item.Item;
@@ -41,7 +40,7 @@ public final class TradeRules {
     static boolean allowed(MerchantOffer offer, AbstractVillager merchant, HomeLocator loc, boolean wandering) {
         Item item = offer.getResult().getItem();
         // Ore items follow this world's placed veins, not every biome on the ore's list.
-        List<String> homes = loc.homesHere(BuiltInRegistries.ITEM.getKey(item).toString(), GrowthRules.scarcity());
+        List<String> homes = loc.homesHere(dominion.worldgen.TinItems.economyId(item), GrowthRules.scarcity());
         if (homes == null) return true;
         if (wandering) return false;
         return loc.isHome(homes, merchant.getX(), merchant.getZ(), GrowthRules.biomeId(merchant.level(), merchant.blockPosition()));

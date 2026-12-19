@@ -98,7 +98,8 @@ public final class DominionBiomeSource extends BiomeSource implements BiomeResol
                 OreHomes mode = oreHomes.map(OreHomes::parse).orElse(veins.isPresent() ? OreHomes.FIXED : in.oreHomes());
                 // A new world's ores: the config's, plus tin with a tin mod, less any switched off. A saved world keeps
                 // its vein list (worlds from before tin have none).
-                List<String> off = oresOff.orElse(List.of());
+                // Ores switched off: the screen's choice, else the config's (dedicated servers). Read for new worlds only.
+                List<String> off = oresOff.orElse(veins.isPresent() ? List.of() : WorldgenConfig.oresOff());
                 var baseVeins = dominion.planner.OreChoice.select(in.baseVeins(), TinOre.present(), off);
                 PlannerConfig derived = new WorldgenConfig.Inputs(p, ws, lf, oa, vs, vc, vsh, fixed, regionList, baseVeins, mode).toPlanner();
                 PlannerConfig config = new PlannerConfig(regionSize.orElse(derived.regionSizeBlocks()), lf, regionList,

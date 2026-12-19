@@ -237,4 +237,23 @@ final class SeaKeeperGameTests {
         }
         helper.succeed();
     }
+
+    /** A ram at a hovering flier 34 blocks off, started side-on from the circle, still hits it (audit M1). */
+    static void ramReachesFlier(GameTestHelper helper) {
+        KeeperOfTheSea k = keeper(helper, 1);
+        var flier = helper.makeMockServerPlayerInLevel();
+        try {
+            flier.setGameMode(GameType.SURVIVAL);
+            flier.getAbilities().mayfly = true;
+            flier.getAbilities().flying = true;
+            Vec3 at = helper.absoluteVec(new Vec3(1.5, 30, 1.5));
+            k.snapTo(at.x, at.y, at.z, 0, 0);
+            flier.snapTo(at.add(34, 0, 0));
+            DominionGameTests.check(helper, k.testAirRam(helper.getLevel(), flier), "the ram missed a hovering flier 34 blocks away");
+        } finally {
+            k.discard();
+            helper.getLevel().getServer().getPlayerList().remove(flier);
+        }
+        helper.succeed();
+    }
 }

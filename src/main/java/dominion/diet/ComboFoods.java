@@ -30,7 +30,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * The combo foods (two food groups each, from two bands, so every one needs a neighbour or a trade), the Feast made
  * from all three, the lunch box, and the three buffs they give: Hearty, Brisk and Sustained. A combo gives its one
  * buff for 5 minutes at amplifier 0; the Feast gives all three for 10 minutes at amplifier 1, a little stronger.
- * Hearty and Brisk step aside while a real Haste or Speed is active, so food never stacks with a potion or beacon.
+ * Hearty steps aside while a real Haste or Conduit Power is active, Brisk while Speed is, so food never stacks with
+ * a potion, beacon or conduit.
  */
 public final class ComboFoods {
     private ComboFoods() {}
@@ -49,12 +50,12 @@ public final class ComboFoods {
     public static final DeferredItem<Item> FEAST = ITEMS.registerItem("feast", Item::new, p -> p.food(food(14, 0.8f)).stacksTo(16));
     public static final DeferredItem<LunchBoxItem> LUNCH_BOX = ITEMS.registerItem("lunch_box", LunchBoxItem::new, p -> p.stacksTo(1));
 
-    public static final DeferredHolder<MobEffect, Buff> HEARTY = EFFECTS.register("hearty", () -> new Buff(0xC0602A, MobEffects.HASTE,
+    public static final DeferredHolder<MobEffect, Buff> HEARTY = EFFECTS.register("hearty", () -> new Buff(0xC0602A, List.of(MobEffects.HASTE, MobEffects.CONDUIT_POWER),
             new Part(Attributes.BLOCK_BREAK_SPEED, "hearty_mining", AttributeModifier.Operation.ADD_MULTIPLIED_BASE, 0.10, 0.15),
             new Part(Attributes.ATTACK_SPEED, "hearty_attack", AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 0.05, 0.075)));
-    public static final DeferredHolder<MobEffect, Buff> BRISK = EFFECTS.register("brisk", () -> new Buff(0x6FC3E0, MobEffects.SPEED,
+    public static final DeferredHolder<MobEffect, Buff> BRISK = EFFECTS.register("brisk", () -> new Buff(0x6FC3E0, List.of(MobEffects.SPEED),
             new Part(Attributes.MOVEMENT_SPEED, "brisk_speed", AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 0.10, 0.15)));
-    public static final DeferredHolder<MobEffect, Buff> SUSTAINED = EFFECTS.register("sustained", () -> new Buff(0xD9B44A, null));
+    public static final DeferredHolder<MobEffect, Buff> SUSTAINED = EFFECTS.register("sustained", () -> new Buff(0xD9B44A, List.of()));
 
     private static FoodProperties food(int nutrition, float saturationModifier) {
         return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturationModifier).build();
@@ -102,12 +103,12 @@ public final class ComboFoods {
      * they can be taken off while the matching vanilla effect (rival) is active and put back when it ends.
      */
     public static final class Buff extends MobEffect {
-        private final Holder<MobEffect> rival;
+        private final List<Holder<MobEffect>> rivals;
         private final List<Part> parts;
 
-        Buff(int colour, Holder<MobEffect> rival, Part... parts) {
+        Buff(int colour, List<Holder<MobEffect>> rivals, Part... parts) {
             super(MobEffectCategory.BENEFICIAL, colour);
-            this.rival = rival;
+            this.rivals = rivals;
             this.parts = List.of(parts);
         }
 
@@ -118,7 +119,7 @@ public final class ComboFoods {
 
         @Override
         public boolean applyEffectTick(net.minecraft.server.level.ServerLevel level, LivingEntity who, int amplifier) {
-            boolean steppedAside = rival != null && who.hasEffect(rival);
+            boolean steppedAside = rivals.stream().anyMatch(who::hasEffect);
             for (Part part : parts) {
                 var inst = who.getAttribute(part.attribute());
                 if (inst == null) continue;

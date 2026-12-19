@@ -63,19 +63,68 @@ final class NutritionGameTests {
         helper.succeed();
     }
 
-    /** The recipes load: 3 combos make 2 Feasts, and with no tin the lunch box takes iron. */
+    /**
+     * Only a fight stops the box feeding: starving or poison doesn't, a hit from a mob does. And it feeds the normal
+     * way: honey cures poison, stew leaves its bowl, foods that give effects stay out.
+     */
+    static void lunchBoxEatsLikeAMeal(GameTestHelper helper) {
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        var level = helper.getLevel();
+        p.hurtServer(level, p.damageSources().starve(), 1);
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, p.damageSources().magic(), 1);
+        p.setInvulnerableTime(0);
+        DominionGameTests.check(helper, LunchBox.sinceCombat(p) > LunchBox.COMBAT_TICKS, "starving or poison counted as combat");
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+        p.hurtServer(level, p.damageSources().mobAttack(zombie), 1);
+        DominionGameTests.check(helper, LunchBox.sinceCombat(p) < 20, "a zombie's hit didn't count as combat");
+        zombie.discard();
+        for (var bad : java.util.List.of(Items.CHICKEN, Items.SPIDER_EYE, Items.CHORUS_FRUIT, Items.GOLDEN_APPLE, Items.SUSPICIOUS_STEW, Items.PUFFERFISH))
+            DominionGameTests.check(helper, !LunchBox.accepts(new ItemStack(bad)), bad + " is accepted");
+        DominionGameTests.check(helper, LunchBox.accepts(new ItemStack(Items.HONEY_BOTTLE)), "honey isn't accepted");
+        ItemStack box = new ItemStack(ComboFoods.LUNCH_BOX.get());
+        LunchBox.insert(box, new ItemStack(Items.HONEY_BOTTLE));
+        p.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        p.getFoodData().setFoodLevel(2);
+        DominionGameTests.check(helper, LunchBox.feed(p, box, true), "didn't feed honey");
+        DominionGameTests.check(helper, !p.hasEffect(MobEffects.POISON), "honey from the box didn't cure poison");
+        DominionGameTests.check(helper, p.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "honey left no bottle");
+        LunchBox.insert(box, new ItemStack(Items.MUSHROOM_STEW));
+        DominionGameTests.check(helper, LunchBox.feed(p, box, true), "didn't feed stew");
+        DominionGameTests.check(helper, p.getInventory().countItem(Items.BOWL) == 1, "stew left no bowl");
+        // Auto-feed off and on again keeps the box's other custom data.
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, box, t -> t.putString("note", "kept"));
+        LunchBox.setAutoFeed(box, false);
+        LunchBox.setAutoFeed(box, true);
+        var data = box.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        DominionGameTests.check(helper, LunchBox.autoFeed(box) && data != null && data.copyTag().getStringOr("note", "").equals("kept"), "switching auto-feed lost other data");
+        helper.getLevel().getServer().getPlayerList().remove(p);
+        helper.succeed();
+    }
+
+    /** The recipes load: 3 combos make 2 Feasts, and the one lunch box recipe takes iron (or tin, where there is tin). */
     static void recipesLoad(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        for (String id : new String[] {"beef_and_beet_stew", "honey_glazed_salmon", "fruit_loaf_from_melon", "feast", "lunch_box_iron"}) {
+        for (String id : new String[] {"beef_and_beet_stew", "honey_glazed_salmon", "fruit_loaf_from_melon", "feast", "lunch_box"}) {
             var r = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", id)));
             DominionGameTests.check(helper, r.isPresent(), "recipe dominion:" + id + " didn't load");
         }
         // Glow berries share a band with wheat (temperate lush caves), so the loaf takes melon only.
         DominionGameTests.check(helper, recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", "fruit_loaf_from_glow_berries"))).isEmpty(),
                 "the glow berry fruit loaf recipe is back");
-        boolean tin = !net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.parse("c:ingots/tin"))).iterator().hasNext();
-        var tinRecipe = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", "lunch_box_tin")));
-        DominionGameTests.check(helper, tin != tinRecipe.isPresent(), "the tin lunch box recipe loaded " + tinRecipe.isPresent() + " with no tin " + tin);
+        for (String gone : new String[] {"lunch_box_iron", "lunch_box_tin"})
+            DominionGameTests.check(helper, recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", gone))).isEmpty(), "old recipe " + gone + " is back");
+        var box = (net.minecraft.world.item.crafting.CraftingRecipe) recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("dominion", "lunch_box"))).orElseThrow().value();
+        java.util.function.Function<net.minecraft.world.item.Item, Boolean> crafts = metal -> {
+            ItemStack m = new ItemStack(metal), l = new ItemStack(net.minecraft.world.item.Items.LEATHER), e = ItemStack.EMPTY;
+            var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(e, l, e, m, e, m.copy(), m.copy(), m.copy(), m.copy()));
+            return box.matches(input, helper.getLevel());
+        };
+        DominionGameTests.check(helper, crafts.apply(net.minecraft.world.item.Items.IRON_INGOT), "the lunch box doesn't take iron");
+        DominionGameTests.check(helper, !crafts.apply(net.minecraft.world.item.Items.GOLD_INGOT), "the lunch box takes gold");
+        for (var tin : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.parse("c:ingots/tin"))))
+            DominionGameTests.check(helper, crafts.apply(tin.value()), "the lunch box doesn't take " + tin.getRegisteredName());
         helper.succeed();
     }
 }

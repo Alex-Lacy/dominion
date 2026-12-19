@@ -26,9 +26,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * The lunch box's rules: what it holds (food without a harmful or special effect), and feeding. Out of combat (no
- * damage taken or dealt for COMBAT_TICKS) the first lunch box in the inventory with auto-feed on feeds one food when
- * it won't be wasted, chosen by {@link LunchPick}. Feeding counts toward the diet like a meal (Nutrition.meal is
- * called directly: its own listener only sees item use) and gives a combo food's buff.
+ * damage from an attacker taken, and none dealt, for COMBAT_TICKS) the first lunch box in the inventory with
+ * auto-feed on feeds one food when it won't be wasted, chosen by {@link LunchPick}. Feeding eats the food the normal
+ * way (its effects, statistics, advancements and leftover bowl or bottle) and fires the same finished-eating event,
+ * so it counts toward the diet and gives a combo food's buff like a meal eaten by hand.
  */
 public final class LunchBox {
     private LunchBox() {}
@@ -37,12 +38,23 @@ public final class LunchBox {
     /** No damage taken or dealt for this long before the box feeds on its own. */
     public static final int COMBAT_TICKS = 10 * 20;
 
-    /** Foods with a harmful or special effect stay out (golden apples are eaten by hand). */
-    private static final Set<Item> EXCLUDED = Set.of(Items.ROTTEN_FLESH, Items.SPIDER_EYE, Items.PUFFERFISH, Items.POISONOUS_POTATO,
-            Items.SUSPICIOUS_STEW, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.CHICKEN, Items.CHORUS_FRUIT);
-    /** What eating leaves in hand. */
-    private static final Map<Item, Item> LEAVES = Map.of(Items.MUSHROOM_STEW, Items.BOWL, Items.BEETROOT_SOUP, Items.BOWL, Items.RABBIT_STEW, Items.BOWL,
-            Items.HONEY_BOTTLE, Items.GLASS_BOTTLE);
+    /**
+     * Foods with a harmful or special effect stay out, judged by what eating them does: any effect they give (rotten
+     * flesh, spider eyes, pufferfish, raw chicken; golden apples, which are eaten by hand), a teleport (chorus fruit),
+     * or a suspicious stew's hidden effect. Effects that only cure (honey) are fine. Modded foods follow the same rule.
+     */
+    static boolean harmfulOrSpecial(ItemStack stack) {
+        if (stack.has(DataComponents.SUSPICIOUS_STEW_EFFECTS)) return true;
+        var consumable = stack.get(DataComponents.CONSUMABLE);
+        if (consumable == null) return false;
+        for (var effect : consumable.onConsumeEffects()) {
+            if (effect instanceof net.minecraft.world.item.consume_effects.RemoveStatusEffectsConsumeEffect
+                    || effect instanceof net.minecraft.world.item.consume_effects.ClearAllStatusEffectsConsumeEffect
+                    || effect instanceof net.minecraft.world.item.consume_effects.PlaySoundConsumeEffect) continue;
+            return true;
+        }
+        return false;
+    }
 
     /** Server tick of each player's last hit, given or taken. */
     private static final Map<UUID, Integer> LAST_COMBAT = new HashMap<>();
@@ -54,7 +66,7 @@ public final class LunchBox {
     }
 
     public static boolean accepts(ItemStack stack) {
-        return !stack.isEmpty() && stack.has(DataComponents.FOOD) && !EXCLUDED.contains(stack.getItem()) && !(stack.getItem() instanceof LunchBoxItem);
+        return !stack.isEmpty() && stack.has(DataComponents.FOOD) && !harmfulOrSpecial(stack) && !(stack.getItem() instanceof LunchBoxItem);
     }
 
     public static List<ItemStack> contents(ItemStack box) {
@@ -96,10 +108,9 @@ public final class LunchBox {
         return d == null || !d.copyTag().getBooleanOr("autofeed_off", false);
     }
 
+    /** Turns auto-feed on or off, leaving anything else in the box's custom data as it is. */
     public static void setAutoFeed(ItemStack box, boolean on) {
-        CompoundTag tag = new CompoundTag();
-        tag.putBoolean("autofeed_off", !on);
-        box.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        CustomData.update(DataComponents.CUSTOM_DATA, box, tag -> tag.putBoolean("autofeed_off", !on));
     }
 
     static void rustle(Player player) {
@@ -124,29 +135,30 @@ public final class LunchBox {
         if (i < 0) return false;
         ItemStack one = in.get(i).split(1);
         setContents(box, in);
-        var food = one.get(DataComponents.FOOD);
-        if (food == null) return false;
-        p.getFoodData().eat(food);
-        Set<Diet.Group> groups = FoodGroups.of(one);
-        if (Nutrition.active() && groups != null && p instanceof ServerPlayer sp) Nutrition.meal(sp, groups, food.nutrition(), food.saturation());
-        ComboFoods.afterEating(p, one);
-        Item left = one.is(ComboFoods.BEEF_AND_BEET_STEW.get()) ? Items.BOWL : LEAVES.get(one.getItem());
-        if (left != null) {
-            ItemStack rest = new ItemStack(left);
-            if (!p.getInventory().add(rest) && !rest.isEmpty()) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), rest));
-        }
+        if (!one.has(DataComponents.FOOD)) return false;
+        // Eaten the normal way: hunger, the food's own effects, statistics, advancements and its leftover (a bowl or
+        // bottle, modded ones too), then the finished-eating event, which the diet and combo buffs listen to.
+        ItemStack eaten = one.copy();
+        ItemStack left = one.finishUsingItem(p.level(), p);
+        left = net.neoforged.neoforge.event.EventHooks.onItemUseFinish(p, eaten, 0, left);
+        if (!left.isEmpty() && !p.getInventory().add(left) && !left.isEmpty())
+            p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), left));
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EAT.value(), SoundSource.PLAYERS, 0.6f, 1.0f);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.5f, 1.0f);
         return true;
     }
 
+    /**
+     * Combat: damage with an attacker behind it (a mob, a player, their arrows), taken or dealt. Starving, poison,
+     * wither, fire, cactus and falling don't count, so the box still feeds a starving player.
+     */
     private static void onDamage(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer p) LAST_COMBAT.put(p.getUUID(), p.level().getServer().getTickCount());
-        if (event.getSource().getEntity() instanceof ServerPlayer p) LAST_COMBAT.put(p.getUUID(), p.level().getServer().getTickCount());
+        var source = event.getSource();
+        if (event.getEntity() instanceof ServerPlayer p && source.getEntity() != null) LAST_COMBAT.put(p.getUUID(), p.level().getServer().getTickCount());
+        if (source.getEntity() instanceof ServerPlayer p && p != event.getEntity()) LAST_COMBAT.put(p.getUUID(), p.level().getServer().getTickCount());
     }
 
-    /** Ticks since the player's last hit, given or taken (a large number if none). */
-    static int sinceCombat(ServerPlayer p) {
+    /** Ticks since the player's last hit, given or taken from an attacker (a large number if none). */
+    public static int sinceCombat(ServerPlayer p) {
         Integer last = LAST_COMBAT.get(p.getUUID());
         return last == null ? Integer.MAX_VALUE : p.level().getServer().getTickCount() - last;
     }

@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * In a Dominion world, strongholds go where the planner puts them (on the continent, under a commons)
+ * In a Dominion world, strongholds go where the planner puts them (on the continent, in the wilderness)
  * instead of vanilla's rings, which all fall in the ocean around a Dominion continent. Eyes of ender
  * and /locate read these positions, so they follow too.
  */

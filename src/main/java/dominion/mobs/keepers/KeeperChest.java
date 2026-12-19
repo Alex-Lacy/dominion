@@ -22,11 +22,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 /**
  * The Keeper of the Sea's drops go into a chest rather than into the sea: at sea level above where it died
- * (waterlogged), or the first open space above it on land, and a double chest if one won't hold them.
+ * (waterlogged), or the first open space above that, and a double chest if one won't hold them.
  *
- * <p>The chest is set by the world, not placed by a player, so the wilderness rules leave it alone: it doesn't
- * vanish like player-placed blocks, and the no-containers rule (which only stops players placing them) doesn't
- * apply.
+ * <p>The chest is set by the world, not placed by a player, so it doesn't decay like player-placed blocks and the
+ * no-containers rule doesn't apply. It's only for carrying the loot off, not for keeping things in: it disappears
+ * once it's emptied, and anyone may break it open in the wilderness (it drops what's in it, never the chest). In a
+ * claim the claim's rules apply as to any chest. No timer, so loot isn't lost while a fight goes on.
  */
 public final class KeeperChest {
     private KeeperChest() {}
@@ -39,6 +40,86 @@ public final class KeeperChest {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(KeeperChest::onDrops);
+        gameBus.addListener(KeeperChest::onBlockDrops);
+        gameBus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof ServerLevel level && level.getGameTime() % 20 == 0) sweep(level);
+        });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close e) -> {
+            if (e.getEntity().level() instanceof ServerLevel level) sweep(level);
+        });
+    }
+
+    /** Every loot chest of one level, saved with the world (data/dominion_keeper_chests.dat). */
+    static final class Chests extends net.minecraft.world.level.saveddata.SavedData {
+        static final com.mojang.serialization.Codec<Chests> CODEC = BlockPos.CODEC.listOf().xmap(Chests::new, c -> List.copyOf(c.at));
+        static final net.minecraft.world.level.saveddata.SavedDataType<Chests> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
+                net.minecraft.resources.Identifier.parse("dominion:keeper_chests"), Chests::new, CODEC);
+        final java.util.Set<BlockPos> at = new java.util.HashSet<>();
+
+        Chests() {}
+
+        private Chests(List<BlockPos> list) {
+            at.addAll(list);
+        }
+
+        static Chests of(ServerLevel level) {
+            return level.getDataStorage().computeIfAbsent(TYPE);
+        }
+
+        void add(BlockPos p) {
+            if (at.add(p.immutable())) setDirty();
+        }
+
+        void remove(BlockPos p) {
+            if (at.remove(p)) setDirty();
+        }
+    }
+
+    /** Whether the block at pos is (half of) a Keeper's loot chest. */
+    public static boolean isLootChest(ServerLevel level, BlockPos pos) {
+        Chests c = Chests.of(level);
+        return !c.at.isEmpty() && c.at.contains(pos) && level.getBlockState(pos).is(Blocks.CHEST);
+    }
+
+    /** Broken open: what's in it drops (the chest does that itself), but not the chest. */
+    private static void onBlockDrops(net.neoforged.neoforge.event.level.BlockDropsEvent event) {
+        ServerLevel level = event.getLevel();
+        Chests c = Chests.of(level);
+        if (!c.at.contains(event.getPos())) return;
+        event.getDrops().removeIf(item -> item.getItem().is(net.minecraft.world.item.Items.CHEST));
+        c.remove(event.getPos());
+    }
+
+    /** Takes away loot chests that have been emptied (both halves of a double), and forgets ones that are gone. */
+    public static void sweep(ServerLevel level) {
+        Chests c = Chests.of(level);
+        if (c.at.isEmpty()) return;
+        for (BlockPos p : List.copyOf(c.at)) {
+            if (!level.isLoaded(p)) continue;
+            BlockState state = level.getBlockState(p);
+            if (!state.is(Blocks.CHEST)) {
+                c.remove(p);
+                continue;
+            }
+            BlockPos other = state.getValue(ChestBlock.TYPE) == ChestType.SINGLE ? null : p.relative(ChestBlock.getConnectedDirection(state));
+            if (!empty(level, p) || (other != null && level.getBlockState(other).is(Blocks.CHEST) && !empty(level, other))) continue;
+            vanish(level, p);
+            if (other != null && c.at.contains(other)) vanish(level, other);
+        }
+    }
+
+    private static boolean empty(ServerLevel level, BlockPos p) {
+        return level.getBlockEntity(p) instanceof ChestBlockEntity chest && chest.isEmpty();
+    }
+
+    private static void vanish(ServerLevel level, BlockPos p) {
+        BlockState state = level.getBlockState(p);
+        Chests.of(level).remove(p);
+        if (!state.is(Blocks.CHEST)) return;
+        boolean wet = state.getValue(ChestBlock.WATERLOGGED);
+        level.setBlock(p, wet ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+        level.sendParticles(ParticleTypes.BUBBLE_POP, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.05);
+        level.playSound(null, p, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.0f, 0.8f);
     }
 
     private static void onDrops(LivingDropsEvent event) {
@@ -60,6 +141,8 @@ public final class KeeperChest {
         BlockPos other = partner(at);
         set(level, at, left);
         if (dbl) set(level, other, left.setValue(ChestBlock.TYPE, ChestType.RIGHT));
+        Chests.of(level).add(at);
+        if (dbl) Chests.of(level).add(other);
         int i = 0;
         i = fill(level, at, stacks, i);
         if (dbl) i = fill(level, other, stacks, i);
@@ -73,15 +156,20 @@ public final class KeeperChest {
         return at;
     }
 
-    /** Sea level (the top water block) above it at sea, else the first open space at or above where it died. */
+    /**
+     * Sea level (the top water block) in its column, wherever it died (in the deep, mid-breach, or chasing a flier);
+     * if that block can't be replaced (a deck, say), the first open space above it; failing that, the first above
+     * where it died.
+     */
     static BlockPos spot(ServerLevel level, BlockPos died, boolean dbl) {
         int surface = level.getSeaLevel() - 1;
-        BlockPos sea = new BlockPos(died.getX(), Math.max(surface, died.getY()), died.getZ());
-        if (died.getY() <= surface && fits(level, sea, dbl)) return sea;
-        BlockPos.MutableBlockPos p = died.mutable();
-        for (int up = 0; up < SEARCH_UP; up++) {
-            p.setY(Math.min(died.getY() + up, level.getMaxY() - 1));
-            if (fits(level, p, dbl)) return p.immutable();
+        BlockPos sea = new BlockPos(died.getX(), surface, died.getZ());
+        for (BlockPos from : List.of(sea, died)) {
+            BlockPos.MutableBlockPos p = from.mutable();
+            for (int up = 0; up < SEARCH_UP; up++) {
+                p.setY(Math.min(from.getY() + up, level.getMaxY() - 1));
+                if (fits(level, p, dbl)) return p.immutable();
+            }
         }
         return sea;
     }
