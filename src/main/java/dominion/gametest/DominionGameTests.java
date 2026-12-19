@@ -292,6 +292,22 @@ public final class DominionGameTests {
         }
     }
 
+    /**
+     * A logged-in survival player for tests that need one to take damage or lose access: the game's own mock
+     * server player is always in creative mode. Remove it from the player list when done.
+     */
+    static net.minecraft.server.level.ServerPlayer survivalPlayer(GameTestHelper helper) {
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "test-survival"), false);
+        var server = helper.getLevel().getServer();
+        var player = new net.minecraft.server.level.ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        return player;
+    }
+
     static void check(GameTestHelper helper, boolean ok, String message) {
         if (!ok) {
             throw helper.assertionException(Component.literal(message));

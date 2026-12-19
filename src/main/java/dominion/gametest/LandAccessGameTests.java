@@ -54,11 +54,10 @@ final class LandAccessGameTests {
         boolean before = DominionConfig.ENFORCE_PROTECTION.getAsBoolean();
         DominionConfig.ENFORCE_PROTECTION.set(true);
         ServerLevel level = helper.getLevel();
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = DominionGameTests.survivalPlayer(helper);
         UUID other = UUID.randomUUID();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         try {
-            p.setGameMode(GameType.SURVIVAL);
             DominionGameTests.claimAround(helper, p.getUUID());
             level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
             p.openMenu(level.getBlockState(pos).getMenuProvider(level, pos));

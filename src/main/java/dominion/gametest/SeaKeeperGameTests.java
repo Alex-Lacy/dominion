@@ -241,9 +241,8 @@ final class SeaKeeperGameTests {
     /** A ram at a hovering flier 34 blocks off, started side-on from the circle, still hits it (audit M1). */
     static void ramReachesFlier(GameTestHelper helper) {
         KeeperOfTheSea k = keeper(helper, 1);
-        var flier = helper.makeMockServerPlayerInLevel();
+        var flier = DominionGameTests.survivalPlayer(helper);
         try {
-            flier.setGameMode(GameType.SURVIVAL);
             flier.getAbilities().mayfly = true;
             flier.getAbilities().flying = true;
             Vec3 at = helper.absoluteVec(new Vec3(1.5, 30, 1.5));

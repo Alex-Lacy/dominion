@@ -68,8 +68,7 @@ final class NutritionGameTests {
      * way: honey cures poison, stew leaves its bowl, foods that give effects stay out.
      */
     static void lunchBoxEatsLikeAMeal(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
-        p.setGameMode(GameType.SURVIVAL);
+        var p = DominionGameTests.survivalPlayer(helper);
         var level = helper.getLevel();
         p.hurtServer(level, p.damageSources().starve(), 1);
         p.setInvulnerableTime(0);
@@ -77,7 +76,7 @@ final class NutritionGameTests {
         p.setInvulnerableTime(0);
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) > LunchBox.COMBAT_TICKS, "starving or poison counted as combat");
         var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
-        p.hurtServer(level, p.damageSources().mobAttack(zombie), 1);
+        p.hurtServer(level, p.damageSources().thorns(zombie), 1); // thorns: an attacker, and no difficulty scaling
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) < 20, "a zombie's hit didn't count as combat");
         zombie.discard();
         for (var bad : java.util.List.of(Items.CHICKEN, Items.SPIDER_EYE, Items.CHORUS_FRUIT, Items.GOLDEN_APPLE, Items.SUSPICIOUS_STEW, Items.PUFFERFISH))
