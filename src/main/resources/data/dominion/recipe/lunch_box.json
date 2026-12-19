@@ -3,13 +3,7 @@
   "category": "misc",
   "key": {
     "L": "minecraft:leather",
-    "M": {
-      "neoforge:ingredient_type": "neoforge:compound",
-      "children": [
-        "minecraft:iron_ingot",
-        "#c:ingots/tin"
-      ]
-    }
+    "M": "#dominion:lunch_box_metal"
   },
   "pattern": [
     " L ",

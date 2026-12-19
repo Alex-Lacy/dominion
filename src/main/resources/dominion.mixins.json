@@ -18,7 +18,8 @@
     "CreeperAccessor",
     "BlockStateBaseMixin",
     "PlayerExhaustionMixin",
-    "FoodDataRegenMixin"
+    "FoodDataRegenMixin",
+    "TransportItemsMixin"
   ],
   "client": [
     "client.DrownedOuterLayerMixin",

@@ -66,6 +66,15 @@ public final class Territory {
                 && level instanceof net.minecraft.world.level.Level l && l.dimension() == net.minecraft.world.level.Level.OVERWORLD;
     }
 
+    /**
+     * Whether claims are in play here: claim rules apply and this is a Dominion world (or land has been claimed some
+     * other way, as the game tests do). Rules that would shut things down in the wilderness check this, so a world
+     * that isn't a Dominion world, where all land is unclaimed, isn't treated as one big wilderness.
+     */
+    public static boolean claimsLive(net.minecraft.world.level.LevelAccessor level) {
+        return rulesApply(level) && (dominion.claims.Claims.session() != null || !claims.all().isEmpty());
+    }
+
     /** Wilderness rules (no breaking natural blocks, placed blocks decay) apply in Dominion worlds only. */
     public static boolean wildernessRules(net.minecraft.world.level.LevelAccessor level) {
         return rulesApply(level) && DominionConfig.WILDERNESS_RULES.getAsBoolean()

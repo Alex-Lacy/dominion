@@ -102,6 +102,9 @@ public final class DominionGameTests {
         add(event, env, "nutrition_combos_give_buffs", NutritionGameTests::combosGiveBuffs);
         add(event, env, "nutrition_lunch_box_feeds", NutritionGameTests::lunchBoxFeeds);
         add(event, env, "nutrition_lunch_box_eats_like_a_meal", NutritionGameTests::lunchBoxEatsLikeAMeal);
+        add(event, env, "land_access_splits_border_chests", LandAccessGameTests::splitsBorderChests);
+        add(event, env, "land_access_closes_lost_screens", LandAccessGameTests::closesLostScreens);
+        add(event, env, "land_access_copper_golems_keep_to_their_land", LandAccessGameTests::copperGolemsKeepToTheirLand);
         add(event, env, "nutrition_recipes_load", NutritionGameTests::recipesLoad);
         add(event, env, "charcoal_makes_two_torches", FuelGameTests::charcoalMakesTwoTorches);
     }

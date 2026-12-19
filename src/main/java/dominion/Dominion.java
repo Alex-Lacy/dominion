@@ -40,6 +40,7 @@ public class Dominion {
         DominionGameTests.register(modBus);
         DominionWorldgen.register(modBus, NeoForge.EVENT_BUS);
         dominion.worldgen.TinOre.register(NeoForge.EVENT_BUS);
+        dominion.claims.LandAccess.register(NeoForge.EVENT_BUS);
         ClaimEvents.register(modBus, NeoForge.EVENT_BUS);
         dominion.scarcity.HomeOnlyLoot.register(modBus);
         dominion.scarcity.TradeRules.register(NeoForge.EVENT_BUS);
