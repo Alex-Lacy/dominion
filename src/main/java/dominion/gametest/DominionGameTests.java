@@ -304,6 +304,8 @@ public final class DominionGameTests {
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        // Until its client says it has loaded the world, a player can't be hurt.
+        player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         return player;
     }
