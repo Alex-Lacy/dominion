@@ -70,15 +70,14 @@ final class NutritionGameTests {
     static void lunchBoxEatsLikeAMeal(GameTestHelper helper) {
         var p = DominionGameTests.survivalPlayer(helper);
         var level = helper.getLevel();
+        // Each blow bigger than the last, so the hurt cooldown lets it through.
         p.hurtServer(level, p.damageSources().starve(), 1);
-        p.setInvulnerableTime(0);
-        p.hurtServer(level, p.damageSources().magic(), 1);
-        p.setInvulnerableTime(0);
+        p.hurtServer(level, p.damageSources().magic(), 2);
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) > LunchBox.COMBAT_TICKS, "starving or poison counted as combat");
         var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
         var thorns = p.damageSources().thorns(zombie); // an attacker, and no difficulty scaling
         float hp = p.getHealth();
-        boolean hurt = p.hurtServer(level, thorns, 1);
+        boolean hurt = p.hurtServer(level, thorns, 3);
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) < 20, "a zombie's hit didn't count as combat (hurt " + hurt + ", health " + hp + " to "
                 + p.getHealth() + ", mode " + p.gameMode() + ", invulnerable " + p.isInvulnerableTo(level, thorns) + ", loaded "
                 + p.connection.hasClientLoaded() + ", changing dimension " + p.isChangingDimension() + ", difficulty " + level.getDifficulty() + ")");

@@ -590,6 +590,10 @@ public class KeeperOfTheSea extends Monster {
      * Test hook: a ram at a flier straight from the circle, facing along its orbit (90 degrees off the prey), run
      * tick by tick with the real steering until the ram ends. Returns whether the prey was hit.
      */
+    /** For the game tests: living things a ram has run into, and the closest its box came to the prey. */
+    public int testRamContacts;
+    public double testRamClosest = Double.MAX_VALUE;
+
     public boolean testAirRam(ServerLevel level, Player prey) {
         Vec3 to = prey.position().subtract(position());
         Vec3 along = new Vec3(-to.z, 0, to.x).normalize();
@@ -602,6 +606,10 @@ public class KeeperOfTheSea extends Monster {
             actionTicks++;
             steer(level, prey);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            AABB a = getBoundingBox(), b = prey.getBoundingBox();
+            double dx = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX)), dy = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY)),
+                    dz = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
+            testRamClosest = Math.min(testRamClosest, Math.sqrt(dx * dx + dy * dy + dz * dz));
             if (prey.getHealth() < before) return true;
         }
         return prey.getHealth() < before;
@@ -825,6 +833,7 @@ public class KeeperOfTheSea extends Monster {
             Long last = lastRam.get(e.getId());
             if (last != null && now - last < 20) continue;
             lastRam.put(e.getId(), now);
+            testRamContacts++;
             if (strike(level, living, RAM_HIT)) {
                 Vec3 push = getDeltaMovement().lengthSqr() < 1e-4 ? living.position().subtract(position()) : getDeltaMovement();
                 Vec3 flat = new Vec3(push.x, 0, push.z).normalize();

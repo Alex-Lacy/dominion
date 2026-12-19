@@ -251,7 +251,8 @@ final class SeaKeeperGameTests {
             Vec3 start = k.position();
             boolean hit = k.testAirRam(helper.getLevel(), flier);
             DominionGameTests.check(helper, hit, "the ram missed a hovering flier 34 blocks away (keeper went " + start + " to " + k.position()
-                    + ", flier at " + flier.position() + " health " + flier.getHealth() + ", action " + k.action() + ")");
+                    + ", flier at " + flier.position() + " health " + flier.getHealth() + ", action " + k.action() + ", contacts " + k.testRamContacts
+                    + ", closest " + k.testRamClosest + ", flier hurt by a test blow " + flier.hurtServer(helper.getLevel(), flier.damageSources().magic(), 5) + ")");
         } finally {
             k.discard();
             helper.getLevel().getServer().getPlayerList().remove(flier);
