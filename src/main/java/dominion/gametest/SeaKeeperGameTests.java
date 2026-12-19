@@ -238,25 +238,31 @@ final class SeaKeeperGameTests {
         helper.succeed();
     }
 
-    /** A ram at a hovering flier 34 blocks off, started side-on from the circle, still hits it (audit M1). */
+    /**
+     * A ram at a hovering flier 34 blocks off, started side-on from the circle, still hits it (audit M1). The flier
+     * waits a moment first so the land under it loads: until then the ram can't find it there.
+     */
     static void ramReachesFlier(GameTestHelper helper) {
         KeeperOfTheSea k = keeper(helper, 1);
         var flier = DominionGameTests.survivalPlayer(helper);
-        try {
-            flier.getAbilities().mayfly = true;
-            flier.getAbilities().flying = true;
-            Vec3 at = helper.absoluteVec(new Vec3(1.5, 30, 1.5));
-            k.snapTo(at.x, at.y, at.z, 0, 0);
-            flier.snapTo(at.add(34, 0, 0));
-            Vec3 start = k.position();
-            boolean hit = k.testAirRam(helper.getLevel(), flier);
-            DominionGameTests.check(helper, hit, "the ram missed a hovering flier 34 blocks away (keeper went " + start + " to " + k.position()
-                    + ", flier at " + flier.position() + " health " + flier.getHealth() + ", action " + k.action() + ", contacts " + k.testRamContacts
-                    + ", closest " + k.testRamClosest + ", flier hurt by a test blow " + flier.hurtServer(helper.getLevel(), flier.damageSources().magic(), 5) + ")");
-        } finally {
-            k.discard();
-            helper.getLevel().getServer().getPlayerList().remove(flier);
-        }
-        helper.succeed();
+        flier.getAbilities().mayfly = true;
+        flier.getAbilities().flying = true;
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 30, 1.5));
+        k.snapTo(at.x, at.y, at.z, 0, 0);
+        flier.snapTo(at.add(34, 0, 0));
+        helper.runAfterDelay(40, () -> {
+            try {
+                k.snapTo(at.x, at.y, at.z, 0, 0);
+                flier.snapTo(at.add(34, 0, 0));
+                flier.setDeltaMovement(Vec3.ZERO);
+                boolean hit = k.testAirRam(helper.getLevel(), flier);
+                DominionGameTests.check(helper, hit, "the ram missed a hovering flier 34 blocks away (keeper went " + at + " to " + k.position()
+                        + ", flier at " + flier.position() + ", contacts " + k.testRamContacts + ", closest " + k.testRamClosest + ")");
+            } finally {
+                k.discard();
+                helper.getLevel().getServer().getPlayerList().remove(flier);
+            }
+            helper.succeed();
+        });
     }
 }
