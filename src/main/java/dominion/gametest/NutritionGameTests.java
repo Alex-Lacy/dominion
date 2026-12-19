@@ -76,8 +76,12 @@ final class NutritionGameTests {
         p.setInvulnerableTime(0);
         DominionGameTests.check(helper, LunchBox.sinceCombat(p) > LunchBox.COMBAT_TICKS, "starving or poison counted as combat");
         var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
-        p.hurtServer(level, p.damageSources().thorns(zombie), 1); // thorns: an attacker, and no difficulty scaling
-        DominionGameTests.check(helper, LunchBox.sinceCombat(p) < 20, "a zombie's hit didn't count as combat");
+        var thorns = p.damageSources().thorns(zombie); // an attacker, and no difficulty scaling
+        float hp = p.getHealth();
+        boolean hurt = p.hurtServer(level, thorns, 1);
+        DominionGameTests.check(helper, LunchBox.sinceCombat(p) < 20, "a zombie's hit didn't count as combat (hurt " + hurt + ", health " + hp + " to "
+                + p.getHealth() + ", mode " + p.gameMode() + ", invulnerable " + p.isInvulnerableTo(level, thorns) + ", loaded "
+                + p.connection.hasClientLoaded() + ", changing dimension " + p.isChangingDimension() + ", difficulty " + level.getDifficulty() + ")");
         zombie.discard();
         for (var bad : java.util.List.of(Items.CHICKEN, Items.SPIDER_EYE, Items.CHORUS_FRUIT, Items.GOLDEN_APPLE, Items.SUSPICIOUS_STEW, Items.PUFFERFISH))
             DominionGameTests.check(helper, !LunchBox.accepts(new ItemStack(bad)), bad + " is accepted");
