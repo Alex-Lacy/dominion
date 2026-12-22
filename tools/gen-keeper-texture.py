@@ -31,11 +31,11 @@ BOXES = {
     "fluke_outer": (80, 64, 3, 2, 7),
     "fluke_edge": (102, 64, 3, 1, 5),
     "fluke_tip": (120, 64, 2, 1, 4),
-    "fin": (0, 84, 3, 1, 7),
-    "fin_base": (22, 84, 4, 3, 7),
-    "fin_tip": (48, 84, 9, 2, 7),
-    "fin_end": (82, 84, 3, 1, 5),
-    "fin_rim": (100, 84, 1, 1, 3),
+    "fin": (0, 84, 4, 1, 10),
+    "fin_base": (30, 84, 7, 4, 11),
+    "fin_tip": (68, 84, 14, 3, 11),
+    "fin_end": (120, 84, 5, 2, 7),
+    "fin_rim": (146, 84, 2, 1, 5),
     "harpoon": (228, 40, 1, 9, 1),
 }
 
@@ -117,14 +117,14 @@ def paint_fin(name, f):
                 if side == "top":
                     if j == height - 1 and fin_rng.random() < 0.4:
                         base = SCAR
-                    if name == "fin_tip" and 1 <= i <= 6 and j == 1 + i // 2:
+                    if name == "fin_tip" and 2 <= i <= 11 and j == 2 + i // 2:
                         base = SCAR_OLD
                     if name == "fluke_lobe" and j in (2 + i, 4 + i):
                         base = SCAR
                 elif side == "bottom":
                     # A few healed cuts on the pale hide exposed in a breach.
-                    if name == "fin_tip" and 2 <= i <= 7 and j == 5 - i // 2:
-                        base = SCAR_OLD if 3 <= i <= 5 else GROOVE
+                    if name == "fin_tip" and 3 <= i <= 11 and j == 8 - i // 2:
+                        base = SCAR_OLD if 5 <= i <= 9 else GROOVE
                     if name == "fluke_lobe" and j == 3 + i:
                         base = SCAR_OLD if i in (1, 2) else GROOVE
                 shade = fin_rng.randint(-6, 6)
