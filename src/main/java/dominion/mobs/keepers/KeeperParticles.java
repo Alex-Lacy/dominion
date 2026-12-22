@@ -11,7 +11,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * The Keeper of the Sea's own particles, in the white whale's colours, in place of vanilla stand-ins. Sea foam:
  * its wake, the ring that warns of a breach, the whirlpool. Sea spray: the crash wave, the fluke slam, the
- * splash of the spout. Spout mist: the plume from its blowhole. Song ripple: the rings of its song.
+ * splash of the spout. Spout mist: the plume from its blowhole. Song ripple: a pale arc of sound,
+ * once the rings of its song. Those are now drawn whole by the client (client/SongRings); the particle stays so
+ * anything that names it still loads.
  * How each one moves is set on the client (client/KeeperRenderers).
  */
 public final class KeeperParticles {
