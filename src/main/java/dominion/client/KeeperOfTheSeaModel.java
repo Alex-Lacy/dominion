@@ -17,8 +17,8 @@ import net.minecraft.util.Mth;
 /**
  * The Keeper of the Sea: a white whale in the build of a sperm whale. A huge blunt head a third of its length, a
  * narrow toothed jaw slung under it, a low hump for a dorsal fin, a tail in two joints with broad flukes, old
- * harpoons still standing in its back, and long two-jointed pectoral fins that serve as wings: it flies.
- * Built small (74 units nose to fluke) and scaled up by the renderer. Front is -Z.
+ * harpoons still standing in its back, and swept two-jointed pectoral fins that serve as wings: it flies.
+ * Built small (77 units nose to fluke) and scaled up by the renderer. Front is -Z.
  * Texture: 256 x 128 (tools/gen-keeper-texture.py, which lists the same boxes).
  */
 public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
@@ -65,15 +65,41 @@ public class KeeperOfTheSeaModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition tailTip = tail.addOrReplaceChild("tail_tip",
                 CubeListBuilder.create().texOffs(70, 40).addBox(-3.5f, -3.5f, 0.0f, 7.0f, 7.0f, 8.0f), PartPose.offset(0.0f, 0.0f, 10.0f));
         tailTip.addOrReplaceChild("fluke",
-                CubeListBuilder.create().texOffs(0, 64).addBox(-15.0f, -1.0f, 0.0f, 30.0f, 2.0f, 10.0f), PartPose.offset(0.0f, 0.0f, 8.0f));
+                CubeListBuilder.create()
+                        .texOffs(0, 64).addBox(-1.5f, -1.5f, -0.05f, 3.0f, 3.0f, 6.0f)
+                        .texOffs(24, 64).addBox(1.25f, -1.35f, -0.1f, 4.0f, 3.0f, 9.0f)
+                        .texOffs(50, 64).addBox(5.0f, -1.0f, 1.0f, 4.0f, 2.0f, 10.0f)
+                        .texOffs(80, 64).addBox(8.75f, -0.85f, 3.0f, 3.0f, 2.0f, 7.0f)
+                        .texOffs(102, 64).addBox(11.5f, -0.5f, 5.5f, 3.0f, 1.0f, 5.0f)
+                        .texOffs(120, 64).addBox(14.25f, -0.35f, 8.0f, 2.0f, 1.0f, 4.0f).mirror()
+                        .texOffs(24, 64).addBox(-5.25f, -1.35f, -0.1f, 4.0f, 3.0f, 9.0f)
+                        .texOffs(50, 64).addBox(-9.0f, -1.0f, 1.0f, 4.0f, 2.0f, 10.0f)
+                        .texOffs(80, 64).addBox(-11.75f, -0.85f, 3.0f, 3.0f, 2.0f, 7.0f)
+                        .texOffs(102, 64).addBox(-14.5f, -0.5f, 5.5f, 3.0f, 1.0f, 5.0f)
+                        .texOffs(120, 64).addBox(-16.25f, -0.35f, 8.0f, 2.0f, 1.0f, 4.0f),
+                PartPose.offset(0.0f, 0.0f, 8.0f));
         PartDefinition leftFin = body.addOrReplaceChild("left_fin",
-                CubeListBuilder.create().texOffs(104, 40).addBox(0.0f, -0.5f, -5.0f, 14.0f, 1.0f, 10.0f), PartPose.offset(8.0f, 3.0f, -6.0f));
+                CubeListBuilder.create()
+                        .texOffs(0, 84).addBox(-0.05f, -0.5f, -4.0f, 3.0f, 1.0f, 7.0f)
+                        .texOffs(22, 84).addBox(2.6f, -1.5f, -3.0f, 4.0f, 3.0f, 7.0f),
+                PartPose.offset(8.0f, 4.5f, -7.0f));
         leftFin.addOrReplaceChild("left_fin_tip",
-                CubeListBuilder.create().texOffs(152, 40).addBox(0.0f, -0.5f, -4.0f, 18.0f, 1.0f, 8.0f), PartPose.offset(14.0f, 0.0f, 1.0f));
+                CubeListBuilder.create()
+                        .texOffs(48, 84).addBox(-1.0f, -1.0f, -3.0f, 9.0f, 2.0f, 7.0f)
+                        .texOffs(82, 84).addBox(7.75f, -0.5f, -2.0f, 3.0f, 1.0f, 5.0f)
+                        .texOffs(100, 84).addBox(10.5f, -0.35f, -1.0f, 1.0f, 1.0f, 3.0f),
+                PartPose.offsetAndRotation(6.25f, 0.0f, 1.25f, 0.0f, -1.05f, 0.0f));
         PartDefinition rightFin = body.addOrReplaceChild("right_fin",
-                CubeListBuilder.create().texOffs(104, 40).mirror().addBox(-14.0f, -0.5f, -5.0f, 14.0f, 1.0f, 10.0f), PartPose.offset(-8.0f, 3.0f, -6.0f));
+                CubeListBuilder.create().mirror()
+                        .texOffs(0, 84).addBox(-2.95f, -0.5f, -4.0f, 3.0f, 1.0f, 7.0f)
+                        .texOffs(22, 84).addBox(-6.6f, -1.5f, -3.0f, 4.0f, 3.0f, 7.0f),
+                PartPose.offset(-8.0f, 4.5f, -7.0f));
         rightFin.addOrReplaceChild("right_fin_tip",
-                CubeListBuilder.create().texOffs(152, 40).mirror().addBox(-18.0f, -0.5f, -4.0f, 18.0f, 1.0f, 8.0f), PartPose.offset(-14.0f, 0.0f, 1.0f));
+                CubeListBuilder.create().mirror()
+                        .texOffs(48, 84).addBox(-8.0f, -1.0f, -3.0f, 9.0f, 2.0f, 7.0f)
+                        .texOffs(82, 84).addBox(-10.75f, -0.5f, -2.0f, 3.0f, 1.0f, 5.0f)
+                        .texOffs(100, 84).addBox(-11.5f, -0.35f, -1.0f, 1.0f, 1.0f, 3.0f),
+                PartPose.offsetAndRotation(-6.25f, 0.0f, 1.25f, 0.0f, 1.05f, 0.0f));
         return LayerDefinition.create(mesh, 256, 128);
     }
 

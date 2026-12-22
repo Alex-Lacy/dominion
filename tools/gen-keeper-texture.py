@@ -25,9 +25,17 @@ BOXES = {
     "hump": (0, 40, 3, 3, 8),
     "tail": (24, 40, 12, 10, 10),
     "tail_tip": (70, 40, 7, 7, 8),
-    "fluke": (0, 64, 30, 2, 10),
-    "fin": (104, 40, 14, 1, 10),
-    "fin_tip": (152, 40, 18, 1, 8),
+    "fluke": (0, 64, 3, 3, 6),
+    "fluke_inner": (24, 64, 4, 3, 9),
+    "fluke_lobe": (50, 64, 4, 2, 10),
+    "fluke_outer": (80, 64, 3, 2, 7),
+    "fluke_edge": (102, 64, 3, 1, 5),
+    "fluke_tip": (120, 64, 2, 1, 4),
+    "fin": (0, 84, 3, 1, 7),
+    "fin_base": (22, 84, 4, 3, 7),
+    "fin_tip": (48, 84, 9, 2, 7),
+    "fin_end": (82, 84, 3, 1, 5),
+    "fin_rim": (100, 84, 1, 1, 3),
     "harpoon": (228, 40, 1, 9, 1),
 }
 
@@ -87,8 +95,44 @@ def scars(x0, y0, w, h, n):
                 px[xx, yy] = jitter(col, 8)
 
 
+# Preserve the original random stream for the harpoons, face and jaw.
+def skip_old_paint(w, h, d):
+    for amount, count in ((6, w * d), (4, w * d), (5, 2 * (w + d) * h)):
+        for _ in range(count):
+            rng.randint(-amount, amount)
+    for _ in range(w):
+        if rng.random() < 0.3:
+            rng.randint(-6, 6)
+
+
+fin_rng = random.Random(731)
+
+
+def paint_fin(name, f):
+    for side, (x, y, width, height) in f.items():
+        for j in range(height):
+            for i in range(width):
+                base = BACK if side == "top" or (side != "bottom" and j == 0) else BELLY
+                # Worn trailing margin and old diagonal rakes across the broad paddles.
+                if side == "top":
+                    if j == height - 1 and fin_rng.random() < 0.4:
+                        base = SCAR
+                    if name == "fin_tip" and 1 <= i <= 6 and j == 1 + i // 2:
+                        base = SCAR_OLD
+                    if name == "fluke_lobe" and j in (2 + i, 4 + i):
+                        base = SCAR
+                shade = fin_rng.randint(-6, 6)
+                px[x + i, y + j] = tuple(c + shade for c in base) + (255,)
+
+
 for name, (u, v, w, h, d) in BOXES.items():
     f = faces(u, v, w, h, d)
+    if name == "fluke":
+        for old in ((30, 2, 10), (14, 1, 10), (18, 1, 8)):
+            skip_old_paint(*old)
+    if name.startswith(("fin", "fluke")):
+        paint_fin(name, f)
+        continue
     if name == "teeth":
         for face in f.values():
             fill(*face, MOUTH, 3)
@@ -120,11 +164,6 @@ for name, (u, v, w, h, d) in BOXES.items():
         for side in ("east", "west", "top", "north"):
             sx, sy, sw, sh = f[side]
             scars(sx, sy, sw, sh, {"body": 12, "head": 9, "tail": 4, "nose": 3}[name])
-    if name in ("fluke", "fin", "fin_tip"):    # ragged trailing edges
-        tx, ty, tw, th = f["top"]
-        for x in range(tx, tx + tw):
-            if rng.random() < 0.3:
-                px[x, ty + th - 1] = jitter(SCAR, 6)
 
 # The head: a dark mouth line low along each side, and an eye above its back end, pale in a dark socket.
 u, v, w, h, d = BOXES["head"]
