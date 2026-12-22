@@ -6,101 +6,84 @@ leaping salmon for Brisk, a scored loaf for Sustained), so the buff bar tells yo
     python3 tools/gen-nutrition-art.py
 """
 import os
-import random
 
-from PIL import Image
+from PIL import Image, ImageColor
 
 TEX = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "dominion", "textures")
-rng = random.Random(20261218)
 
+# Shared inks keep the miniature portions on the platter consistent.
 PAL = {
-    "o": (48, 34, 28),      # outline
-    # stew and bowl
-    "R": (142, 38, 58),     # beet broth
-    "M": (196, 62, 104),    # beet slice
-    "B": (112, 70, 44),     # beef
-    "W": (176, 128, 80),    # bowl rim, lit
-    "w": (140, 96, 56),     # bowl
-    "d": (100, 66, 38),     # bowl, shaded
-    "s": (226, 226, 220),   # steam
-    # salmon and honey
-    "P": (232, 126, 86),    # cooked salmon
-    "S": (248, 178, 140),   # fat line
-    "D": (170, 82, 52),     # seared edge / dark crust
-    "A": (232, 160, 40),    # honey glaze
-    "H": (255, 214, 96),    # honey highlight
-    # loaf
-    "L": (214, 164, 98),    # crust, lit
-    "T": (186, 132, 72),    # crust
-    "m": (222, 64, 58),     # melon
-    "g": (250, 176, 40),    # glow berry
-    "C": (244, 222, 170),   # crumb
-    "c": (214, 186, 132),   # crumb, shaded
-    # platter
-    "Y": (236, 196, 84),    # gold
-    "G": (184, 138, 44),    # gold, shaded
-    # lunch box
-    "J": (214, 218, 222),   # tin, lit
-    "I": (176, 182, 188),   # tin
-    "i": (142, 148, 156),   # tin, shaded
-    "x": (98, 104, 112),    # seam
-    "y": (212, 168, 60),    # brass latch
-    "l": (150, 96, 52),     # leather handle
+    # Walnut bowl and beef
+    "w": "#321d0b", "d": "#53300e", "b": "#804c19", "r": "#b97b35",
+    "B": "#482017", "e": "#773d28", "E": "#ac6546",
+    # Beet broth, sliced beet and steam
+    "v": "#590e21", "R": "#96102a", "M": "#cc2643", "m": "#fc6166",
+    "s": "#dedac9", "t": "#aea99f",
+    # Toasted crust and crumb
+    "c": "#68320f", "a": "#984f16", "l": "#bd7525", "L": "#e09b3c",
+    "C": "#ffd57e", "u": "#e4aa59",
+    # Salmon skin and grilled flesh
+    "k": "#172724", "i": "#384e42", "j": "#587661", "J": "#91aa81",
+    "f": "#672816", "F": "#ac4121", "p": "#df683a", "P": "#ffab77",
+    # Honey, berries, brass and gold
+    "h": "#87400a", "g": "#d77b06", "G": "#ffb616", "Y": "#ffdf58", "H": "#fff7af",
+    # Tin
+    "x": "#30313a", "n": "#505463", "N": "#777f8c", "I": "#a4acb5",
+    "T": "#d6dade", "W": "#f8fbf6",
 }
-PLAIN = set("oskyHgm")
 
 ITEMS = {
     "beef_and_beet_stew": [
         "................",
         "................",
-        ".......s........",
+        ".......t........",
         "......s...s.....",
-        ".......s.s......",
+        ".......s.t......",
         "................",
-        "...oooooooooo...",
-        "..oRRMRRBRRRRo..",
-        ".oRRBRRRMMRRBRo.",
-        ".oWRRRRBRRRRRWo.",
-        ".owWWRRRRRRWWwo.",
-        "..owwWWWWWWwwo..",
-        "..odwwwwwwwwdo..",
-        "...oddwwwwddo...",
-        "....oddddddo....",
-        ".....oooooo.....",
+        "...dddddddddd...",
+        "..dvRMvEEeRMvd..",
+        ".dvEEvReeBMmMRw.",
+        ".breeBRmmMRvvbw.",
+        ".drbrMMMMRRbrdw.",
+        "..dbrbrrrbbbdw..",
+        "..wdbbbbbddddw..",
+        "...wdddbbddww...",
+        "....wdddddww....",
+        ".....wwwwww.....",
     ],
     "honey_glazed_salmon": [
         "................",
-        "..........ooo...",
-        "........ooHHAo..",
-        "......ooHHAAPPo.",
-        "....ooHAAPPPPSo.",
-        "...oHHAPPPSPPPo.",
-        "..oHAAPPSPPPPSo.",
-        "..oAPPPSPPPPSPo.",
-        ".oAPPSPPPPSPPo..",
-        ".oPPSPPPPSPPDo..",
-        ".oPSPPPPSPDDo...",
-        ".oPPPPSPDDoo....",
-        "..oPPDDDooA.....",
-        "...ooooo..A.....",
-        "..........H.....",
+        "..........iiii..",
+        "........hhjJJji.",
+        "......hhYGgjkJi.",
+        ".....hYHGGgijjik",
+        "....hHGggGgjikk.",
+        "...hYGgpFgJiik..",
+        "...gGgPppFjik...",
+        "ff.fppFpFFkk....",
+        "fPffpFFgGf......",
+        ".fppFFfhG.......",
+        "..fFff.hYh......",
+        "..fpf...h.......",
+        "..fPf...........",
+        "..ff............",
         "................",
     ],
     "fruit_loaf": [
         "................",
         "................",
         "................",
-        "...oooooooo.....",
-        "..oLLLLLLLLoo...",
-        ".oLLDLLLDLLDCCo.",
-        ".oLDLLLDLLDCCCCo",
-        "oLTTTTTTTDCCmCCo",
-        "oTTTTTTTTDCgCCCo",
-        "oTTTTTTTTDCCCmCo",
-        "oDTTTTTTTDCmCgCo",
-        "oDDTTTTTTDcCCCco",
-        ".oDDDDDDDDDccco.",
-        "..ooooooooooooo.",
+        "...cccccccc.....",
+        "..aLLLaLLLacc...",
+        ".aLCalLCaaLcuca.",
+        ".aLalLLalLcCCuuc",
+        "aLllLLlllcuCmMCc",
+        "allllalllcCGgCuc",
+        "alallaalacCuCCuc",
+        "caalaaaaacCMCGgc",
+        "caaaaacaccuRChuc",
+        ".ccaaaccccuuuuc.",
+        "..cccccccccccc..",
         "................",
         "................",
     ],
@@ -108,36 +91,36 @@ ITEMS = {
         "................",
         "................",
         "................",
-        "...oooo..oooo...",
-        "..oRRMRooLLLLo..",
-        "..oRMRRooLmLgLo.",
-        "..owRRwooTTgTTo.",
-        ".ooowwoPPoTTDDoo",
-        "oGGoooPPSPPoooGo",
-        "oGYYoPPSPPAHoYGo",
-        "oGYYoAPPPAHoYYGo",
-        ".oGYYoooooYYYGo.",
-        "..oGGGGGGGGGGo..",
-        "...oooooooooo...",
+        "...dddd..cccc...",
+        "..dMERcdcCaCCc..",
+        "..dRRMRdcalaCMc.",
+        "..brRrbdcallCGc.",
+        ".cdbbbdcccijjic.",
+        "cYGdddGYGgjkijGc",
+        "gYYccGgpFjiikYGc",
+        "gYGpcpFFgkkYYGgc",
+        ".gGcPcccGYYGGgc.",
+        "..cgggGGGgggcc..",
+        "...cccccccccc...",
         "................",
         "................",
     ],
     "lunch_box": [
         "................",
         "................",
-        ".....oooooo.....",
-        "....ollllllo....",
-        "....olo..olo....",
-        ".oooooooooooooo.",
-        "oJJJJJJJJJJJJJJo",
-        "oIIIIIIIIIIIIIxo",
-        "oxxxxxxyyxxxxxxo",
-        "oIIIIIIyyIIIIIxo",
-        "oIiIIIIIIIIIIixo",
-        "oIIIIIIIIIIIIixo",
-        "oiiiiiiiiiiiiixo",
-        "oxxxxxxxxxxxxxxo",
-        ".oooooooooooooo.",
+        ".....dddddd.....",
+        "....drbbbbbw....",
+        "....bdw..wdw....",
+        ".nnnnnnnnnnnnnn.",
+        "nTWWTTTTTTTTTIIn",
+        "nTTIIInhhNIIIINx",
+        "xnnnnnhHYhxxxxxx",
+        "nITTTNhYGhIIINNx",
+        "nITIIINhhNIIINnx",
+        "nIIIIIIIIIIINNnx",
+        "nNIIINNNNNNNNNnx",
+        "xNNNNnnnnnnnnnnx",
+        ".xxxxxxxxxxxxxx.",
         "................",
     ],
 }
@@ -219,8 +202,7 @@ def draw(rows, size, colour_of, path):
 
 
 def item_colour(ch):
-    d = 0 if ch in PLAIN else rng.randint(-4, 4)
-    return tuple(max(0, min(255, c + d)) for c in PAL[ch])
+    return ImageColor.getrgb(PAL[ch])
 
 
 def icon_colour(rgb):
