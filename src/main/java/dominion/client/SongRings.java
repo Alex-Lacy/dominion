@@ -11,7 +11,9 @@ import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -23,6 +25,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 /** A low pearl crest carrying a stepped sound wave around its rim. */
 @EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
 public final class SongRings {
+    private static final Identifier LIP = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/entity/song_crest.png");
     private static final Map<ClientLevel, List<SongRingPayload>> active = new WeakHashMap<>();
     private static final ContextKey<List<Pulse>> PULSES =
             new ContextKey<>(Identifier.fromNamespaceAndPath(Dominion.MODID, "song_pulses"));
@@ -66,8 +69,13 @@ public final class SongRings {
             poses.pushPose();
             // Source water ends one ninth of a block below sea level.
             poses.translate(c.x - cam.x, c.y - cam.y - 1.0 / 9, c.z - cam.z);
+            float r = Math.min(40, pulse.age() * 2);
+            float fade = Math.min(1, Math.min(pulse.age(), (22 - pulse.age()) / 2));
+            // Keep the thin leading edge out of the sea's translucent pass.
+            event.getSubmitNodeCollector().submitCustomGeometry(poses, RenderTypes.entityCutout(LIP, false),
+                    (pose, vertices) -> drawLip(pose, vertices, r, fade));
             event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vertices) ->
-                    new Crest(pose, vertices, triangles, pulse.age()).draw());
+                    new Crest(pose, vertices, triangles, pulse.age()).draw(r, fade));
             poses.popPose();
         }
     }
@@ -82,18 +90,35 @@ public final class SongRings {
         }
     }
 
+    /** Narrow the opaque band as the wash fades in place at the limit of the strike. */
+    private static void drawLip(PoseStack.Pose pose, VertexConsumer vertices, float r, float fade) {
+        float outer = r - .09f;
+        if (outer <= 0) return;
+        float inner = Math.max(0, outer - .29f * fade);
+        float height = .19f + .20f * fade;
+        for (int i = 0; i < SEGMENTS; i++) {
+            float u = (i % 4) * .25f;
+            lipVertex(pose, vertices, i, outer, .19f, u, 0);
+            lipVertex(pose, vertices, i, inner, height, u, 1);
+            lipVertex(pose, vertices, i + 1, inner, height, u + .25f, 1);
+            lipVertex(pose, vertices, i + 1, outer, .19f, u + .25f, 0);
+        }
+    }
+
+    private static void lipVertex(PoseStack.Pose pose, VertexConsumer vertices, int i, float r, float y, float u, float v) {
+        vertices.addVertex(pose, X[i] * r, y, Z[i] * r).setColor(0xFFFFFFFF).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
+    }
+
     private record Crest(PoseStack.Pose pose, VertexConsumer vertices, boolean triangles, float age) {
         private static final int PEARL = 0xE6FFFA, ICE = 0x97EEFF, BLUE = 0x38BAD6;
 
-        void draw() {
-            // Two blocks per tick. Let the last light die in place at the limit of the strike.
-            float r = Math.min(40, age * 2);
-            float fade = Math.min(1, Math.min(age, (22 - age) / 2));
+        void draw(float r, float fade) {
             for (int i = 0; i < SEGMENTS; i++) {
                 double a = i * STEP;
                 double note = .5 + .5 * Math.cos(12 * a - age * .36);
                 float wave = (float) (note * note * (.72 + .28 * Math.cos(5 * a + age * .24)));
-                float h = .57f + .08f * Math.round(5 * wave);
+                float h = .54f + .07f * Math.round(5 * wave);
 
                 // Sloping back and a short wash, broken by a faint echo on the water.
                 strip(i, r - .38f, .39f, r - 1.15f, .06f, ICE, 160, 64, fade);
@@ -101,10 +126,9 @@ public final class SongRings {
                 if (i % 4 != 0) strip(i, r - 1.66f, .075f, r - 1.8f, .075f, ICE, 100, 42, fade);
 
                 // The front starts at the damage radius. Even the highest note stays below boat eye height.
-                strip(i, r, .045f, r - .09f, .26f, BLUE, 74, 190, fade);
-                strip(i, r - .09f, .26f, r - .38f, .39f, PEARL, 236, 220, fade);
+                strip(i, r, .045f, r - .09f, .19f, BLUE, 74, 190, fade);
                 strip(i, r - .38f, .39f, r - .38f, h, ICE, 144, 12, fade);
-                if (h > .72f) strip(i, r - .38f, h + .04f, r - .38f, h + .12f, PEARL, 148, 122, fade);
+                if (h > .72f) strip(i, r - .38f, h + .04f, r - .38f, h + .10f, PEARL, 148, 122, fade);
             }
         }
 
