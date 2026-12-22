@@ -129,15 +129,15 @@ WWW.3WW..11..WWW
 W..3WW.12..11..W
 ..23.11..WWWW...
 W.3.1.WWW..WWWWW
-W23WWW..111...WW
-.3WW.12....11..W
-3.W.21.WWWWW..2.
-WW.1.WWWW..WW3.W
-WWWWWW..11..3.WW
-.WWW.11.WW.3.WWW
-1...1.WWW.3WW..1
-21.WWWWW.3.W.112
-21..WWWW3WW.1122
+W23WWW..111...W3
+.3WW.12....11.3W
+3.W.21.WWWWWW3.W
+WW.1.WWWW..W3.W3
+WWWWWW..11.3.W3W
+.WWW.11.WW3.W3WW
+1...1.WWW3WW..1.
+21.WWWWW3.W..112
+21..WWW2.WW.1122
 321..WWWWW..1223
 3221...WW..12233
 33221.....112333
@@ -173,8 +173,8 @@ def crown(x, z):
         dx, dz = x-cx, z-cz
         if -3 <= dx <= 3 and -4 <= dz <= 4:
             mark = (
-                "     2 ", "  2 31 ", " 13r3  ", " 3roR31", "23RXRr3",
-                " 1Rr321", " 32 31 ", "21   2 ", "1      "
+                "     2 ", "  2 31 ", " 13rR  ", " 3roR31", "2rRXRr3",
+                " 1Rrr21", " 3R 31 ", "21   2 ", "1      "
             )[dz+4][dx+3]
             if mark != " ":
                 return mark
@@ -221,7 +221,12 @@ def hide(name, offset):
             line = (4, 3, 2, 2, 3, 3, 2, 1, 1)[ridge]
             return "321.12321.WW"[min(11, y-line+6)]
         if name == "head" and face == "front":
-            return ("W....1111223451" if edge else ".11..WW.112.151")[y]
+            # One pixel of forehead shows around the inset snout.
+            if y == 0:
+                return brow[0][x]
+            if edge == 0:
+                return profile("left" if x else "right", y, 0)
+            return "W....1111223451"[y]
         if y == 0:
             return paint("top", x, y, z-offset)
         if edge == 0:
@@ -236,12 +241,15 @@ for part, offset in (("head", 0), ("body", 20), ("tail", 44), ("tail_tip", 54)):
 
 def nose(face, x, y, z):
     if face == "top":
-        return ".WWW32.WWWWWW."[x]
+        # The snout starts one pixel in from the head on each side.
+        return (snout[0], ".WW32.WWWWWWW.", brow[0][1:-1])[z][x]
     if face == "bottom":
         return "5XXXXXXXXXXXX5"[x]
     if not z:
         return snout[y][x]
-    return (".W..3W.1.135" if x else "3W..11.1.135")[y]
+    if x == 0:
+        return ("..333W.1.135" if z == 1 else "33W.11.1.135")[y]
+    return (".W.2.W.1.135" if z == 1 else ".W..3W.1.135")[y]
 
 
 def jaw(face, x, y, z):
