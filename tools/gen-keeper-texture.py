@@ -121,6 +121,12 @@ def paint_fin(name, f):
                         base = SCAR_OLD
                     if name == "fluke_lobe" and j in (2 + i, 4 + i):
                         base = SCAR
+                elif side == "bottom":
+                    # A few healed cuts on the pale hide exposed in a breach.
+                    if name == "fin_tip" and 2 <= i <= 7 and j == 5 - i // 2:
+                        base = SCAR_OLD if 3 <= i <= 5 else GROOVE
+                    if name == "fluke_lobe" and j == 3 + i:
+                        base = SCAR_OLD if i in (1, 2) else GROOVE
                 shade = fin_rng.randint(-6, 6)
                 px[x + i, y + j] = tuple(c + shade for c in base) + (255,)
 
