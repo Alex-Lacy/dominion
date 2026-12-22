@@ -1,0 +1,130 @@
+package dominion.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dominion.Dominion;
+import dominion.mobs.keepers.SongRingPayload;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/** A low pearl crest carrying a stepped sound wave around its rim. */
+@EventBusSubscriber(modid = Dominion.MODID, value = Dist.CLIENT)
+public final class SongRings {
+    private static final Map<ClientLevel, List<SongRingPayload>> active = new WeakHashMap<>();
+    private static final ContextKey<List<Pulse>> PULSES =
+            new ContextKey<>(Identifier.fromNamespaceAndPath(Dominion.MODID, "song_pulses"));
+    private record Pulse(Vec3 centre, float age) {}
+
+    private SongRings() {}
+
+    public static void receive(SongRingPayload ring) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) active.computeIfAbsent(level, ignored -> new ArrayList<>()).add(ring);
+    }
+
+    @SubscribeEvent
+    public static void extract(ExtractLevelRenderStateEvent event) {
+        var rings = active.get(event.getLevel());
+        if (rings == null || rings.isEmpty()) return;
+        long now = event.getLevel().getGameTime();
+        float partial = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        List<Pulse> pulses = new ArrayList<>();
+        for (var it = rings.iterator(); it.hasNext();) {
+            var ring = it.next();
+            float age = (now - ring.released()) + partial;
+            if (age >= 22) it.remove();
+            else if (age > 0) pulses.add(new Pulse(ring.centre(), age));
+        }
+        event.getRenderState().setRenderData(PULSES, pulses);
+    }
+
+    @SubscribeEvent
+    public static void submit(SubmitCustomGeometryEvent event) {
+        var state = event.getLevelRenderState();
+        var pulses = state.getRenderData(PULSES);
+        if (pulses == null || pulses.isEmpty()) return;
+        Vec3 cam = state.cameraRenderState.pos;
+        PoseStack poses = event.getPoseStack();
+        // As for territory borders, shader packs can skip the debug pipeline.
+        boolean triangles = BorderRenderer.shadersOn();
+        var type = triangles ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
+        for (Pulse pulse : pulses) {
+            Vec3 c = pulse.centre();
+            poses.pushPose();
+            // Source water ends one ninth of a block below sea level.
+            poses.translate(c.x - cam.x, c.y - cam.y - 1.0 / 9, c.z - cam.z);
+            event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vertices) ->
+                    new Crest(pose, vertices, triangles, pulse.age()).draw());
+            poses.popPose();
+        }
+    }
+
+    private static final int SEGMENTS = 192;
+    private static final double STEP = 2 * Math.PI / SEGMENTS;
+    private static final float[] X = new float[SEGMENTS + 1], Z = new float[SEGMENTS + 1];
+    static {
+        for (int i = 0; i <= SEGMENTS; i++) {
+            X[i] = (float) Math.cos(i * STEP);
+            Z[i] = (float) Math.sin(i * STEP);
+        }
+    }
+
+    private record Crest(PoseStack.Pose pose, VertexConsumer vertices, boolean triangles, float age) {
+        private static final int PEARL = 0xE6FFFA, ICE = 0x97EEFF, BLUE = 0x38BAD6;
+
+        void draw() {
+            // Two blocks per tick. Let the last light die in place at the limit of the strike.
+            float r = Math.min(40, age * 2);
+            float fade = Math.min(1, Math.min(age, (22 - age) / 2));
+            for (int i = 0; i < SEGMENTS; i++) {
+                double a = i * STEP;
+                double note = .5 + .5 * Math.cos(12 * a - age * .36);
+                float wave = (float) (note * note * (.72 + .28 * Math.cos(5 * a + age * .24)));
+                float h = .57f + .08f * Math.round(5 * wave);
+
+                // Sloping back and a short wash, broken by a faint echo on the water.
+                strip(i, r - .38f, .39f, r - 1.15f, .06f, ICE, 160, 64, fade);
+                strip(i, r - 1.15f, .06f, r - 2 - wave * 2, .06f, BLUE, 96, 0, fade);
+                if (i % 4 != 0) strip(i, r - 1.66f, .075f, r - 1.8f, .075f, ICE, 100, 42, fade);
+
+                // The front starts at the damage radius. Even the highest note stays below boat eye height.
+                strip(i, r, .045f, r - .09f, .26f, BLUE, 74, 190, fade);
+                strip(i, r - .09f, .26f, r - .38f, .39f, PEARL, 236, 220, fade);
+                strip(i, r - .38f, .39f, r - .38f, h, ICE, 144, 12, fade);
+                if (h > .72f) strip(i, r - .38f, h + .04f, r - .38f, h + .12f, PEARL, 148, 122, fade);
+            }
+        }
+
+        private void strip(int i, float outer, float y, float inner, float top, int rgb, int from, int to, float fade) {
+            if (outer <= 0) return;
+            inner = Math.max(0, inner);
+            int low = (int) (from * fade) << 24 | rgb;
+            int high = (int) (to * fade) << 24 | rgb;
+            vertex(i, outer, y, low);
+            vertex(i, inner, top, high);
+            vertex(i + 1, inner, top, high);
+            if (triangles) {
+                vertex(i, outer, y, low);
+                vertex(i + 1, inner, top, high);
+            }
+            vertex(i + 1, outer, y, low);
+        }
+
+        private void vertex(int i, float radius, float y, int color) {
+            vertices.addVertex(pose, X[i] * radius, y, Z[i] * radius).setColor(color);
+        }
+    }
+}

@@ -1019,7 +1019,9 @@ public class KeeperOfTheSea extends Monster {
         int count = elder() ? 4 : 3;
         int t = actionTicks - SONG_TELL;
         if (t >= 0 && t % RING_GAP == 0 && t / RING_GAP < count) {
-            rings.add(new Ring(Ring.SONG, new Vec3(getX(), sea(), getZ()), SONG_RADIUS, 2.0, 0));
+            Vec3 centre = new Vec3(getX(), sea(), getZ());
+            rings.add(new Ring(Ring.SONG, centre, SONG_RADIUS, 2.0, 0));
+            SongRingPayload.send(level, centre);
             level.playSound(null, getX(), sea(), getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 5f, 0.6f);
         }
         if (actionTicks >= SONG_TELL + count * RING_GAP) setAction(CIRCLE);
@@ -1229,7 +1231,7 @@ public class KeeperOfTheSea extends Monster {
             Ring ring = it.next();
             double before = ring.r;
             ring.r += ring.speed;
-            ringParticles(level, ring.centre, ring.r, ring.kind == Ring.SONG ? KeeperParticles.SONG_RIPPLE.get() : KeeperParticles.SEA_SPRAY.get());
+            if (ring.kind == Ring.CRASH) ringParticles(level, ring.centre, ring.r, KeeperParticles.SEA_SPRAY.get());
             double h = ring.kind == Ring.SONG ? 64 : 3;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(ring.centre, ring.centre).inflate(ring.r + 1, h, ring.r + 1))) {
                 if (e instanceof KeeperOfTheSea || e instanceof KeeperBrood || ring.hit.contains(e.getId())) continue;
