@@ -239,8 +239,9 @@ final class SeaKeeperGameTests {
     }
 
     /**
-     * A ram at a hovering flier 34 blocks off, started side-on from the circle, still hits it (audit M1). The flier
-     * waits a moment first so the land under it loads: until then the ram can't find it there.
+     * A ram at a hovering flier 34 blocks off, started side-on from the circle, still hits it (audit M1). It waits
+     * until the level can find the flier: the land under it loads in the background, however many ticks that takes
+     * (this server doesn't pace its ticks), and until then the ram passes through it.
      */
     static void ramReachesFlier(GameTestHelper helper) {
         KeeperOfTheSea k = keeper(helper, 1);
@@ -250,7 +251,10 @@ final class SeaKeeperGameTests {
         Vec3 at = helper.absoluteVec(new Vec3(1.5, 30, 1.5));
         k.snapTo(at.x, at.y, at.z, 0, 0);
         flier.snapTo(at.add(34, 0, 0));
-        helper.runAfterDelay(40, () -> {
+        helper.startSequence().thenWaitUntil(() -> {
+            flier.snapTo(at.add(34, 0, 0));
+            DominionGameTests.check(helper, helper.getLevel().getEntities(k, flier.getBoundingBox()).contains(flier), "the land under the flier never loaded");
+        }).thenExecute(() -> {
             try {
                 k.snapTo(at.x, at.y, at.z, 0, 0);
                 flier.snapTo(at.add(34, 0, 0));
@@ -262,7 +266,6 @@ final class SeaKeeperGameTests {
                 k.discard();
                 helper.getLevel().getServer().getPlayerList().remove(flier);
             }
-            helper.succeed();
-        });
+        }).thenSucceed();
     }
 }
