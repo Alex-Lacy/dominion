@@ -7,7 +7,10 @@ import dominion.mobs.keepers.SongRingPayload;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.ParticleGroupRenderState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,7 +20,8 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
  * Client-only: draws the rings of the Keeper of the Sea's song. The server says when a ring is released
- * (SongRingPayload) and the ring is grown here, every frame, by game time.
+ * (SongRingPayload) and the ring is grown here, every frame, by game time. It is drawn in the particles' pass,
+ * after the water, so the sea behind a ring doesn't wash over it.
  *
  * <p>A ring is a low wall of sound standing on the water at its leading edge, which is where it hurts. The wall
  * is cut into bars whose heights follow a wave, like a voice drawn on paper, and the wave runs round the ring as
@@ -66,33 +70,58 @@ public final class SongRings {
         RINGS.add(new Ring(msg.x(), msg.y(), msg.z(), Math.max(0, msg.index()), msg.reach(), msg.speed(), level.getGameTime()));
     }
 
-    /** Each frame, before anything is drawn: the game's clock, and rings that are over are dropped. */
+    /**
+     * Each frame, once the game has gathered what it will draw: the game's clock, rings that are over are dropped,
+     * and the rest are handed to the particles' pass. That pass is drawn after the water. Geometry submitted with
+     * the world's other features is drawn before it, and the water then washes over whatever lies in front of it.
+     */
     @SubscribeEvent
     static void time(ExtractLevelRenderStateEvent event) {
         now = (double) event.getLevel().getGameTime() + event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         // Done with, or from another world (whose clock is elsewhere).
         RINGS.removeIf(r -> now - r.born() < -1 || now - r.born() >= r.reach() / r.speed() + FADE);
+        if (RINGS.isEmpty()) {
+            waited = 0;
+            return;
+        }
+        if (!withParticles) waited++;
+        event.getRenderState().particlesRenderState.add(new Frame(List.copyOf(RINGS), now));
     }
 
+    /** Whether the particles' pass has ever asked for the rings, and the frames it has been offered them without asking. */
+    private static boolean withParticles;
+    private static int waited;
+
+    /** The rings of one frame, as the particles' pass takes them. */
+    private record Frame(List<Ring> rings, double time) implements ParticleGroupRenderState {
+        @Override
+        public void submit(SubmitNodeCollector collector, CameraRenderState camera) {
+            withParticles = true;
+            if (camera.pos != null) submitAll(collector, new PoseStack(), camera.pos, rings, time);
+        }
+    }
+
+    /** Only if the particles' pass never takes the rings: with the world's other features, as the claim borders are. */
     @SubscribeEvent
     static void submit(SubmitCustomGeometryEvent event) {
-        if (RINGS.isEmpty()) return;
+        if (withParticles || waited < 5 || RINGS.isEmpty()) return;
         var camState = event.getLevelRenderState().cameraRenderState;
         if (camState == null || camState.pos == null) return;
-        Vec3 cam = camState.pos;
+        submitAll(event.getSubmitNodeCollector(), event.getPoseStack(), camState.pos, List.copyOf(RINGS), now);
+    }
+
+    private static void submitAll(SubmitNodeCollector collector, PoseStack poses, Vec3 cam, List<Ring> rings, double time) {
         // As the claim borders do: shader packs skip the debug render type, so with one on, the dragon rays' (triangles).
         boolean triangles = BorderRenderer.shadersOn();
         var type = triangles ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
-        PoseStack poses = event.getPoseStack();
-        double time = now;
-        for (Ring ring : List.copyOf(RINGS)) {
+        for (Ring ring : rings) {
             float age = (float) (time - ring.born());
             float travel = ring.reach() / ring.speed();
             if (age <= 0 || age >= travel + FADE) continue;
             poses.pushPose();
             poses.translate(ring.x() - cam.x, ring.y() + WATER_TOP - cam.y, ring.z() - cam.z);
             float eyeX = (float) (cam.x - ring.x()), eyeZ = (float) (cam.z - ring.z());
-            event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> draw(pose, vc, ring, age, travel, eyeX, eyeZ, triangles));
+            collector.submitCustomGeometry(poses, type, (pose, vc) -> draw(pose, vc, ring, age, travel, eyeX, eyeZ, triangles));
             poses.popPose();
         }
     }
