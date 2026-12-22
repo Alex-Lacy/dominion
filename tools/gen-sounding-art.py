@@ -4,7 +4,7 @@
 Pale hide: a folded piece of the Keeper of the Sea's hide, bone white, scarred, grey along the back edge.
 Sounding boots: tall boots of the pale hide itself, with a turned-down cuff, a dark leather ankle strap and sole,
 and one stud the colour of its eyes. The worn layer uses only the boots' part of the humanoid armour sheet:
-the lower eight rows of each leg and the sole.
+the lower seven rows of each leg and the sole.
 
     python3 tools/gen-sounding-art.py
 """
@@ -64,58 +64,57 @@ draw(["................",
 # Item: a mirrored pair, toes out. Tall hide boots with a turned-down cuff, a leather ankle strap and sole,
 # and one stud the colour of the whale's eyes on each strap. Light falls from the upper left on both.
 LEFT = ["........",
+        "........",
         "...ooo..",
         "..oWWwo.",
-        "..oWwgo.",
-        "...oWgo.",
-        "...oWwo.",
-        "...oswo.",
-        "...oWso.",
+        "..oWWwo.",
+        "..ogggo.",
+        "..oWswo.",
+        "..osWwo.",
+        "..oWWwo.",
         "..dLLed.",
         ".oWWWwo.",
         "oWWWwgo.",
         "ddddddd.",
         "........",
         "........",
-        "........",
         "........"]
 RIGHT = ["........",
+         "........",
          "..ooo...",
          ".oWWwo..",
-         ".oWwgo..",
-         ".oWgo...",
-         ".oWwo...",
-         ".osWo...",
-         ".oWwo...",
+         ".oWWwo..",
+         ".ogggo..",
+         ".oWWwo..",
+         ".oWswo..",
+         ".oWWso..",
          ".deLLd..",
          ".oWWwgo.",
          ".oWWWwgo",
          ".ddddddd",
          "........",
          "........",
-         "........",
          "........"]
 draw([a + b for a, b in zip(LEFT, RIGHT)], "item/sounding_boots.png", jitter=0)
 
 # Worn: a 64 x 32 humanoid armour sheet. The leg box is at (0, 16), 4 x 12 x 4: its sole is the face at x 8..11,
-# y 16..19, and its four sides run x 0..15, y 20..31. The boots use the lower eight rows of the sides, two more
-# than vanilla's, with a shaped top edge: a notch at the front of the cuff and a pull tab up the back.
-# White belly hide faces forward and the grey of the whale's back runs down the heel. The strap climbs from the
-# instep to the heel, and its stud sits on the outer side only, so the pair never shows two lamps from the front.
+# y 16..19, and its four sides run x 0..15, y 20..31. The boots use the lower seven rows of the sides, one more
+# than vanilla's, with a cuff that sits a row higher behind the ankle than over the instep.
+# White belly hide faces forward and the grey of the whale's back runs down the heel. The strap runs round the
+# ankle into a leather heel, and its stud sits on the outer side only, so the pair never shows two lamps.
 sheet = [["."] * 64 for _ in range(32)]
 for y in range(16, 20):
     for x in range(8, 12):
         sheet[y][x] = "k"
 #        outer   front   inner   back
-sides = ["g..." "...." "...g" "gwwg",
-         "wW.." "...." "..Ww" "gwwg",
+sides = ["wW.." "...." "..Ww" "gwwg",
          "wWsW" "WWWW" "WWWw" "gwwg",
-         "gwWs" "wwww" "WWwg" "gggg",
-         "LLeW" "gWWW" "WLLL" "LLLL",
+         "gwww" "wwww" "wwwg" "gggg",
+         "LLeL" "LLLL" "LLLL" "LLLL",
+         "dLwW" "gWWW" "WwLd" "dLLd",
          "dLwW" "WgWW" "WwLd" "dLLd",
-         "dLwW" "WWgW" "WwLd" "dLLd",
          "kkkk" "kkkk" "kkkk" "kkkk"]
 for i, row in enumerate(sides):
     for x, ch in enumerate(row):
-        sheet[24 + i][x] = ch
+        sheet[25 + i][x] = ch
 draw(["".join(r) for r in sheet], "entity/equipment/humanoid/sounding.png", jitter=0)
