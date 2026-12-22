@@ -83,11 +83,11 @@ for y in range(16, 20):
 #        outer   front   inner   back
 sides = [
     "..Ww" "WWw." "...." "....",
-    "wWWr" "wWWg" "wwgg" "gWWw",
-    "gwrg" "gWwg" "WWgg" "gwWg",
-    "dLww" "wWLd" "LLLd" "dLLd",
-    "gwLL" "LdWg" "wwgg" "gLLg",
-    "ggwW" "WWWg" "wggg" "gwwg",
+    "wWWr" "wWWg" "wwgg" "sWWw",
+    "gwrg" "gWwg" "WWgg" "swwg",
+    "dLww" "wWLs" "gLLd" "sLLd",
+    "gwLL" "LdWs" "wwgg" "gwwg",
+    "ggwW" "WWWg" "wggg" "sgww",
     "dddd" "dddd" "dddd" "dddd",
 ]
 for y, row in enumerate(sides, start=25):
