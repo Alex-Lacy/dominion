@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the Sounding Boots' art from scratch, in the white whale's colours (tools/gen-keeper-texture.py).
+"""Draws the Sounding Boots' art from scratch, in the white whale's colours.
 
 Pale hide: a folded piece of the Keeper of the Sea's hide, bone white, scarred, grey along the back edge.
-Sounding boots: dark leather shafts with pale hide over the foot and cuff, and one stud the colour of its eyes.
-The worn layer uses only the boots' part of the humanoid armour sheet: the lower six rows of each leg and the sole.
+Sounding boots: scarred hide with a folded cuff, leather ankle strap and sole.
+The worn layer uses only the boots' part of the humanoid armour sheet: the lower seven rows of each leg and the sole.
 
     python3 tools/gen-sounding-art.py
 """
@@ -23,9 +23,7 @@ PAL = {
     "s": (120, 120, 120),   # scar
     "r": (150, 132, 130),   # old scar
     "L": (124, 84, 50),     # leather, lit
-    "l": (96, 62, 36),      # leather
     "d": (62, 40, 24),      # leather, dark
-    "e": (190, 255, 245),   # eye stud
     "k": (44, 30, 20),      # sole
 }
 
@@ -36,7 +34,7 @@ def draw(rows, path, jitter=3):
         for x, ch in enumerate(row):
             if ch == ".":
                 continue
-            d = 0 if ch in "oe" else rng.randint(-jitter, jitter)
+            d = 0 if not jitter or ch == "o" else rng.randint(-jitter, jitter)
             im.putpixel((x, y), tuple(max(0, min(255, c + d)) for c in PAL[ch]) + (255,))
     im.save(os.path.join(TEX, path))
     print("wrote", path)
@@ -59,36 +57,39 @@ draw(["................",
       "..oo....ooo.....",
       "................"], "item/pale_hide.png")
 
+# Outward-facing toes. Mirror the shape but light both boots from the upper left.
 draw(["................",
-      ".oooo....oooo...",
-      ".oWWo....oWWo...",
-      ".owwo....owwo...",
-      ".oLlo....oLlo...",
-      ".oLlo....oLlo...",
-      ".oLlo....oLlo...",
-      ".oLeo....oLeo...",
-      ".oLlo....oLlo...",
-      ".oLloo...oLloo..",
-      ".oWWWwo..oWWWwo.",
-      ".oWsWWwo.oWWsWwo",
-      ".owWWrwo.owrWWwo",
-      ".okkkkko.okkkkko",
-      ".ooooooo.ooooooo",
-      "................"], "item/sounding_boots.png")
+      "................",
+      ".oooooo..oooooo.",
+      ".oWWWgo..oWWwgo.",
+      ".ogwwgo..ogwwgo.",
+      "..orWgo..oWgro..",
+      "..oWrgo..oWrgo..",
+      "..oWWgd..dWwgo..",
+      "..dWLdd..ddLgd..",
+      "..dLdgo..oWdLd..",
+      ".oodWgo..oWwdoo.",
+      ".oWWwgo..oWWwgo.",
+      ".owwgdd..ddwggo.",
+      ".kkkkk....kkkkk.",
+      "................",
+      "................"], "item/sounding_boots.png", jitter=0)
 
-# Worn: a 64 x 32 humanoid armour sheet. The leg box is at (0, 16), 4 x 12 x 4: its sole is the face at x 8..11,
-# y 16..19, and its four sides run x 0..15, y 20..31. Boots cover the lower six rows of the sides.
+# The 4 x 12 x 4 leg starts at (0, 16). Wrap the strap up towards the heel.
 sheet = [["."] * 64 for _ in range(32)]
 for y in range(16, 20):
-    for x in range(8, 12):
-        sheet[y][x] = "k"
-side = ["WWwW", "llLl", "lLll", "leLl", "WWWw", "wsWW"]   # cuff, leather with the stud, hide over the foot
-for i, row in enumerate(side):
-    for x in range(16):
-        ch = row[x % 4]
-        if ch == "e" and not 4 <= x < 8:   # the stud shows on the front face only
-            ch = "l"
-        if ch == "s" and x % 8 >= 4:       # scars scattered, not on every face alike
-            ch = "r" if x >= 8 else "W"
-        sheet[26 + i][x] = ch
-draw(["".join(r) for r in sheet], "entity/equipment/humanoid/sounding.png")
+    sheet[y][8:12] = "kkkk"
+
+#        outer   front   inner   back
+sides = [
+    "..Ww" "WWw." "...." "....",
+    "wWWr" "wWWg" "wwgg" "gWWw",
+    "gwrg" "gWwg" "WWgg" "gwWg",
+    "dLww" "wWLd" "LLLd" "dLLd",
+    "gwLL" "LdWg" "wwgg" "gLLg",
+    "ggwW" "WWWg" "wggg" "gwwg",
+    "dddd" "dddd" "dddd" "dddd",
+]
+for y, row in enumerate(sides, start=25):
+    sheet[y][:16] = row
+draw(["".join(r) for r in sheet], "entity/equipment/humanoid/sounding.png", jitter=0)
