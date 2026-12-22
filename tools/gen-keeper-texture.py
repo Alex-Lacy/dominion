@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""Paints the Keeper of the Sea's textures (256 x 128, box UVs of client/KeeperOfTheSeaModel).
-
-Original art, drawn from scratch: a white whale. Bone-white hide, greyer along the back, a grooved belly, a hide
-crossed with old scars, ivory teeth in a dark mouth, pale eyes, and the iron and rope of harpoons it still
-carries. Also writes the glow layer: the eyes alone. Deterministic (fixed seed).
-
-    python3 tools/gen-keeper-texture.py   # writes textures/entity/keeper_of_the_sea.png and ..._eyes.png
-"""
+"""Paint the Keeper of the Sea and its emissive eyes from the model's box UVs."""
 import os
-import random
 
 from PIL import Image
 
@@ -39,158 +31,270 @@ BOXES = {
     "harpoon": (228, 40, 1, 9, 1),
 }
 
-BACK = (176, 178, 176)
-BELLY = (242, 240, 232)
-GROOVE = (206, 203, 194)
-SCAR = (120, 120, 120)
-SCAR_OLD = (150, 132, 130)
-EYE = (190, 255, 245)
-SOCKET = (60, 66, 74)
-MOUTH = (58, 44, 50)
-TOOTH = (236, 228, 196)
-IRON = (62, 60, 64)
-ROPE = (128, 104, 70)
-
-rng = random.Random(20261202)
-img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-eyes = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-px = img.load()
+# Snow, pearl, sea glass, slate and the deep shadows of the mouth.
+# Rust and old brass are reserved for the harpoons and their wounds.
+palette = dict(zip("W.12345XMTRrboaE", (
+    "fffef4 f2f3ee dce4e6 bccdd5 91a7b7 62798f 39475e 19182a "
+    "482738 ffe6b0 853e36 d26b44 754337 ffb657 dca066 67fff4"
+).split(), strict=True))
+colors = {key: tuple(bytes.fromhex(value)) + (255,) for key, value in palette.items()}
+img = Image.new("RGBA", (W, H))
+eyes = Image.new("RGBA", (W, H))
 
 
-def jitter(c, amount=6):
-    d = rng.randint(-amount, amount)
-    return tuple(max(0, min(255, x + d)) for x in c) + (255,)
-
-
-def fill(x0, y0, w, h, base, amount=6):
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            px[x, y] = jitter(base, amount)
-
-
-def faces(u, v, w, h, d):
-    """Box UV faces: name -> (x, y, width, height)."""
-    return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "east": (u, v + d, d, h),
-            "north": (u + d, v + d, w, h), "west": (u + d + w, v + d, d, h), "south": (u + 2 * d + w, v + d, w, h)}
-
-
-def side_gradient(x0, y0, w, h):
-    """Sides fade from the grey back (top rows) to the white belly, most of the way down by the middle."""
-    for y in range(y0, y0 + h):
-        t = min(1.0, (y - y0) / max(1, h - 1) * 1.7)
-        base = tuple(int(BACK[i] * (1 - t) + BELLY[i] * t) for i in range(3))
-        for x in range(x0, x0 + w):
-            px[x, y] = jitter(base, 5)
-
-
-def scars(x0, y0, w, h, n):
-    """Long rakes and short nicks, some crossing."""
-    for _ in range(n):
-        x, y = rng.randrange(x0, x0 + w), rng.randrange(y0, y0 + h)
-        length, col = rng.randint(4, 12), rng.choice([SCAR, SCAR, SCAR_OLD])
-        dx, dy = rng.choice([(1, 0), (1, 0), (1, 1), (1, -1), (0, 1)])
-        for i in range(length):
-            xx, yy = x + i * dx, y + (i * dy) // 2
-            if x0 <= xx < x0 + w and y0 <= yy < y0 + h:
-                px[xx, yy] = jitter(col, 8)
-
-
-# Preserve the original random stream for the harpoons, face and jaw.
-def skip_old_paint(w, h, d):
-    for amount, count in ((6, w * d), (4, w * d), (5, 2 * (w + d) * h)):
-        for _ in range(count):
-            rng.randint(-amount, amount)
-    for _ in range(w):
-        if rng.random() < 0.3:
-            rng.randint(-6, 6)
-
-
-fin_rng = random.Random(731)
-
-
-def paint_fin(name, f):
-    for side, (x, y, width, height) in f.items():
+def surface(name, paint):
+    """Sample each face in model coordinates. x grows toward the left fin,
+    y down, z aft. Both horizontal UV rectangles begin at the aft edge.
+    """
+    u, v, w, h, d = BOXES[name]
+    for face, s, t, width, height, coords in (
+        ("top", d, 0, w, d, lambda i, j: (i, 0, d-1-j)),
+        ("bottom", d+w, 0, w, d, lambda i, j: (i, h-1, d-1-j)),
+        ("right", 0, d, d, h, lambda i, j: (0, j, d-1-i)),
+        ("front", d, d, w, h, lambda i, j: (i, j, 0)),
+        ("left", d+w, d, d, h, lambda i, j: (w-1, j, i)),
+        ("back", 2*d+w, d, w, h, lambda i, j: (w-1-i, j, d-1)),
+    ):
         for j in range(height):
             for i in range(width):
-                base = BACK if side == "top" or (side != "bottom" and j == 0) else BELLY
-                # Worn trailing margin and old diagonal rakes across the broad paddles.
-                if side == "top":
-                    if j == height - 1 and fin_rng.random() < 0.4:
-                        base = SCAR
-                    if name == "fin_tip" and 1 <= i <= 6 and j == 1 + i // 2:
-                        base = SCAR_OLD
-                    if name == "fluke_lobe" and j in (2 + i, 4 + i):
-                        base = SCAR
-                elif side == "bottom":
-                    # A few healed cuts on the pale hide exposed in a breach.
-                    if name == "fin_tip" and 2 <= i <= 7 and j == 5 - i // 2:
-                        base = SCAR_OLD if 3 <= i <= 5 else GROOVE
-                    if name == "fluke_lobe" and j == 3 + i:
-                        base = SCAR_OLD if i in (1, 2) else GROOVE
-                shade = fin_rng.randint(-6, 6)
-                px[x + i, y + j] = tuple(c + shade for c in base) + (255,)
+                key = paint(face, *coords(i, j))
+                point = u+s+i, v+t+j
+                img.putpixel(point, colors[key])
+                if key == "E":
+                    eyes.putpixel(point, colors[key])
 
 
-for name, (u, v, w, h, d) in BOXES.items():
-    f = faces(u, v, w, h, d)
-    if name == "fluke":
-        for old in ((30, 2, 10), (14, 1, 10), (18, 1, 8)):
-            skip_old_paint(*old)
-    if name.startswith(("fin", "fluke")):
-        paint_fin(name, f)
-        continue
-    if name == "teeth":
-        for face in f.values():
-            fill(*face, MOUTH, 3)
-        tx, ty, tw, th = f["top"]
-        for y in range(ty, ty + th, 2):       # two rows of pegs along the jaw
-            px[tx, y] = jitter(TOOTH, 4); px[tx + tw - 1, y] = jitter(TOOTH, 4)
-        for side in ("east", "west"):
-            sx, sy, sw, sh = f[side]
-            for x in range(sx, sx + sw, 2):
-                px[x, sy] = jitter(TOOTH, 4)
-        continue
-    if name == "harpoon":
-        for face in f.values():
-            fx, fy, fw, fh = face
-            for y in range(fy, fy + fh):
-                for x in range(fx, fx + fw):
-                    px[x, y] = jitter(ROPE if (y - fy) in (4, 5) else IRON, 4)
-        continue
-    fill(*f["top"], BACK)
-    fill(*f["bottom"], BELLY, 4)
-    for side in ("east", "west", "north", "south"):
-        side_gradient(*f[side])
-    if name in ("body", "tail", "tail_tip"):   # grooves on the underside, nose to tail
-        bx, by, bw, bh = f["bottom"]
-        for x in range(bx + 1, bx + bw - 1, 2):
-            for y in range(by, by + bh):
-                px[x, y] = jitter(GROOVE, 4)
-    if name in ("body", "head", "tail", "nose"):
-        for side in ("east", "west", "top", "north"):
-            sx, sy, sw, sh = f[side]
-            scars(sx, sy, sw, sh, {"body": 12, "head": 9, "tail": 4, "nose": 3}[name])
+# Draw the flank in profile, nose to tail. Keep the two-unit step above
+# the shoulders and the one-unit drop at the belly in the same grid.
+cheek = """
+WWWWWW...WWWWWWWW...
+.WW....11....WWWW..1
+...111.....WWWW..112
+11..2..WWWWW..111223
+.11...WWW..112222333
+WWWWWW..112233333222
+WWW...11223332221111
+..111122222211144455
+1122222111133455XXXX
+22111.....115XXEEEX5
+1...WWWW...125XXEE54
+...WW...111123455431
+111122233444555321..
+5555XXXXXXXXM321..WW
+11..1.1.1.1121..WWWW
+""".split()
+flank = """
+22333322111....111222333
+333322211...WW...1122334
+3222111...WWW..112223344
+2111...WWWW..11233334443
+1....WWW...1223334433322
+..WW...11223334433222111
+....112233333322211...WW
+111223332222211...WWWW..
+3222221111....WWWWW...11
+11111....WWWWWW...111222
+...WWWWWWWW....112222111
+WWWW...WW...1112111...WW
+W....111...1111....WWWWW
+..111....WWWWWWWWWWW....
+""".split()
 
-# The head: a dark mouth line low along each side, and an eye above its back end, pale in a dark socket.
-u, v, w, h, d = BOXES["head"]
-f = faces(u, v, w, h, d)
-for side, front_at_start in (("east", False), ("west", True)):
-    sx, sy, sw, sh = f[side]
-    for x in range(sx, sx + sw):
-        px[x, sy + sh - 2] = jitter(MOUTH, 4)
-    ex = sx + (sw - 6 if front_at_start else 4)
-    ey = sy + sh - 6
-    for dx in range(-1, 3):
-        for dy in range(-1, 2):
-            px[ex + dx, ey + dy] = jitter(SOCKET, 4)
-    for dx in range(2):
-        px[ex + dx, ey] = EYE + (255,)
-        eyes.putpixel((ex + dx, ey), EYE + (255,))
-# The jaw is all mouth on top.
-ju, jv, jw, jh, jd = BOXES["jaw"]
-fill(*faces(ju, jv, jw, jh, jd)["top"], MOUTH, 3)
+# Broken, raised edges on old cuts. Coordinates continue past the neck.
+def profile(face, y, z):
+    if z < 20:
+        c = cheek[y][z]
+    else:
+        c = flank[y-2][z-20]
+    left = face == "left"
+    for start, end, origin, slope in (
+        ((0, 7, 5, -2), (5, 13, 0, 1), (8, 11, 0, 1),
+         (17, 27, 7, -2), (30, 36, 4, 1), (33, 37, 4, 1)) if left else
+        ((0, 9, 1, 2), (3, 10, 1, 2), (10, 16, 7, -1),
+         (16, 24, 0, 1), (26, 34, 11, -2), (37, 42, 3, 1))
+    ):
+        if start <= z < end:
+            delta = y - origin - (z-start)//slope
+            if delta == 0:
+                return "4" if c in "234" else "3"
+            if delta == 1:
+                return "W"
+    return c
 
-os.makedirs(DIR, exist_ok=True)
+
+# Forehead folds and a forked scar climbing up from the snout.
+brow = """
+.WWW32.WW..WWWW.
+WWW.3WW..11..WWW
+W..3WW.12..11..W
+..23.11..WWWW...
+W.3.1.WWW..WWWWW
+W23WWW..111...WW
+.3WW.12....11..W
+3.W.21.WWWWW..2.
+WW.1.WWWW..WW3.W
+WWWWWW..11..3.WW
+.WWW.11.WW.3.WWW
+1...1.WWW.3WW..1
+21.WWWWW.3.W.112
+21..WWWW3WW.1122
+321..WWWWW..1223
+3221...WW..12233
+33221.....112333
+233211...1122332
+2233211..1223322
+1223321112233221
+""".split()
+snout = """
+.WWW32.WWWWWW.
+WW.23WW..111.W
+..13..11....1.
+WW3.WWWWWWWWWW
+W3WW..111...WW
+3..122...112..
+.11...WWW...11
+..WWWWW..WWWW.
+11...1111...11
+22221111112222
+34455555555443
+5XXXXXXXXXXXX5
+""".split()
+
+
+def crown(x, z):
+    if z < 20:
+        return brow[z][x]
+    # White crest above a broken slate saddle.
+    edge = min(x, 15-x)
+    width = (5, 5, 4, 4, 3, 2, 2, 1, 1, 2, 3, 3,
+             4, 5, 5, 5, 4, 4, 3, 3, 4, 5, 6, 6)[z-20]
+    c = "33221.W"[min(6, max(0, edge-width+4))]
+    for cx, cz in ((12, 27), (4, 36)):
+        dx, dz = x-cx, z-cz
+        if -3 <= dx <= 3 and -4 <= dz <= 4:
+            mark = (
+                "     2 ", "  2 31 ", " 13r3  ", " 3roR31", "23RXRr3",
+                " 1Rr321", " 32 31 ", "21   2 ", "1      "
+            )[dz+4][dx+3]
+            if mark != " ":
+                return mark
+    return c
+
+def hide(name, offset):
+    def paint(face, x, y, z):
+        z += offset
+        w, h = BOXES[name][2:4]
+        edge = min(x, w-1-x)
+        if face == "bottom":
+            if z < 20:
+                # The upper lip widens behind the snout and pinches in
+                # at the hinge. Leave gaps where teeth have broken off.
+                lip = (2, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 6, 8)[z]
+                if edge == 4 and z in (3, 5, 7, 9, 13):
+                    return "T"
+                if edge >= lip:
+                    return "X" if edge > lip or z < 3 else "M"
+                if edge == lip-1:
+                    return "3"
+            # A pair of rakes under the right wing.
+            if 25 <= z <= 35 and x < 8:
+                cut = (z-25)//2
+                if x == cut or (x == cut+3 and z < 32):
+                    return "3" if z < 30 else "2"
+            # Paired pleats taper and close beneath the tail.
+            inset = (max(0, z-30)//7 + (16-w)//2)
+            rib = edge + inset
+            if 19 <= z < 49 and rib in (2, 5):
+                return "2" if z < 30 else "1"
+            if rib == 0 or (rib == 1 and z < 25):
+                return "1"
+            return "W" if rib in (3, 6, 7) else "."
+        if face == "top":
+            if z < 44:
+                return crown(x, z)
+            ridge = (2, 2, 1, 1, 0, 0, 1, 1, 2, 3, 2, 2, 1, 1, 0, 0, 0, 0)[z-44]
+            return "3321.W"[min(5, max(0, edge-ridge+2))]
+        if face in ("left", "right"):
+            if z < 44:
+                return profile(face, y + (2 if offset else 0), z)
+            ridge = (z-44)//2
+            line = (4, 3, 2, 2, 3, 3, 2, 1, 1)[ridge]
+            return "321.12321.WW"[min(11, y-line+6)]
+        if name == "head" and face == "front":
+            return ("W....1111223451" if edge else ".11..WW.112.151")[y]
+        if y == 0:
+            return paint("top", x, y, z-offset)
+        if edge == 0:
+            return paint("left" if x else "right", x, y, z-offset)
+        return "2" if y < h//3 else "1" if y < h//2 else "."
+    return paint
+
+
+for part, offset in (("head", 0), ("body", 20), ("tail", 44), ("tail_tip", 54)):
+    surface(part, hide(part, offset))
+
+
+def nose(face, x, y, z):
+    if face == "top":
+        return ".WWW32.WWWWWW."[x]
+    if face == "bottom":
+        return "5XXXXXXXXXXXX5"[x]
+    if not z:
+        return snout[y][x]
+    return (".W..3W.1.135" if x else "3W..11.1.135")[y]
+
+
+def jaw(face, x, y, z):
+    if face == "top":
+        return "M" if x in (0, 5) else "X"
+    if face == "bottom":
+        return "1.WW.1"[x] if z > 1 else "2....2"[x]
+    if y == 0:
+        return "T" if z in (1, 3, 5, 7, 11, 13) or (not z and x in (1, 4)) else "M"
+    if (x == 0 and z in (6, 7)) or (x == 5 and z == 10):
+        return "3" if y == 1 else "2"
+    return "1" if y == 1 else "W"
+
+
+surface("nose", nose)
+surface("jaw", jaw)
+surface("teeth", lambda f, x, y, z: "T" if x in (0, 4) and z % 2 == 0 else "X")
+surface("hump", lambda f, x, y, z: "W" if y == 0 else ".1"[y-1] if z < 6 else "12"[y-1])
+surface("harpoon", lambda f, x, y, z: ("5bboab54X" if f in ("front", "left") else "Xbbabb55X")[y])
+
+
+# A swept white leading edge, storm-grey bar and chipped tips.
+# Use one span coordinate across the overlapping boxes of each wing.
+def blade(span, inset, fluke):
+    def paint(face, x, y, z):
+        s, t = span+x, inset+z
+        if fluke:
+            line = (3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 10, 11, 11)[s]
+            if (s, t) in ((4, 6), (6, 7), (7, 9)):
+                return "5"
+            if (s, t) in ((4, 7), (6, 8), (7, 10)):
+                return "W"
+        else:
+            line = (2, 2, 3, 3, 4, 4, 4, 4, 4, 3, 3, 3, 4, 4, 4, 4, 4, 4)[s]
+            if 7 <= s <= 11 and t == s-6:
+                return "W"
+        band = t-line
+        if face == "bottom":
+            return "1.WWW.12321"[max(0, min(10, band+5))]
+        if s >= 14:
+            return "234"[min(2, s-14)]
+        return "2.WW.1234321"[max(0, min(11, band+6))]
+    return paint
+
+
+for part, span, inset in (
+    ("fin", 0, 0), ("fin_base", 3, 1), ("fin_tip", 5, 1),
+    ("fin_end", 14, 2), ("fin_rim", 17, 3),
+    ("fluke_inner", 1, 0), ("fluke_lobe", 5, 1), ("fluke_outer", 9, 3),
+    ("fluke_edge", 12, 6), ("fluke_tip", 14, 8),
+):
+    surface(part, blade(span, inset, part.startswith("fluke")))
+surface("fluke", lambda f, x, y, z: blade(0, 0, True)(f, abs(x-1), y, z))
+
 img.save(os.path.join(DIR, "keeper_of_the_sea.png"))
 eyes.save(os.path.join(DIR, "keeper_of_the_sea_eyes.png"))
-print("wrote keeper_of_the_sea.png and keeper_of_the_sea_eyes.png")
