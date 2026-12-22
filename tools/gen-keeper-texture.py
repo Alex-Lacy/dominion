@@ -115,7 +115,7 @@ def paint_fin(name, f):
                 base = BACK if side == "top" or (side != "bottom" and j == 0) else BELLY
                 # Worn trailing margin and old diagonal rakes across the broad paddles.
                 if side == "top":
-                    if j == height - 1 and fin_rng.random() < 0.4:
+                    if j == 0 and fin_rng.random() < 0.4:   # a top face's first row is its back edge
                         base = SCAR
                     if name == "fin_tip" and 1 <= i <= 6 and j == 1 + i // 2:
                         base = SCAR_OLD
