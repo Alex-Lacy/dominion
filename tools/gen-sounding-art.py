@@ -2,8 +2,9 @@
 """Draws the Sounding Boots' art from scratch, in the white whale's colours (tools/gen-keeper-texture.py).
 
 Pale hide: a folded piece of the Keeper of the Sea's hide, bone white, scarred, grey along the back edge.
-Sounding boots: dark leather shafts with pale hide over the foot and cuff, and one stud the colour of its eyes.
-The worn layer uses only the boots' part of the humanoid armour sheet: the lower six rows of each leg and the sole.
+Sounding boots: tall boots of the pale hide itself, with a turned-down cuff, a dark leather ankle strap and sole,
+and one stud the colour of its eyes. The worn layer uses only the boots' part of the humanoid armour sheet:
+the lower eight rows of each leg and the sole.
 
     python3 tools/gen-sounding-art.py
 """
@@ -59,36 +60,62 @@ draw(["................",
       "..oo....ooo.....",
       "................"], "item/pale_hide.png")
 
-draw(["................",
-      ".oooo....oooo...",
-      ".oWWo....oWWo...",
-      ".owwo....owwo...",
-      ".oLlo....oLlo...",
-      ".oLlo....oLlo...",
-      ".oLlo....oLlo...",
-      ".oLeo....oLeo...",
-      ".oLlo....oLlo...",
-      ".oLloo...oLloo..",
-      ".oWWWwo..oWWWwo.",
-      ".oWsWWwo.oWWsWwo",
-      ".owWWrwo.owrWWwo",
-      ".okkkkko.okkkkko",
-      ".ooooooo.ooooooo",
-      "................"], "item/sounding_boots.png")
+# The boots are drawn in flat steps of light and shade, like vanilla's armour, so they take no random noise.
+# Item: a mirrored pair, toes out. Tall hide boots with a turned-down cuff, a leather ankle strap and sole,
+# and one stud the colour of the whale's eyes on each strap. Light falls from the upper left on both.
+LEFT = ["........",
+        "...ooo..",
+        "..oWWwo.",
+        "..oWwgo.",
+        "...oWgo.",
+        "...oWwo.",
+        "...oswo.",
+        "...oWso.",
+        "..dLLed.",
+        ".oWWWwo.",
+        "oWWWwgo.",
+        "ddddddd.",
+        "........",
+        "........",
+        "........",
+        "........"]
+RIGHT = ["........",
+         "..ooo...",
+         ".oWWwo..",
+         ".oWwgo..",
+         ".oWgo...",
+         ".oWwo...",
+         ".osWo...",
+         ".oWwo...",
+         ".deLLd..",
+         ".oWWwgo.",
+         ".oWWWwgo",
+         ".ddddddd",
+         "........",
+         "........",
+         "........",
+         "........"]
+draw([a + b for a, b in zip(LEFT, RIGHT)], "item/sounding_boots.png", jitter=0)
 
 # Worn: a 64 x 32 humanoid armour sheet. The leg box is at (0, 16), 4 x 12 x 4: its sole is the face at x 8..11,
-# y 16..19, and its four sides run x 0..15, y 20..31. Boots cover the lower six rows of the sides.
+# y 16..19, and its four sides run x 0..15, y 20..31. The boots use the lower eight rows of the sides, two more
+# than vanilla's, with a shaped top edge: a notch at the front of the cuff and a pull tab up the back.
+# White belly hide faces forward and the grey of the whale's back runs down the heel. The strap climbs from the
+# instep to the heel, and its stud sits on the outer side only, so the pair never shows two lamps from the front.
 sheet = [["."] * 64 for _ in range(32)]
 for y in range(16, 20):
     for x in range(8, 12):
         sheet[y][x] = "k"
-side = ["WWwW", "llLl", "lLll", "leLl", "WWWw", "wsWW"]   # cuff, leather with the stud, hide over the foot
-for i, row in enumerate(side):
-    for x in range(16):
-        ch = row[x % 4]
-        if ch == "e" and not 4 <= x < 8:   # the stud shows on the front face only
-            ch = "l"
-        if ch == "s" and x % 8 >= 4:       # scars scattered, not on every face alike
-            ch = "r" if x >= 8 else "W"
-        sheet[26 + i][x] = ch
-draw(["".join(r) for r in sheet], "entity/equipment/humanoid/sounding.png")
+#        outer   front   inner   back
+sides = ["g..." "...." "...g" "gwwg",
+         "wW.." "...." "..Ww" "gwwg",
+         "wWsW" "WWWW" "WWWw" "gwwg",
+         "gwWs" "wwww" "WWwg" "gggg",
+         "LLeW" "gWWW" "WLLL" "LLLL",
+         "dLwW" "WgWW" "WwLd" "dLLd",
+         "dLwW" "WWgW" "WwLd" "dLLd",
+         "kkkk" "kkkk" "kkkk" "kkkk"]
+for i, row in enumerate(sides):
+    for x, ch in enumerate(row):
+        sheet[24 + i][x] = ch
+draw(["".join(r) for r in sheet], "entity/equipment/humanoid/sounding.png", jitter=0)
