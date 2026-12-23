@@ -481,10 +481,11 @@ public class KeeperOfTheSea extends Monster {
         this.noPhysics = true;
         this.setNoGravity(true);
         if (level().isClientSide()) {
-            // The model turns with the yaw the server sends, not with vanilla's body-turn guesswork, which let
-            // it snap between headings.
+            // Keep the parts on the received angles. Only the model eases into the turn.
             yBodyRot = getYRot();
             yHeadRot = getYRot();
+            shownYaw.tick(getYRot());
+            shownPitch.tick(getXRot());
         }
         placeParts();
         // For the model: what it is doing, what it was doing before, and since when (client clock).
@@ -493,6 +494,17 @@ public class KeeperOfTheSea extends Monster {
             shownAction = action();
             shownSince = tickCount;
         }
+    }
+
+    private final dominion.core.KeeperAngle shownYaw = new dominion.core.KeeperAngle();
+    private final dominion.core.KeeperAngle shownPitch = new dominion.core.KeeperAngle();
+
+    public float shownYaw(float partial) {
+        return shownYaw.sample(partial, getYRot());
+    }
+
+    public float shownPitch(float partial) {
+        return shownPitch.sample(partial, getXRot());
     }
 
     /** Client only: the action being shown, the one before it, and the tick the change was seen. */

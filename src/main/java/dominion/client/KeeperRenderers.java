@@ -152,11 +152,34 @@ public final class KeeperRenderers {
             return new SeaState();
         }
 
+        // A breach can bury the eye in obsidian while the back is still in the light.
+        @Override
+        protected int getSkyLightLevel(T entity, net.minecraft.core.BlockPos pos) {
+            int light = super.getSkyLightLevel(entity, pos);
+            if (brood) return light;
+            for (int dy = 1; dy <= 8 && light < 15; dy++) {
+                light = Math.max(light, super.getSkyLightLevel(entity, pos.above(dy)));
+            }
+            return light;
+        }
+
+        @Override
+        protected int getBlockLightLevel(T entity, net.minecraft.core.BlockPos pos) {
+            int light = super.getBlockLightLevel(entity, pos);
+            if (brood) return light;
+            for (int dy = 1; dy <= 8 && light < 15; dy++) {
+                light = Math.max(light, super.getBlockLightLevel(entity, pos.above(dy)));
+            }
+            return light;
+        }
+
         /** Carries what the keeper is doing to the model, so each attack has its own pose. */
         @Override
         public void extractRenderState(T entity, LivingEntityRenderState state, float partial) {
             super.extractRenderState(entity, state, partial);
             if (state instanceof SeaState sea && entity instanceof KeeperOfTheSea keeper) {
+                sea.bodyRot = keeper.shownYaw(partial);
+                sea.xRot = keeper.shownPitch(partial) * (sea.isUpsideDown ? -1 : 1);
                 sea.action = Math.max(0, keeper.shownAction);
                 sea.lastAction = keeper.lastAction;
                 sea.actionTime = keeper.tickCount - keeper.shownSince + partial;
