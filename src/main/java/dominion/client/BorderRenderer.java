@@ -10,7 +10,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollection;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -91,6 +98,32 @@ public final class BorderRenderer {
         }
     }
 
+    private static final Identifier WHITE = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/misc/white.png");
+
+    /**
+     * Submits shapes drawn with {@link #glowVertex}. Shader packs' water, ice and glass are thick enough to hide a
+     * shape drawn before them, so with shaders it is drawn after them (and so is hidden only by those in front of it).
+     */
+    static void submitGlow(SubmitNodeCollector collector, PoseStack poses, boolean shaders, SubmitNodeCollector.CustomGeometryRenderer shapes) {
+        if (shaders && collector.order(0) instanceof SubmitNodeCollection nodes) {
+            nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(poses.last().copy(), RenderTypes.eyes(WHITE), shapes));
+        } else {
+            collector.submitCustomGeometry(poses, shaders ? RenderTypes.eyes(WHITE) : RenderTypes.debugQuads(), shapes);
+        }
+    }
+
+    /**
+     * Adds one corner of a see-through coloured quad.
+     *
+     * <p>Shader packs lose the debug quads' fades. Their glowing eyes keep both colour and fade and don't write depth,
+     * so water, ice and glass still show behind the shape. (Lightning and the dragon rays do write depth, and some
+     * packs ignore their colour.) Eyes only show from the front: with shaders, emit both windings.
+     */
+    static void glowVertex(PoseStack.Pose pose, VertexConsumer vc, boolean shaders, float x, float y, float z, int argb) {
+        vc.addVertex(pose, x, y, z).setColor(argb);
+        if (shaders) vc.setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
+    }
+
     static boolean wall() {
         var style = dominion.ClientConfig.BORDER_STYLE.get();
         return style != dominion.ClientConfig.BorderStyle.PARTICLES;
@@ -168,11 +201,9 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        boolean shaders = shadersOn();
-        TRIANGLES = shaders;
-        var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
+        SHADERS = shadersOn();
         int n = CELL_GRID_CELLS;
-        event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
+        submitGlow(event.getSubmitNodeCollector(), poses, SHADERS, (pose, vc) -> {
             // Cell corners: a thin white post each (two crossed strips, so it shows from any side).
             for (int i = cx - n; i <= cx + n + 1; i++) {
                 for (int k = cz - n; k <= cz + n + 1; k++) {
@@ -238,13 +269,8 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        // Shader packs skip the debug render type, so with shaders the wall goes through the dragon rays' pipeline
-        // (same vertex format, drawn as triangles). Lightning's would do too, but it writes depth: ice and other
-        // see-through blocks drawn after it vanished behind the wall.
-        boolean shaders = shadersOn();
-        TRIANGLES = shaders;
-        var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
-        event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
+        SHADERS = shadersOn();
+        submitGlow(event.getSubmitNodeCollector(), poses, SHADERS, (pose, vc) -> {
             for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i], style[i]);
         });
         poses.popPose();
@@ -276,18 +302,17 @@ public final class BorderRenderer {
         }
     }
 
-    /** Emit each quad as two triangles (the dragon rays' pipeline draws triangles). */
-    private static boolean TRIANGLES;
-    private static final int[] QUAD = {0, 1, 2, 3}, TRIS = {0, 1, 2, 0, 2, 3};
+    /** Is a shader pack on this frame? See glowVertex(). */
+    private static boolean SHADERS;
 
     private static void quad(PoseStack.Pose pose, VertexConsumer vc, int axis, float line, float a0, float a1,
                              float y0, float y1, int r, int g, int b, int alphaLow, int alphaHigh) {
         float[][] v = {{a0, y0, alphaLow}, {a1, y0, alphaLow}, {a1, y1, alphaHigh}, {a0, y1, alphaHigh}};
         for (int pass = 0; pass < 2; pass++) {
-            for (int k : TRIANGLES ? TRIS : QUAD) {
+            for (int k = 0; k < 4; k++) {
                 float[] p = v[pass == 0 ? k : 3 - k];
                 float x = axis == 0 ? line : p[0], z = axis == 0 ? p[0] : line;
-                vc.addVertex(pose, x, p[1], z).setColor(r, g, b, (int) p[2]);
+                glowVertex(pose, vc, SHADERS, x, p[1], z, ARGB.color((int) p[2], r, g, b));
             }
         }
     }
@@ -296,10 +321,10 @@ public final class BorderRenderer {
                              float y, int r, int g, int b, int alpha) {
         float[][] v = {{from, a0}, {from, a1}, {to, a1}, {to, a0}};
         for (int pass = 0; pass < 2; pass++) {
-            for (int k : TRIANGLES ? TRIS : QUAD) {
+            for (int k = 0; k < 4; k++) {
                 float[] p = v[pass == 0 ? k : 3 - k];
                 float x = axis == 0 ? p[0] : p[1], z = axis == 0 ? p[1] : p[0];
-                vc.addVertex(pose, x, y, z).setColor(r, g, b, alpha);
+                glowVertex(pose, vc, SHADERS, x, y, z, ARGB.color(alpha, r, g, b));
             }
         }
     }
