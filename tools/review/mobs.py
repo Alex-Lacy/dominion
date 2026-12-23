@@ -125,7 +125,11 @@ def sea_keeper(wing=0.2 * DEG, jaw=0.0, pose=None):
 
 
 def _box(scene, tex, uv, lo, size, inflate, mirror, m, tint=None):
-    """One box with vanilla's box UV layout, a quad per texel. `tex` is an HxWx4 float array."""
+    """One box with vanilla's box UV layout, a quad per texel. `tex` is an HxWx4 float array.
+
+    As in ModelPart.Cube, the top and bottom patches both have the box's front (-z) edge at their high-v end. Corners
+    are listed so that each face's normal points out of the box, because the renderer lights a face by that normal.
+    """
     x0, y0, z0 = lo; w, h, d = size; u, v = uv
     W, H, D = max(1, int(round(w))), max(1, int(round(h))), max(1, int(round(d)))   # texels along each axis
     gx = lambda i: x0 - inflate + i * (w + 2 * inflate) / W
@@ -142,21 +146,21 @@ def _box(scene, tex, uv, lo, size, inflate, mirror, m, tint=None):
         if c[3] < 25:
             return
         if mirror:
-            q = [(2 * cx - p[0], p[1], p[2]) for p in q]
+            q = [(2 * cx - p[0], p[1], p[2]) for p in reversed(q)]   # reversed, or the reflection turns it inside out
         rgb = c[:3] * tint if tint is not None else c[:3]
         scene.quad(q, tuple(rgb), m)
     X0, X1, Y0, Y1, Z0, Z1 = gx(0), gx(W), gy(0), gy(H), gz(0), gz(D)
     for i in range(W):
         for j in range(H):   # front (-z) and back (+z)
-            put([(gx(i), gy(j), Z0), (gx(i + 1), gy(j), Z0), (gx(i + 1), gy(j + 1), Z0), (gx(i), gy(j + 1), Z0)], u + D + i, v + D + j)
+            put([(gx(i), gy(j), Z0), (gx(i), gy(j + 1), Z0), (gx(i + 1), gy(j + 1), Z0), (gx(i + 1), gy(j), Z0)], u + D + i, v + D + j)
             put([(gx(i), gy(j), Z1), (gx(i + 1), gy(j), Z1), (gx(i + 1), gy(j + 1), Z1), (gx(i), gy(j + 1), Z1)], u + D + W + D + (W - 1 - i), v + D + j)
         for k in range(D):   # top (model -y) and bottom
-            put([(gx(i), Y0, gz(k)), (gx(i + 1), Y0, gz(k)), (gx(i + 1), Y0, gz(k + 1)), (gx(i), Y0, gz(k + 1))], u + D + i, v + k)
-            put([(gx(i), Y1, gz(k)), (gx(i + 1), Y1, gz(k)), (gx(i + 1), Y1, gz(k + 1)), (gx(i), Y1, gz(k + 1))], u + D + W + i, v + k)
+            put([(gx(i), Y0, gz(k)), (gx(i + 1), Y0, gz(k)), (gx(i + 1), Y0, gz(k + 1)), (gx(i), Y0, gz(k + 1))], u + D + i, v + (D - 1 - k))
+            put([(gx(i), Y1, gz(k)), (gx(i), Y1, gz(k + 1)), (gx(i + 1), Y1, gz(k + 1)), (gx(i + 1), Y1, gz(k))], u + D + W + i, v + (D - 1 - k))
     for k in range(D):
         for j in range(H):   # the model's -x side and +x side
             put([(X0, gy(j), gz(k)), (X0, gy(j), gz(k + 1)), (X0, gy(j + 1), gz(k + 1)), (X0, gy(j + 1), gz(k))], u + (D - 1 - k), v + D + j)
-            put([(X1, gy(j), gz(k)), (X1, gy(j), gz(k + 1)), (X1, gy(j + 1), gz(k + 1)), (X1, gy(j + 1), gz(k))], u + D + W + k, v + D + j)
+            put([(X1, gy(j), gz(k)), (X1, gy(j + 1), gz(k)), (X1, gy(j + 1), gz(k + 1)), (X1, gy(j), gz(k + 1))], u + D + W + k, v + D + j)
 
 
 def add_model(scene, parts, tex, m=None, tint=None, only=None):
