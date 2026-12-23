@@ -197,6 +197,8 @@ public class KeeperOfTheSea extends Monster {
     public void recreateFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet) {
         super.recreateFromPacket(packet);
         for (int i = 0; i < parts.length; i++) parts[i].setId(i + packet.getId() + 1);
+        // It appears facing its heading: vanilla starts the body off on the head's yaw, which a new whale hasn't set yet.
+        yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = getYRot();
     }
 
     /** Height above its feet the model pitches about (the renderer's 7/16 of the model's size), at scale 1. */
@@ -477,16 +479,26 @@ public class KeeperOfTheSea extends Monster {
     @Override
     public void tick() {
         this.noPhysics = true;
+        if (level().isClientSide() && firstTick) {
+            // It starts out facing the way it was sent, not turning there from zero.
+            drawnYaw = getYRot();
+            drawnPitch = getXRot();
+        }
         super.tick();
         this.noPhysics = true;
         this.setNoGravity(true);
         if (level().isClientSide()) {
             // The model turns with the yaw the server sends, not with vanilla's body-turn guesswork, which let
-            // it snap between headings.
-            yBodyRot = getYRot();
-            yHeadRot = getYRot();
+            // it snap between headings. That comes in notches of 1.4 degrees, so it is eased.
+            drawnYaw = dominion.core.KeeperEase.ease(drawnYaw, getYRot());
+            yBodyRot = drawnYaw;
+            yHeadRot = drawnYaw;
+            drawnPitchO = drawnPitch;
+            drawnPitch = dominion.core.KeeperEase.ease(drawnPitch, getXRot());
+            placeDrawnParts();
+        } else {
+            placeParts();
         }
-        placeParts();
         // For the model: what it is doing, what it was doing before, and since when (client clock).
         if (level().isClientSide() && action() != shownAction) {
             lastAction = shownAction < 0 ? action() : shownAction;
@@ -497,6 +509,22 @@ public class KeeperOfTheSea extends Monster {
 
     /** Client only: the action being shown, the one before it, and the tick the change was seen. */
     public int shownAction = -1, lastAction, shownSince;
+
+    /** Client only: the heading and pitch it is drawn at, eased toward the ones the server sends, and last tick's pitch. */
+    private float drawnYaw, drawnPitch, drawnPitchO;
+
+    /** Client only: the pitch to draw this frame (the yaw is in yBodyRot). Before its first tick, the pitch it was sent with. */
+    public float drawnPitch(float partial) {
+        return firstTick ? getXRot(partial) : Mth.lerp(partial, drawnPitchO, drawnPitch);
+    }
+
+    /** Client only: the parts go where the body is drawn, so the crosshair finds what the player sees. The received pitch is kept. */
+    private void placeDrawnParts() {
+        float received = getXRot();
+        setXRot(drawnPitch);
+        placeParts();
+        setXRot(received);
+    }
 
     /** It steers itself: no gravity, drag or water physics, just its own velocity. */
     @Override
