@@ -197,6 +197,8 @@ public class KeeperOfTheSea extends Monster {
     public void recreateFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet) {
         super.recreateFromPacket(packet);
         for (int i = 0; i < parts.length; i++) parts[i].setId(i + packet.getId() + 1);
+        // It appears facing its heading: vanilla starts the body off on the head's yaw, which a new whale hasn't set yet.
+        yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = getYRot();
     }
 
     /** Height above its feet the model pitches about (the renderer's 7/16 of the model's size), at scale 1. */
