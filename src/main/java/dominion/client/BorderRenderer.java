@@ -10,6 +10,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollection;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -88,6 +91,24 @@ public final class BorderRenderer {
         } catch (ReflectiveOperationException | RuntimeException e) {
             shaderCheck = null;
             return false;
+        }
+    }
+
+    /**
+     * Submits see-through coloured shapes: quads without shaders, triangles with them.
+     *
+     * <p>Shader packs draw the debug quads faintly and lose their fades, so with shaders the shapes go through the
+     * dragon rays' pipeline (same vertex format, drawn as triangles). That one writes depth, so anything see-through
+     * drawn after it (water, ice, glass) would vanish behind the shape: it waits until those are drawn.
+     */
+    static void submitGlow(SubmitNodeCollector collector, PoseStack poses, boolean shaders,
+                           SubmitNodeCollector.CustomGeometryRenderer shape) {
+        if (!shaders) {
+            collector.submitCustomGeometry(poses, RenderTypes.debugQuads(), shape);
+        } else if (collector.order(0) instanceof SubmitNodeCollection nodes) {
+            nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(poses.last().copy(), RenderTypes.dragonRays(), shape));
+        } else {
+            collector.submitCustomGeometry(poses, RenderTypes.dragonRays(), shape);
         }
     }
 
@@ -170,9 +191,8 @@ public final class BorderRenderer {
         poses.translate(-cam.x, -cam.y, -cam.z);
         boolean shaders = shadersOn();
         TRIANGLES = shaders;
-        var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
         int n = CELL_GRID_CELLS;
-        event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
+        submitGlow(event.getSubmitNodeCollector(), poses, shaders, (pose, vc) -> {
             // Cell corners: a thin white post each (two crossed strips, so it shows from any side).
             for (int i = cx - n; i <= cx + n + 1; i++) {
                 for (int k = cz - n; k <= cz + n + 1; k++) {
@@ -238,13 +258,9 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        // Shader packs skip the debug render type, so with shaders the wall goes through the dragon rays' pipeline
-        // (same vertex format, drawn as triangles). Lightning's would do too, but it writes depth: ice and other
-        // see-through blocks drawn after it vanished behind the wall.
         boolean shaders = shadersOn();
         TRIANGLES = shaders;
-        var type = shaders ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
-        event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vc) -> {
+        submitGlow(event.getSubmitNodeCollector(), poses, shaders, (pose, vc) -> {
             for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i], style[i]);
         });
         poses.popPose();

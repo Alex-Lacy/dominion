@@ -61,9 +61,7 @@ public final class SongRings {
         if (pulses == null || pulses.isEmpty()) return;
         Vec3 cam = state.cameraRenderState.pos;
         PoseStack poses = event.getPoseStack();
-        // As for territory borders, shader packs can skip the debug pipeline.
         boolean triangles = BorderRenderer.shadersOn();
-        var type = triangles ? RenderTypes.dragonRays() : RenderTypes.debugQuads();
         for (Pulse pulse : pulses) {
             Vec3 c = pulse.centre();
             poses.pushPose();
@@ -74,7 +72,7 @@ public final class SongRings {
             // Keep the thin leading edge out of the sea's translucent pass.
             event.getSubmitNodeCollector().submitCustomGeometry(poses, RenderTypes.entityCutout(LIP, false),
                     (pose, vertices) -> drawLip(pose, vertices, r, fade));
-            event.getSubmitNodeCollector().submitCustomGeometry(poses, type, (pose, vertices) ->
+            BorderRenderer.submitGlow(event.getSubmitNodeCollector(), poses, triangles, (pose, vertices) ->
                     new Crest(pose, vertices, triangles, pulse.age()).draw(r, fade));
             poses.popPose();
         }
