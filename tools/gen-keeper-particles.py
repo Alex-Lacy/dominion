@@ -69,4 +69,15 @@ for i in range(4):
             continue
         pix[(x, y)] = (EYE if abs(k) < 2 else WHITE if abs(k) < 4 else PALE) + (255 - i * 45,)
     save("song_ripple", i, pix)
+# Song crest, unwrapped over four segments. A cool lip, a broken band of
+# reflected light and a continuous pearl edge along the top of the wave.
+crest = Image.new("RGB", (32, 8), EYE)
+for x in range(32):
+    highlight = (3, 4, 5, 4, 3, 2, 2, 3, 4, 4, 3, 2, 3, 4, 3, 3)[x // 2]
+    for y in range(8):
+        color = (95, 187, 213) if y == 0 else (142, 222, 236) if y < highlight else EYE
+        if y >= highlight + 1:
+            color = WHITE
+        crest.putpixel((x, y), color)
+crest.save(os.path.join(OUT, "..", "entity", "song_crest.png"))
 print("wrote the keeper's particle sprites")
