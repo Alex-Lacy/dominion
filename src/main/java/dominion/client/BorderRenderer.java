@@ -13,7 +13,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -94,22 +99,34 @@ public final class BorderRenderer {
         }
     }
 
+    private static final Identifier WHITE = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/misc/white.png");
+
     /**
-     * Submits see-through coloured shapes: quads without shaders, triangles with them.
+     * How see-through coloured shapes are drawn: quads, each corner added with {@link #glowVertex}.
      *
-     * <p>Shader packs draw the debug quads faintly and lose their fades, so with shaders the shapes go through the
-     * dragon rays' pipeline (same vertex format, drawn as triangles). That one writes depth, so anything see-through
-     * drawn after it (water, ice, glass) would vanish behind the shape: it waits until those are drawn.
+     * <p>Shader packs lose the debug quads' fades. Their glowing eyes keep both colour and fade and, like the debug
+     * quads, don't write depth, so water, ice and glass still show behind the shape. (Lightning and the dragon rays
+     * do write depth, and some packs ignore their colour.) Eyes only show from the front: emit both windings.
      */
-    static void submitGlow(SubmitNodeCollector collector, PoseStack poses, boolean shaders,
-                           SubmitNodeCollector.CustomGeometryRenderer shape) {
-        if (!shaders) {
-            collector.submitCustomGeometry(poses, RenderTypes.debugQuads(), shape);
-        } else if (collector.order(0) instanceof SubmitNodeCollection nodes) {
-            nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(poses.last().copy(), RenderTypes.dragonRays(), shape));
+    static RenderType glow(boolean shaders) {
+        return shaders ? RenderTypes.eyes(WHITE) : RenderTypes.debugQuads();
+    }
+
+    /**
+     * Submits a border's shapes. Shader packs' water, ice and glass are thick enough to hide a border drawn before
+     * them, so with shaders it is drawn after them (and so is hidden only by those in front of it).
+     */
+    private static void submitBorder(SubmitNodeCollector collector, PoseStack poses, SubmitNodeCollector.CustomGeometryRenderer shapes) {
+        if (SHADERS && collector.order(0) instanceof SubmitNodeCollection nodes) {
+            nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(poses.last().copy(), glow(true), shapes));
         } else {
-            collector.submitCustomGeometry(poses, RenderTypes.dragonRays(), shape);
+            collector.submitCustomGeometry(poses, glow(SHADERS), shapes);
         }
+    }
+
+    static void glowVertex(PoseStack.Pose pose, VertexConsumer vc, boolean shaders, float x, float y, float z, int argb) {
+        vc.addVertex(pose, x, y, z).setColor(argb);
+        if (shaders) vc.setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     static boolean wall() {
@@ -189,10 +206,9 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        boolean shaders = shadersOn();
-        TRIANGLES = shaders;
+        SHADERS = shadersOn();
         int n = CELL_GRID_CELLS;
-        submitGlow(event.getSubmitNodeCollector(), poses, shaders, (pose, vc) -> {
+        submitBorder(event.getSubmitNodeCollector(), poses, (pose, vc) -> {
             // Cell corners: a thin white post each (two crossed strips, so it shows from any side).
             for (int i = cx - n; i <= cx + n + 1; i++) {
                 for (int k = cz - n; k <= cz + n + 1; k++) {
@@ -258,9 +274,8 @@ public final class BorderRenderer {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
-        boolean shaders = shadersOn();
-        TRIANGLES = shaders;
-        submitGlow(event.getSubmitNodeCollector(), poses, shaders, (pose, vc) -> {
+        SHADERS = shadersOn();
+        submitBorder(event.getSubmitNodeCollector(), poses, (pose, vc) -> {
             for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i], style[i]);
         });
         poses.popPose();
@@ -292,18 +307,17 @@ public final class BorderRenderer {
         }
     }
 
-    /** Emit each quad as two triangles (the dragon rays' pipeline draws triangles). */
-    private static boolean TRIANGLES;
-    private static final int[] QUAD = {0, 1, 2, 3}, TRIS = {0, 1, 2, 0, 2, 3};
+    /** Is a shader pack on this frame? See glow(). */
+    private static boolean SHADERS;
 
     private static void quad(PoseStack.Pose pose, VertexConsumer vc, int axis, float line, float a0, float a1,
                              float y0, float y1, int r, int g, int b, int alphaLow, int alphaHigh) {
         float[][] v = {{a0, y0, alphaLow}, {a1, y0, alphaLow}, {a1, y1, alphaHigh}, {a0, y1, alphaHigh}};
         for (int pass = 0; pass < 2; pass++) {
-            for (int k : TRIANGLES ? TRIS : QUAD) {
+            for (int k = 0; k < 4; k++) {
                 float[] p = v[pass == 0 ? k : 3 - k];
                 float x = axis == 0 ? line : p[0], z = axis == 0 ? p[0] : line;
-                vc.addVertex(pose, x, p[1], z).setColor(r, g, b, (int) p[2]);
+                glowVertex(pose, vc, SHADERS, x, p[1], z, ARGB.color((int) p[2], r, g, b));
             }
         }
     }
@@ -312,10 +326,10 @@ public final class BorderRenderer {
                              float y, int r, int g, int b, int alpha) {
         float[][] v = {{from, a0}, {from, a1}, {to, a1}, {to, a0}};
         for (int pass = 0; pass < 2; pass++) {
-            for (int k : TRIANGLES ? TRIS : QUAD) {
+            for (int k = 0; k < 4; k++) {
                 float[] p = v[pass == 0 ? k : 3 - k];
                 float x = axis == 0 ? p[0] : p[1], z = axis == 0 ? p[1] : p[0];
-                vc.addVertex(pose, x, y, z).setColor(r, g, b, alpha);
+                glowVertex(pose, vc, SHADERS, x, y, z, ARGB.color(alpha, r, g, b));
             }
         }
     }
