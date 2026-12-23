@@ -152,23 +152,28 @@ public final class KeeperRenderers {
             return new SeaState();
         }
 
-        // A breach can bury the eye in obsidian while the back is still in the light.
         @Override
         protected int getSkyLightLevel(T entity, net.minecraft.core.BlockPos pos) {
-            int light = super.getSkyLightLevel(entity, pos);
-            if (brood) return light;
-            for (int dy = 1; dy <= 8 && light < 15; dy++) {
-                light = Math.max(light, super.getSkyLightLevel(entity, pos.above(dy)));
-            }
-            return light;
+            return backLight(entity, pos, net.minecraft.world.level.LightLayer.SKY, super.getSkyLightLevel(entity, pos));
         }
 
         @Override
         protected int getBlockLightLevel(T entity, net.minecraft.core.BlockPos pos) {
-            int light = super.getBlockLightLevel(entity, pos);
-            if (brood) return light;
+            return backLight(entity, pos, net.minecraft.world.level.LightLayer.BLOCK, super.getBlockLightLevel(entity, pos));
+        }
+
+        // Keep normal underwater lighting. Only a buried eye needs a probe above the obstruction.
+        private int backLight(T entity, net.minecraft.core.BlockPos pos, net.minecraft.world.level.LightLayer layer, int light) {
+            var level = entity.level();
+            if (brood || light == 15 || !level.getBlockState(pos).isSuffocating(level, pos)) return light;
+
+            boolean cleared = false;
             for (int dy = 1; dy <= 8 && light < 15; dy++) {
-                light = Math.max(light, super.getBlockLightLevel(entity, pos.above(dy)));
+                var above = pos.above(dy);
+                boolean solid = level.getBlockState(above).isSuffocating(level, above);
+                if (cleared && solid) break; // Don't sample through a ceiling.
+                if (!solid) cleared = true;
+                light = Math.max(light, level.getBrightness(layer, above));
             }
             return light;
         }
