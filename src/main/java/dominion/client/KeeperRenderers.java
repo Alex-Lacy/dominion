@@ -14,9 +14,12 @@ import net.minecraft.client.renderer.entity.WitherBossRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.WitherRenderState;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -121,6 +124,8 @@ public final class KeeperRenderers {
     }
 
     static final class SeaRenderer<T extends net.minecraft.world.entity.Mob> extends MobRenderer<T, LivingEntityRenderState, KeeperOfTheSeaModel> {
+        /** Most blocks above its eye to look for light when the eye is inside a block. */
+        private static final int LIGHT_REACH = 8;
         private final float size;
         private final boolean brood;
 
@@ -160,7 +165,39 @@ public final class KeeperRenderers {
                 sea.action = Math.max(0, keeper.shownAction);
                 sea.lastAction = keeper.lastAction;
                 sea.actionTime = keeper.tickCount - keeper.shownSince + partial;
+                float pitch = keeper.drawnPitch(partial);
+                sea.xRot = sea.isUpsideDown ? -pitch : pitch;
             }
+        }
+
+        @Override
+        protected int getSkyLightLevel(T entity, BlockPos eye) {
+            return lightAbove(entity, LightLayer.SKY, eye, super.getSkyLightLevel(entity, eye));
+        }
+
+        @Override
+        protected int getBlockLightLevel(T entity, BlockPos eye) {
+            return lightAbove(entity, LightLayer.BLOCK, eye, super.getBlockLightLevel(entity, eye));
+        }
+
+        /**
+         * The keeper is lit from its eye, where a solid block leaves no light. There it takes the brightest from its
+         * eye up to its back, and on up through solid blocks to the first open one. No further, so shut under a roof
+         * it stays dark.
+         */
+        private int lightAbove(T entity, LightLayer layer, BlockPos eye, int light) {
+            if (brood || !solid(entity, eye)) return light;
+            int back = Mth.floor(entity.getY() + entity.getBbHeight());
+            for (int i = 1; i <= LIGHT_REACH; i++) {
+                BlockPos pos = eye.above(i);
+                light = Math.max(light, entity.level().getBrightness(layer, pos));
+                if (pos.getY() >= back && !solid(entity, pos)) break;
+            }
+            return light;
+        }
+
+        private static boolean solid(net.minecraft.world.entity.Mob entity, BlockPos pos) {
+            return entity.level().getBlockState(pos).isSuffocating(entity.level(), pos);
         }
 
         @Override
