@@ -72,12 +72,14 @@ public final class SongRings {
             // Keep the thin leading edge out of the sea's translucent pass.
             event.getSubmitNodeCollector().submitCustomGeometry(poses, RenderTypes.entityCutout(LIP, false),
                     (pose, vertices) -> drawLip(pose, vertices, r, fade));
-            event.getSubmitNodeCollector().submitCustomGeometry(poses, BorderRenderer.glow(shaders), (pose, vertices) ->
-                    new Crest(pose, vertices, shaders, pulse.age()).draw(r, fade));
+            BorderRenderer.submitGlow(event.getSubmitNodeCollector(), poses, shaders, (pose, vertices) ->
+                    new Crest(pose, vertices, shaders, pulse.age()).draw(r, shaders ? fade * OVER_WATER : fade));
             poses.popPose();
         }
     }
 
+    /** With shaders the wash is drawn over the sea, not under it: this much fainter looks the same. */
+    private static final float OVER_WATER = .4f;
     private static final int SEGMENTS = 192;
     private static final double STEP = 2 * Math.PI / SEGMENTS;
     private static final float[] X = new float[SEGMENTS + 1], Z = new float[SEGMENTS + 1];

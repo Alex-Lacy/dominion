@@ -13,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -102,28 +101,24 @@ public final class BorderRenderer {
     private static final Identifier WHITE = Identifier.fromNamespaceAndPath(Dominion.MODID, "textures/misc/white.png");
 
     /**
-     * How see-through coloured shapes are drawn: quads, each corner added with {@link #glowVertex}.
-     *
-     * <p>Shader packs lose the debug quads' fades. Their glowing eyes keep both colour and fade and, like the debug
-     * quads, don't write depth, so water, ice and glass still show behind the shape. (Lightning and the dragon rays
-     * do write depth, and some packs ignore their colour.) Eyes only show from the front: emit both windings.
+     * Submits shapes drawn with {@link #glowVertex}. Shader packs' water, ice and glass are thick enough to hide a
+     * shape drawn before them, so with shaders it is drawn after them (and so is hidden only by those in front of it).
      */
-    static RenderType glow(boolean shaders) {
-        return shaders ? RenderTypes.eyes(WHITE) : RenderTypes.debugQuads();
-    }
-
-    /**
-     * Submits a border's shapes. Shader packs' water, ice and glass are thick enough to hide a border drawn before
-     * them, so with shaders it is drawn after them (and so is hidden only by those in front of it).
-     */
-    private static void submitBorder(SubmitNodeCollector collector, PoseStack poses, SubmitNodeCollector.CustomGeometryRenderer shapes) {
-        if (SHADERS && collector.order(0) instanceof SubmitNodeCollection nodes) {
-            nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(poses.last().copy(), glow(true), shapes));
+    static void submitGlow(SubmitNodeCollector collector, PoseStack poses, boolean shaders, SubmitNodeCollector.CustomGeometryRenderer shapes) {
+        if (shaders && collector.order(0) instanceof SubmitNodeCollection nodes) {
+            nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(poses.last().copy(), RenderTypes.eyes(WHITE), shapes));
         } else {
-            collector.submitCustomGeometry(poses, glow(SHADERS), shapes);
+            collector.submitCustomGeometry(poses, shaders ? RenderTypes.eyes(WHITE) : RenderTypes.debugQuads(), shapes);
         }
     }
 
+    /**
+     * Adds one corner of a see-through coloured quad.
+     *
+     * <p>Shader packs lose the debug quads' fades. Their glowing eyes keep both colour and fade and don't write depth,
+     * so water, ice and glass still show behind the shape. (Lightning and the dragon rays do write depth, and some
+     * packs ignore their colour.) Eyes only show from the front: with shaders, emit both windings.
+     */
     static void glowVertex(PoseStack.Pose pose, VertexConsumer vc, boolean shaders, float x, float y, float z, int argb) {
         vc.addVertex(pose, x, y, z).setColor(argb);
         if (shaders) vc.setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
@@ -208,7 +203,7 @@ public final class BorderRenderer {
         poses.translate(-cam.x, -cam.y, -cam.z);
         SHADERS = shadersOn();
         int n = CELL_GRID_CELLS;
-        submitBorder(event.getSubmitNodeCollector(), poses, (pose, vc) -> {
+        submitGlow(event.getSubmitNodeCollector(), poses, SHADERS, (pose, vc) -> {
             // Cell corners: a thin white post each (two crossed strips, so it shows from any side).
             for (int i = cx - n; i <= cx + n + 1; i++) {
                 for (int k = cz - n; k <= cz + n + 1; k++) {
@@ -275,7 +270,7 @@ public final class BorderRenderer {
         poses.pushPose();
         poses.translate(-cam.x, -cam.y, -cam.z);
         SHADERS = shadersOn();
-        submitBorder(event.getSubmitNodeCollector(), poses, (pose, vc) -> {
+        submitGlow(event.getSubmitNodeCollector(), poses, SHADERS, (pose, vc) -> {
             for (int i = 0; i < edges.size(); i++) draw(pose, vc, edges.get(i), ground[i], rgb[i], style[i]);
         });
         poses.popPose();
@@ -307,7 +302,7 @@ public final class BorderRenderer {
         }
     }
 
-    /** Is a shader pack on this frame? See glow(). */
+    /** Is a shader pack on this frame? See glowVertex(). */
     private static boolean SHADERS;
 
     private static void quad(PoseStack.Pose pose, VertexConsumer vc, int axis, float line, float a0, float a1,
